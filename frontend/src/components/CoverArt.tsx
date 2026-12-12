@@ -7,7 +7,7 @@ import { cn } from '../utils'
 
 interface CoverArtProps {
   /** Any catalog item — media without an image source render nothing. */
-  item: { id: string; medium: string; title: string; show?: string; artist?: string }
+  item: { id: string; medium: string; title: string; show?: string; artist?: string; image?: string }
 }
 
 /**
@@ -30,7 +30,11 @@ export default function CoverArt({ item }: CoverArtProps) {
   const [src, setSrc] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
 
+  // Engine items arrive with their real artwork attached — no lookup.
+  const direct = item.image ?? null
+
   useEffect(() => {
+    if (direct) return
     const supported = item.medium === 'book' || item.medium === 'movie' ||
       item.medium === 'tv' || item.medium === 'podcast' ||
       item.medium === 'album' || item.medium === 'song'
@@ -55,14 +59,15 @@ export default function CoverArt({ item }: CoverArtProps) {
     return () => {
       cancelled = true
     }
-  }, [item.id, item.medium, item.title, item.show, item.artist])
+  }, [item.id, item.medium, item.title, item.show, item.artist, direct])
 
-  if (!src) return null
+  const url = direct ?? src
+  if (!url) return null
 
   return (
     <img
       className={cn('poster-img', loaded && 'is-loaded')}
-      src={src}
+      src={url}
       alt=""
       loading="lazy"
       onLoad={() => setLoaded(true)}

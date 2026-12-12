@@ -6,6 +6,7 @@ import { UIContext } from './ui-context'
 import type { ToastAction } from './ui-context'
 import { canFind, reduceMotion } from './quizLogic'
 import { buildShortlist, randomInt } from './shortlist'
+import { discoverFromEngine } from './discover'
 import { consumeSession, formatResetShort, msUntilReset, resetSessionsForTesting, sessionSummary, sessionsRemaining } from './sessions'
 import { loadHistory, makeDiscoveryRecord, persistHistory, snapshotCity } from './history'
 import type { HistoryRecord } from './history'
@@ -255,39 +256,47 @@ export default function App() {
     setFinding(true)
     goScreen('results')
 
+    // Kick the build off immediately; the reveal beat still plays while
+    // the search runs, so the engine adds no extra waiting.
+    const viaEngine = answers.intent === 'movie' || answers.intent === 'tv'
+    const build: Promise<CatalogItem[]> = viaEngine
+      ? discoverFromEngine(currentAnswers, previousPicks.map((item) => item.id))
+          .then((picks) => picks ?? buildShortlist(currentAnswers, previousPicks.map((item) => item.id)))
+      : Promise.resolve(buildShortlist(currentAnswers, previousPicks.map((item) => item.id)))
+
     findTimerRef.current = window.setTimeout(() => {
       findTimerRef.current = null
-      const fresh = buildShortlist(currentAnswers, previousPicks.map((item) => item.id))
+      build.then((fresh) => {
+        if (!fresh.length) {
+          // A failed build consumes nothing; keep the previous five if any.
+          setFinding(false)
+          toast('Could not build a new set — try another vibe.')
+          if (!previousPicks.length) goScreen('form')
+          return
+        }
 
-      if (!fresh.length) {
-        // A failed build consumes nothing; keep the previous five if any.
+        setPicks(fresh)
+        // The top pick is rank 1 of the ranked shortlist, not a random draw.
+        setTopId(fresh[0].id)
         setFinding(false)
-        toast('Could not build a new set — try another vibe.')
-        if (!previousPicks.length) goScreen('form')
-        return
-      }
-
-      setPicks(fresh)
-      // The top pick is rank 1 of the ranked shortlist, not a random draw.
-      setTopId(fresh[0].id)
-      setFinding(false)
-      setResultsAnimate(true)
-      // A brand-new shortlist counts against today's allowance. Rotating
-      // the top pick from these five does not.
-      consumeSessionSafe()
-      // Snapshot the discovery into history with the answers that made it.
-      const record = makeDiscoveryRecord(fresh, {
-        mood: currentAnswers.mood ?? '',
-        customMood: currentAnswers.mood === 'custom' ? currentAnswers.customMood.trim() : '',
-        intent: currentAnswers.intent ?? '',
-        musicFormat: currentAnswers.intent === 'music' ? (currentAnswers.musicFormat ?? '') : '',
-        city: snapshotCity(currentAnswers.city),
-      }, fresh[0].id)
-      setHistory((current) => [record, ...current])
-      announce(`Five picks ready. Your top pick is ${fresh[0].title}. ${sessionSummary()}`)
-      if (sessionsRemaining() === 0) {
-        toast(`That was your last session today — resets in ${formatResetShort(msUntilReset())}.`)
-      }
+        setResultsAnimate(true)
+        // A brand-new shortlist counts against today's allowance. Rotating
+        // the top pick from these five does not.
+        consumeSessionSafe()
+        // Snapshot the discovery into history with the answers that made it.
+        const record = makeDiscoveryRecord(fresh, {
+          mood: currentAnswers.mood ?? '',
+          customMood: currentAnswers.mood === 'custom' ? currentAnswers.customMood.trim() : '',
+          intent: currentAnswers.intent ?? '',
+          musicFormat: currentAnswers.intent === 'music' ? (currentAnswers.musicFormat ?? '') : '',
+          city: snapshotCity(currentAnswers.city),
+        }, fresh[0].id)
+        setHistory((current) => [record, ...current])
+        announce(`Five picks ready. Your top pick is ${fresh[0].title}. ${sessionSummary()}`)
+        if (sessionsRemaining() === 0) {
+          toast(`That was your last session today — resets in ${formatResetShort(msUntilReset())}.`)
+        }
+      })
     }, reduceMotion() ? 320 : 1150)
   }
 

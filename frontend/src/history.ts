@@ -84,6 +84,7 @@ function sanitizePick(pick: unknown): CatalogItem | null {
     vibes: Array.isArray(source.vibes) ? source.vibes.filter((vibe) => typeof vibe === 'string') : [],
     why: typeof source.why === 'string' ? source.why : '',
     blurb: typeof source.blurb === 'string' ? source.blurb : '',
+    image: typeof source.image === 'string' ? source.image : undefined,
     artist: typeof source.artist === 'string' ? source.artist : '',
     genre: typeof source.genre === 'string' ? source.genre : '',
     show: typeof source.show === 'string' ? source.show : '',

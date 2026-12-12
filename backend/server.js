@@ -10,6 +10,8 @@
    ===================================================================== */
 
 import { createServer } from 'node:http'
+import { discoverMoviesTv } from './engine.js'
+import { generateWhyLines } from './why.js'
 
 const PORT = Number(process.env.PORT || 8787)
 
@@ -193,6 +195,41 @@ function sendJson(res, status, body) {
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`)
+
+  if (req.method === 'GET' && url.pathname === '/api/discover') {
+    // Mood-driven discovery. Chunk 1 covers movie/TV intents; other
+    // intents answer { source: 'fallback' } and the client keeps its
+    // curated mock engine until their chunks land.
+    const intent = url.searchParams.get('intent') || ''
+    if (intent !== 'movie' && intent !== 'tv') {
+      sendJson(res, 200, { source: 'fallback' })
+      return
+    }
+    const exclude = (url.searchParams.get('exclude') || '').split(',').map(s => s.trim()).filter(Boolean)
+    try {
+      let picks = await discoverMoviesTv(intent, {
+        mood: url.searchParams.get('mood') || '',
+        customMood: url.searchParams.get('custom') || '',
+        weather: url.searchParams.get('weather') || '',
+        exclude,
+      })
+      if (picks.length === 5) {
+        picks = await generateWhyLines(
+          picks,
+          url.searchParams.get('mood') || 'custom',
+          url.searchParams.get('custom') || '',
+        )
+        sendJson(res, 200, { source: 'engine', picks })
+        return
+      }
+      // Fewer than five solid candidates: let the client fall back to
+      // the curated list (failed generation consumes nothing).
+      sendJson(res, 200, { source: 'fallback' })
+    } catch (error) {
+      sendJson(res, 200, { source: 'fallback', error: String(error.message || error) })
+    }
+    return
+  }
 
   if (req.method === 'GET' && url.pathname === '/api/health') {
     sendJson(res, 200, { ok: true, tmdb: Boolean(process.env.TMDB_API_KEY) })

@@ -143,13 +143,14 @@ song: SONGS,
 podcast: PODCASTS,
 };
 
-export type CatalogItem =
+export type CatalogItem = (
   | (typeof MOVIES)[number]
   | (typeof TV)[number]
   | (typeof BOOKS)[number]
   | (typeof ALBUMS)[number]
   | (typeof SONGS)[number]
   | (typeof PODCASTS)[number]
+) & { image?: string }
 
 export type Medium = keyof typeof CATALOG
 
