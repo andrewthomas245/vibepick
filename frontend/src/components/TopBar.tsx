@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { DAILY_SESSION_LIMIT, formatResetShort, msUntilReset, sessionsRemaining } from '../sessions'
 import { cn } from '../utils'
 
+/** Prototype-only controls (session reset) exist for local runs;
+    `vite build` statically removes this entire block from the bundle. */
+const SHOW_DEV_TOOLS = import.meta.env.DEV
+
 interface TopBarProps {
   onHome: () => void
   onHistory: () => void
@@ -65,49 +69,51 @@ export default function TopBar({ onHome, onHistory, onFavorites, onResetSessions
               <span className="session-pill-word"> sessions</span>
             </span>
           </span>
-          <div className="dev-tools" ref={devToolsRef}>
-            <button
-              type="button"
-              className="dev-reset-trigger"
-              ref={devTriggerRef}
-              aria-haspopup="dialog"
-              aria-expanded={devOpen}
-              aria-controls="devPopover"
-              title="Prototype only: reset the daily session limit"
-              onClick={() => setDevOpen((open) => !open)}
-            >
-              <span className="dev-reset-icon" aria-hidden="true">↺</span>
-              <span className="dev-reset-label">Reset limit</span>
-            </button>
-            {devOpen && (
-              <div className="dev-popover" id="devPopover" role="dialog" aria-labelledby="devPopoverTitle">
-                <div className="dev-popover-head">
-                  <span className="dev-popover-kicker" id="devPopoverTitle">Prototype tools</span>
+          {SHOW_DEV_TOOLS && (
+            <div className="dev-tools" ref={devToolsRef}>
+              <button
+                type="button"
+                className="dev-reset-trigger"
+                ref={devTriggerRef}
+                aria-haspopup="dialog"
+                aria-expanded={devOpen}
+                aria-controls="devPopover"
+                title="Prototype only: reset the daily session limit"
+                onClick={() => setDevOpen((open) => !open)}
+              >
+                <span className="dev-reset-icon" aria-hidden="true">↺</span>
+                <span className="dev-reset-label">Reset limit</span>
+              </button>
+              {devOpen && (
+                <div className="dev-popover" id="devPopover" role="dialog" aria-labelledby="devPopoverTitle">
+                  <div className="dev-popover-head">
+                    <span className="dev-popover-kicker" id="devPopoverTitle">Prototype tools</span>
+                    <button
+                      type="button"
+                      className="dev-popover-close"
+                      aria-label="Close prototype tools"
+                      onClick={() => setDevOpen(false)}
+                    >
+                      <span aria-hidden="true">✕</span>
+                    </button>
+                  </div>
+                  <p>These controls exist only in this prototype and are not part of the product flow.</p>
                   <button
                     type="button"
-                    className="dev-popover-close"
-                    aria-label="Close prototype tools"
-                    onClick={() => setDevOpen(false)}
+                    className="btn ghost sm dev-reset-btn"
+                    onClick={() => {
+                      setDevOpen(false)
+                      onResetSessions()
+                      devTriggerRef.current?.focus()
+                    }}
                   >
-                    <span aria-hidden="true">✕</span>
+                    ↺ Reset daily sessions
                   </button>
+                  <p className="dev-popover-note">Restores 5 of 5 sessions for today. History and favorites are untouched.</p>
                 </div>
-                <p>These controls exist only in this prototype and are not part of the product flow.</p>
-                <button
-                  type="button"
-                  className="btn ghost sm dev-reset-btn"
-                  onClick={() => {
-                    setDevOpen(false)
-                    onResetSessions()
-                    devTriggerRef.current?.focus()
-                  }}
-                >
-                  ↺ Reset daily sessions
-                </button>
-                <p className="dev-popover-note">Restores 5 of 5 sessions for today. History and favorites are untouched.</p>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          )}
           <button
             type="button"
             className="fav-pill"
