@@ -207,16 +207,16 @@ const server = createServer(async (req, res) => {
     }
     const exclude = (url.searchParams.get('exclude') || '').split(',').map(s => s.trim()).filter(Boolean)
     try {
-      let picks = await discoverMoviesTv(intent, {
+      const { picks, moodKey } = await discoverMoviesTv(intent, {
         mood: url.searchParams.get('mood') || '',
         customMood: url.searchParams.get('custom') || '',
         weather: url.searchParams.get('weather') || '',
         exclude,
       })
       if (picks.length === 5) {
-        picks = await generateWhyLines(
+        await generateWhyLines(
           picks,
-          url.searchParams.get('mood') || 'custom',
+          moodKey,
           url.searchParams.get('custom') || '',
         )
         sendJson(res, 200, { source: 'engine', picks })

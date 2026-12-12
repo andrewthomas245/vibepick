@@ -1,9 +1,12 @@
 /* =====================================================================
-   VibePick discovery engine — movies + TV via TMDB (phase 2, chunk 1)
+   VibePick discovery engine — movies + TV via TMDB (phase 2, chunk 1+)
 
-   Mood -> genre translation, candidate fetch, server-side scoring.
-   Rank 1 is the best mood match and stays the top pick (never random).
+   Mood -> genre translation (preset maps, or LLM interpretation for
+   free-text moods), candidate fetch, server-side scoring. Rank 1 is
+   the best mood match and stays the top pick (never random).
    ===================================================================== */
+
+import { interpretMood } from './interpret.js'
 
 const TMDB_BASE = 'https://api.themoviedb.org/3'
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500'
@@ -88,6 +91,32 @@ const PALETTES = {
   custom: ['#7a6a4f', '#211c12'],
 }
 
+/* Genre names (the interpreter's movie vocabulary) -> TMDB ids.
+   The TV catalog splits some genres differently, hence its own table:
+   Science Fiction/Fantasy merge into 10765, Action into 10759, etc. */
+const MOVIE_GENRE_BY_NAME = {
+  'Action': 28, 'Adventure': 12, 'Animation': 16, 'Comedy': 35, 'Crime': 80,
+  'Documentary': 99, 'Drama': 18, 'Family': 10751, 'Fantasy': 14, 'History': 36,
+  'Horror': 27, 'Music': 10402, 'Mystery': 9648, 'Romance': 10749,
+  'Science Fiction': 878, 'Thriller': 53, 'War': 10752, 'Western': 37,
+}
+
+const TV_GENRE_BY_NAME = {
+  'Action': 10759, 'Adventure': 10759, 'Animation': 16, 'Comedy': 35, 'Crime': 80,
+  'Documentary': 99, 'Drama': 18, 'Family': 10751, 'Fantasy': 10765, 'Mystery': 9648,
+  'Romance': 10749, 'Science Fiction': 10765, 'War': 10768, 'Western': 37,
+}
+
+function resolveGenreIds(type, names) {
+  const table = type === 'tv' ? TV_GENRE_BY_NAME : MOVIE_GENRE_BY_NAME
+  const ids = []
+  for (const name of names || []) {
+    const id = table[name]
+    if (id !== undefined && !ids.includes(id)) ids.push(id)
+  }
+  return ids
+}
+
 /* --------------------------------------------------------- discovery flow */
 
 const MAX_PAGE = 4
@@ -99,89 +128,125 @@ function countUsable(candidates) {
   ).length
 }
 
+/** Resolves search phrases ("breakup", "reality") to TMDB keyword ids. */
+async function resolveKeywords(queries) {
+  const ids = []
+  for (const query of queries.slice(0, 8)) {
+    try {
+      const data = await tmdbGet('/search/keyword', { query })
+      const hit = Array.isArray(data.results) ? data.results[0] : null
+      if (hit && !ids.includes(hit.id)) ids.push(hit.id)
+    } catch { /* keyword search is best-effort */ }
+  }
+  return ids
+}
+
 /** Mines TMDB keyword ids from a custom phrase, one word at a time. */
 async function findKeywords(phrase) {
   const words = phrase.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4)
-  const ids = []
-  for (const word of [...words, phrase.toLowerCase()].slice(0, 6)) {
-    try {
-      const data = await tmdbGet('/search/keyword', { query: word })
-      const hit = Array.isArray(data.results) ? data.results[0] : null
-      if (hit && ids.length < 8 && !ids.includes(hit.id)) ids.push(hit.id)
-    } catch { /* keyword search is best-effort */ }
-    if (ids.length >= 8) break
-  }
-  return ids
+  return resolveKeywords([...words.slice(0, 5), phrase.toLowerCase()])
 }
 
 export async function discoverMoviesTv(intent, options) {
   const { mood, customMood, weather, exclude } = options
   const type = intent === 'tv' ? 'tv' : 'movie'
-  const moodKey = MOOD_LABELS[mood] ? mood : 'custom'
+  let moodKey = MOOD_LABELS[mood] ? mood : 'custom'
+  let moodGenres = null   // set per branch; scoring needs it
 
-  let candidates = []
-  if (moodKey === 'custom') {
-    // A custom mood becomes a search on the phrase: exact-title hits
-    // first, then TMDB keywords mined from the phrase's words
-    // ("haunted lighthouse" -> keyword 10070 haunted | 9736 lighthouse).
-    const phrase = (customMood || '').trim()
-    if (!phrase) return []
-    const data = await tmdbGet(`/search/${type}`, { query: phrase, include_adult: 'false' })
-    candidates = Array.isArray(data.results) ? data.results.slice(0, 20) : []
-    if (countUsable(candidates) < 5) {
-      const keywords = await findKeywords(phrase)
-      if (keywords.length) {
-        const data = await tmdbGet(`/discover/${type}`, {
-          with_keywords: keywords.join('|'),
-          'vote_count.gte': 50,
-          sort_by: 'popularity.desc',
-          include_adult: 'false',
-          page: 1 + Math.floor(Math.random() * MAX_PAGE),
-        })
-        const kwCandidates = Array.isArray(data.results) ? data.results : []
-        // Title hits stay ahead of keyword hits (they matched harder).
-        const byId = new Map()
-        for (const doc of [...candidates, ...kwCandidates]) byId.set(doc.id, doc)
-        candidates = [...byId.values()]
-      }
-    }
-  } else {
-    const genres = type === 'tv' ? TV_GENRES[moodKey] : MOVIE_GENRES[moodKey]
+  const today = new Date().toISOString().slice(0, 10)
+  const discoverParams = (extra) => {
     const params = {
-      // Pipe = OR: cast a wide net, the scorer ranks by mood fit.
-      with_genres: genres.join('|'),
-      without_genres: moodKey === 'tired' ? '27,53' : undefined,
       'vote_count.gte': 50,
       sort_by: 'popularity.desc',
       include_adult: 'false',
       page: 1 + Math.floor(Math.random() * MAX_PAGE),
+      ...extra,
     }
-    if (type === 'movie') params['primary_release_date.lte'] = new Date().toISOString().slice(0, 10)
-    else params['first_air_date.lte'] = new Date().toISOString().slice(0, 10)
+    if (type === 'movie') params['primary_release_date.lte'] = today
+    else params['first_air_date.lte'] = today
     if (ENGLISH_ONLY_MOODS.has(moodKey)) params.with_original_language = 'en'
+    return params
+  }
 
-    const data = await tmdbGet(`/discover/${type}`, params)
+  let candidates = []
+  if (moodKey === 'custom') {
+    const phrase = (customMood || '').trim()
+    if (!phrase) return { picks: [], moodKey }
+
+    // Free text goes through the LLM interpreter first:
+    // "question reality" -> curious + Sci-Fi/Mystery + reality keywords.
+    const interpretation = await interpretMood(phrase)
+    if (interpretation) {
+      moodKey = interpretation.baseMood
+      moodGenres = resolveGenreIds(type, interpretation.genres)
+      const avoid = resolveGenreIds(type, interpretation.avoid)
+      const data = await tmdbGet(`/discover/${type}`, discoverParams({
+        // Pipe = OR: cast a wide net, the scorer ranks by mood fit.
+        with_genres: moodGenres.join('|'),
+        without_genres: avoid.length ? avoid.join(',') : undefined,
+      }))
+      candidates = Array.isArray(data.results) ? data.results : []
+      // Thin results: widen with the interpreted keywords ("breakup").
+      if (countUsable(candidates) < 5 && interpretation.keywords.length) {
+        const kwIds = await resolveKeywords(interpretation.keywords)
+        if (kwIds.length) {
+          const kwData = await tmdbGet(`/discover/${type}`, discoverParams({
+            with_keywords: kwIds.join('|'),
+          }))
+          const byId = new Map()
+          for (const doc of [...candidates, ...(Array.isArray(kwData.results) ? kwData.results : [])]) {
+            byId.set(doc.id, doc)
+          }
+          candidates = [...byId.values()]
+        }
+      }
+    } else {
+      // No LLM (or it failed): a custom mood becomes a plain search on
+      // the phrase — exact-title hits first, then keywords mined from
+      // its words ("haunted lighthouse" -> haunted | lighthouse).
+      const data = await tmdbGet(`/search/${type}`, { query: phrase, include_adult: 'false' })
+      candidates = Array.isArray(data.results) ? data.results.slice(0, 20) : []
+      if (countUsable(candidates) < 5) {
+        const keywords = await findKeywords(phrase)
+        if (keywords.length) {
+          const kwData = await tmdbGet(`/discover/${type}`, discoverParams({
+            with_keywords: keywords.join('|'),
+          }))
+          // Title hits stay ahead of keyword hits (they matched harder).
+          const byId = new Map()
+          for (const doc of [...candidates, ...(Array.isArray(kwData.results) ? kwData.results : [])]) {
+            byId.set(doc.id, doc)
+          }
+          candidates = [...byId.values()]
+        }
+      }
+    }
+  } else {
+    moodGenres = (type === 'tv' ? TV_GENRES : MOVIE_GENRES)[moodKey]
+    const data = await tmdbGet(`/discover/${type}`, discoverParams({
+      with_genres: moodGenres.join('|'),
+      without_genres: moodKey === 'tired' ? '27,53' : undefined,
+    }))
     candidates = Array.isArray(data.results) ? data.results : []
   }
 
-  if (!candidates.length) return []
+  if (!candidates.length) return { picks: [], moodKey }
 
   const nameOf = (doc) => String(doc.title || doc.name || '')
   const dateOf = (doc) => String(doc.release_date || doc.first_air_date || '')
   const genreNames = type === 'tv' ? GENRE_NAMES_TV : GENRE_NAMES_MOVIE
-  const moodGenres = (type === 'tv' ? TV_GENRES : MOVIE_GENRES)[moodKey] || []
+  if (!moodGenres) moodGenres = (type === 'tv' ? TV_GENRES : MOVIE_GENRES)[moodKey] || []
   const excluded = new Set(exclude || [])
 
   const scored = candidates
     .filter((doc) => nameOf(doc) && (doc.poster_path || doc.backdrop_path))
-    .map((doc, index) => {
+    .map((doc) => {
       const ids = Array.isArray(doc.genre_ids) ? doc.genre_ids : []
       const primaryMatch = ids.includes(moodGenres[0]) ? 3 : 0
       const otherMatch = ids.filter((id) => moodGenres.slice(1).includes(id)).length
       const rating = Number.isFinite(doc.vote_average) ? doc.vote_average : 0
       const votes = Number.isFinite(doc.vote_count) ? doc.vote_count : 0
       const weatherBonus = weather && ids.includes(moodGenres[0]) ? 0.5 : 0
-      const jitter = ((index * 2654435761) % 1000) / 1000 // stable within one draw
       const score = primaryMatch * 3 + otherMatch * 1 + rating * 0.6 +
         Math.log10(Math.max(10, votes)) * 0.4 + weatherBonus + Math.random() * 0.5
       return { doc, score }
@@ -218,5 +283,7 @@ export async function discoverMoviesTv(intent, options) {
     if (picks.length >= 5) break
   }
 
-  return picks
+  // moodKey may be an interpreted base mood ("down"), which the why-
+  // generator uses for its templates and prompt.
+  return { picks, moodKey }
 }

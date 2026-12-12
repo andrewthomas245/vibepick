@@ -2,20 +2,14 @@
    VibePick why-generator — the one-line vibe justification per pick.
 
    Preferred source: an LLM (OpenAI-compatible chat completions), one
-   batched call per discovery, cached per item+mood. Without a key (or
-   on any failure) it falls back to honest templates built from real
-   genre/rating data, so the engine always returns five complete picks.
+   batched call per discovery, cached per item+mood+phrase. Without a
+   key (or on any failure) it falls back to honest templates built from
+   real genre/rating data, so the engine always returns complete picks.
    ===================================================================== */
 
-const whyCache = new Map()
+import { llmChat, llmConfigured } from './llm.js'
 
-const TEMPLATE = (pick, moodLabel) => {
-  const genre = String(pick.meta || '').split(' · ')[0] || ''
-  const rating = pick.rating ? `${pick.rating.toFixed(1)} crowd rating` : ''
-  if (genre && rating) return `matches ${moodLabel} evening · ${genre.toLowerCase()}, ${rating}`
-  if (genre) return `matches ${moodLabel} evening · ${genre.toLowerCase()}`
-  return `picked for ${moodLabel} evening`
-}
+const whyCache = new Map()
 
 function moodLabel(mood) {
   const labels = {
@@ -25,40 +19,47 @@ function moodLabel(mood) {
   return labels[mood] || 'your'
 }
 
+const TEMPLATE = (pick, label) => {
+  const genre = String(pick.meta || '').split(' · ')[0] || ''
+  const rating = pick.rating ? `${pick.rating.toFixed(1)} crowd rating` : ''
+  if (genre && rating) return `matches ${label} evening · ${genre.toLowerCase()}, ${rating}`
+  if (genre) return `matches ${label} evening · ${genre.toLowerCase()}`
+  return `picked for ${label} evening`
+}
+
 /**
- * Fills pick.why for every pick. Mutates the picks in place.
- * LLM env: LLM_API_KEY, LLM_BASE_URL (default OpenAI), LLM_MODEL.
+ * Fills pick.why for every pick (mutates in place).
+ * `mood` may be a preset or an interpreted base mood; `customMood` is the
+ * user's free text (empty for presets) and feeds both cache key and prompt.
  */
 export async function generateWhyLines(picks, mood, customMood) {
   if (!picks.length) return picks
 
   const label = moodLabel(mood)
+  const phrase = String(customMood || '').toLowerCase()
+  const cacheKeyFor = (pick) => `${pick.id}:${mood}:${phrase}`
   const missing = picks.filter((pick) => !pick.why)
   if (!missing.length) return picks
 
   // Serve whatever is cached first; collect what still needs generating.
   const needs = []
   missing.forEach((pick) => {
-    const cacheKey = `${pick.id}:${mood}`
-    if (whyCache.has(cacheKey)) pick.why = whyCache.get(cacheKey)
+    const key = cacheKeyFor(pick)
+    if (whyCache.has(key)) pick.why = whyCache.get(key)
     else needs.push(pick)
   })
   if (!needs.length) return picks
 
-  const llm = await tryLlm(needs, mood, customMood, label)
-  needs.forEach((pick) => {
-    if (!pick.why) pick.why = TEMPLATE(pick, label)
-    whyCache.set(`${pick.id}:${mood}`, pick.why)
-  })
+  const llmFilled = await tryLlm(needs, mood, customMood, label)
+  if (!llmFilled) {
+    needs.forEach((pick) => { pick.why = TEMPLATE(pick, label) })
+  }
+  needs.forEach((pick) => { if (pick.why) whyCache.set(cacheKeyFor(pick), pick.why) })
   return picks
 }
 
 async function tryLlm(picks, mood, customMood, label) {
-  const apiKey = process.env.LLM_API_KEY
-  if (!apiKey) return false
-
-  const base = (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '')
-  const model = process.env.LLM_MODEL || 'gpt-4o-mini'
+  if (!llmConfigured()) return false
 
   const catalog = picks.map((pick, index) => (
     `${index + 1}. ${pick.title} (${pick.year || ''}, ${pick.medium}, genres: ${pick.meta || 'n/a'}, rating: ${pick.rating || 'n/a'})\n` +
@@ -74,29 +75,20 @@ async function tryLlm(picks, mood, customMood, label) {
     `or "two hours of beautifully engineered adrenaline".\n\n${catalog}\n\n` +
     `Return ONLY a JSON array of ${picks.length} strings, index-matched to the titles above.`
 
+  const raw = await llmChat([{ role: 'user', content: prompt }], { temperature: 0.8, maxTokens: 300 })
+  if (!raw) return false
+
   try {
-    const response = await fetch(`${base}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.8,
-        max_tokens: 300,
-      }),
-    })
-    if (!response.ok) return false
-    const data = await response.json()
-    const text = String(data.choices?.[0]?.message?.content || '').trim()
-    const match = text.match(/\[[\s\S]*\]/)
+    const match = raw.match(/\[[\s\S]*\]/)
     if (!match) return false
     const lines = JSON.parse(match[0])
     if (!Array.isArray(lines)) return false
+    let filled = 0
     picks.forEach((pick, index) => {
       const line = typeof lines[index] === 'string' ? lines[index].trim() : ''
-      if (line && line.length <= 90) pick.why = line
+      if (line && line.length <= 90) { pick.why = line; filled += 1 }
     })
-    return true
+    return filled > 0
   } catch {
     return false
   }
