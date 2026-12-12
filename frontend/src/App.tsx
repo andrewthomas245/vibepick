@@ -20,6 +20,7 @@ import FavoritesScreen from './components/favorites/FavoritesScreen'
 import type { FavFilter } from './components/favorites/FavoritesScreen'
 import HistoryScreen from './components/history/HistoryScreen'
 import HistoryDetailScreen from './components/history/HistoryDetailScreen'
+import LimitScreen from './components/limit/LimitScreen'
 import Footer from './components/Footer'
 
 const INITIAL_ANSWERS: QuizAnswers = {
@@ -107,7 +108,7 @@ export default function App() {
    *  find, scroll to top, focus the screen title). */
   const goScreen = useCallback((name: Screen) => {
     // No sessions means no questions: any route into the quiz lands on
-    // the limit screen (placeholder until the quota chunk).
+    // the limit screen.
     const target: Screen = name === 'form' && sessionsRemaining() === 0 ? 'limit' : name
     if (target !== 'results' && findTimerRef.current !== null) {
       window.clearTimeout(findTimerRef.current)
@@ -115,8 +116,16 @@ export default function App() {
       setFinding(false)
     }
     setScreen(target)
+    if (target === 'limit') {
+      const out = sessionsRemaining() === 0
+      announce(
+        out
+          ? `You’ve explored enough for today. Sessions reset in ${formatResetShort(msUntilReset())}.`
+          : 'Your daily sessions have reset. Five free picks are ready.',
+      )
+    }
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
-  }, [])
+  }, [announce])
 
   // Focus the active screen's title after every switch (the form screen
   // focuses its own step title; that runs later and wins).
@@ -201,6 +210,12 @@ export default function App() {
     toast('Discovery history cleared')
     announce('Discovery history cleared. Favorites are unchanged.')
   }
+
+  /** Fired by the limit screen's ticker when the local day flips. */
+  const handleDayReset = useCallback(() => {
+    setSessionTick((tick) => tick + 1)
+    announce('Your daily sessions have reset. Five free picks are ready.')
+  }, [announce])
 
   const rotateHistoryPick = () => {
     const record = history.find((item) => item.id === historyOpenId)
@@ -402,7 +417,14 @@ export default function App() {
           />
         )}
         {screen === 'limit' && (
-          <PlaceholderScreen screen={screen} onHome={() => goScreen('landing')} />
+          <LimitScreen
+            out={sessionsRemaining() === 0}
+            hasPicks={picks.length > 0}
+            onHistory={openHistory}
+            onHome={() => goScreen('landing')}
+            onPicks={() => goScreen('results')}
+            onDayReset={handleDayReset}
+          />
         )}
       </main>
       <Footer />
@@ -420,29 +442,5 @@ export default function App() {
       </div>
       <div className="sr-only" aria-live="polite">{liveMessage}</div>
     </UIContext.Provider>
-  )
-}
-
-/* Temporary stand-in for screens that arrive in later implementation chunks. */
-function PlaceholderScreen({ screen, onHome }: { screen: Screen; onHome: () => void }) {
-  return (
-    <section className="screen landing-screen" aria-label="Not built yet">
-      <div className="hero">
-        <div className="hero-copy">
-          <span className="eyebrow">In progress</span>
-          <h1 className="hero-title" data-screen-title tabIndex={-1}>This screen is coming in a later chunk.</h1>
-          <p className="lede">
-            Chunk plan: form → results → favorites → history → limit. Favorites, history and the
-            limit screen are up next.
-          </p>
-          <div className="hero-actions">
-            <button type="button" className="btn primary lg" onClick={onHome}>
-              <span className="arrow" aria-hidden="true">←</span> Back to home
-            </button>
-          </div>
-          <p className="hero-note">Selected screen: {screen}</p>
-        </div>
-      </div>
-    </section>
   )
 }

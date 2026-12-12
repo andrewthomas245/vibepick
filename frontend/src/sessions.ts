@@ -11,7 +11,7 @@ export const DAILY_SESSION_LIMIT = 5
 
 let sessionRecord: { day: string; used: number } | null = null
 
-function todayKey(): string {
+export function todayKey(): string {
   const now = new Date()
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
