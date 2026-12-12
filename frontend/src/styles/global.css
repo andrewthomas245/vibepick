@@ -666,6 +666,22 @@
     .float-card.f1 { top: 5%; left: 0; --rot: -9deg; animation-delay: -1s; }
     .float-card.f2 { top: 27%; right: 0; z-index: 3; width: clamp(158px, 17.5vw, 216px); --rot: 7deg; animation-delay: -3s; }
     .float-card.f3 { bottom: 0; left: 24%; z-index: 2; --rot: -3deg; animation-delay: -5s; }
+    .float-card.f4 { top: -1%; right: 23%; z-index: 1; width: clamp(104px, 11.5vw, 140px); --rot: 6deg; animation-delay: -7s; }
+    .float-card.f5 { bottom: 4%; right: 3%; z-index: 1; width: clamp(104px, 11.5vw, 140px); --rot: -8deg; animation-delay: -9s; }
+
+    /* Real poster art on the hero cards (static assets in /hero —
+       downloaded once, no runtime API calls on the landing page). */
+    .float-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+    }
+
+    /* Music and podcast artwork is square. */
+    .float-poster.is-square { aspect-ratio: 1; }
 
     .fair-stamp {
       position: absolute;

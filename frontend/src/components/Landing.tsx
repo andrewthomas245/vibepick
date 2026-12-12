@@ -32,23 +32,37 @@ export default function Landing({ onStart }: LandingProps) {
         <div className="hero-art" aria-hidden="true">
           <article className="float-card f1">
             <div className="float-poster" style={{ ['--p1' as string]: '#4b6b7a', ['--p2' as string]: '#101d26' }}>
+              <img className="float-art" src="/hero/toy-story-5.jpg" alt="" />
               <span className="float-tag">Movie</span>
-              <span className="float-emoji">🛸</span>
-              <span className="float-name">Arrival</span>
+              <span className="float-name">Toy Story 5</span>
             </div>
           </article>
           <article className="float-card f2">
             <div className="float-poster" style={{ ['--p1' as string]: '#b9472f', ['--p2' as string]: '#241008' }}>
+              <img className="float-art" src="/hero/house-of-the-dragon.jpg" alt="" />
               <span className="float-tag">TV show</span>
-              <span className="float-emoji">🍳</span>
-              <span className="float-name">The Bear</span>
+              <span className="float-name">House of the Dragon</span>
             </div>
           </article>
           <article className="float-card f3">
             <div className="float-poster" style={{ ['--p1' as string]: '#7a6a4f', ['--p2' as string]: '#211c12' }}>
+              <img className="float-art" src="/hero/evelyn-hugo.jpg" alt="" />
               <span className="float-tag">Book</span>
-              <span className="float-emoji">🏛️</span>
-              <span className="float-name">Piranesi</span>
+              <span className="float-name">The Seven Husbands of Evelyn Hugo</span>
+            </div>
+          </article>
+          <article className="float-card f4">
+            <div className="float-poster is-square" style={{ ['--p1' as string]: '#8a5a72', ['--p2' as string]: '#1e1016' }}>
+              <img className="float-art" src="/hero/1989.jpg" alt="" />
+              <span className="float-tag">Album</span>
+              <span className="float-name">1989 · Taylor Swift</span>
+            </div>
+          </article>
+          <article className="float-card f5">
+            <div className="float-poster is-square" style={{ ['--p1' as string]: '#5a6a4f', ['--p2' as string]: '#12180e' }}>
+              <img className="float-art" src="/hero/jay-shetty.jpg" alt="" />
+              <span className="float-tag">Podcast</span>
+              <span className="float-name">On Purpose · Jay Shetty</span>
             </div>
           </article>
           <div className="fair-stamp">
