@@ -2379,7 +2379,9 @@
     .limit-art {
       display: grid;
       place-items: center;
-      margin: 0 auto clamp(22px, 4vh, 34px);
+      /* The orbit rings overhang the orb by 27px; keep that overhang clear of
+         the card's top edge instead of letting the moon crowd it. */
+      margin: 24px auto clamp(22px, 4vh, 34px);
     }
 
     .limit-orb {
