@@ -11,7 +11,7 @@
 
 import { createServer } from 'node:http'
 import { discoverMoviesTv } from './engine.js'
-import { generateWhyLines } from './why.js'
+import { generateCardCopy } from './why.js'
 
 const PORT = Number(process.env.PORT || 8787)
 
@@ -214,7 +214,7 @@ const server = createServer(async (req, res) => {
         exclude,
       })
       if (picks.length === 5) {
-        await generateWhyLines(
+        await generateCardCopy(
           picks,
           moodKey,
           url.searchParams.get('custom') || '',

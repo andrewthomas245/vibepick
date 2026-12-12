@@ -1,15 +1,17 @@
 /* =====================================================================
-   VibePick why-generator — the one-line vibe justification per pick.
+   VibePick card-copy generator — the why-line AND blurb per pick.
 
-   Preferred source: an LLM (OpenAI-compatible chat completions), one
-   batched call per discovery, cached per item+mood+phrase. Without a
-   key (or on any failure) it falls back to honest templates built from
-   real genre/rating data, so the engine always returns complete picks.
+   One batched LLM call per discovery writes both, in the prototype's
+   voice ("an intimate, aching romance told in small moments"). Results
+   are cached per item+mood+phrase. Without a key (or on any failure)
+   we degrade honestly: template why-lines and the real API overview /
+   catalog blurb stay in place, so the engine always returns complete
+   cards.
    ===================================================================== */
 
 import { llmChat, llmConfigured } from './llm.js'
 
-const whyCache = new Map()
+const copyCache = new Map()
 
 function moodLabel(mood) {
   const labels = {
@@ -28,11 +30,11 @@ const TEMPLATE = (pick, label) => {
 }
 
 /**
- * Fills pick.why for every pick (mutates in place).
- * `mood` may be a preset or an interpreted base mood; `customMood` is the
- * user's free text (empty for presets) and feeds both cache key and prompt.
+ * Fills pick.why and pick.blurb for every pick (mutates in place).
+ * `mood` may be a preset or an interpreted base mood; `customMood` is
+ * the user's free text (empty for presets).
  */
-export async function generateWhyLines(picks, mood, customMood) {
+export async function generateCardCopy(picks, mood, customMood) {
   if (!picks.length) return picks
 
   const label = moodLabel(mood)
@@ -44,49 +46,61 @@ export async function generateWhyLines(picks, mood, customMood) {
   // Serve whatever is cached first; collect what still needs generating.
   const needs = []
   missing.forEach((pick) => {
-    const key = cacheKeyFor(pick)
-    if (whyCache.has(key)) pick.why = whyCache.get(key)
-    else needs.push(pick)
+    const cached = copyCache.get(cacheKeyFor(pick))
+    if (cached) {
+      pick.why = cached.why
+      if (cached.blurb) pick.blurb = cached.blurb
+    } else {
+      needs.push(pick)
+    }
   })
   if (!needs.length) return picks
 
-  const llmFilled = await tryLlm(needs, mood, customMood, label)
-  if (!llmFilled) {
-    needs.forEach((pick) => { pick.why = TEMPLATE(pick, label) })
-  }
-  needs.forEach((pick) => { if (pick.why) whyCache.set(cacheKeyFor(pick), pick.why) })
+  const llmFilled = await tryLlm(needs, mood, customMood)
+  needs.forEach((pick) => {
+    if (!pick.why) pick.why = TEMPLATE(pick, label)
+    // Without LLM copy the blurb stays as-is: the real API overview or
+    // the catalog's hand-written text. Honest, never empty-handed.
+    copyCache.set(cacheKeyFor(pick), { why: pick.why, blurb: pick.blurb || '' })
+  })
   return picks
 }
 
-async function tryLlm(picks, mood, customMood, label) {
+async function tryLlm(picks, mood, customMood) {
   if (!llmConfigured()) return false
 
   const catalog = picks.map((pick, index) => (
     `${index + 1}. ${pick.title} (${pick.year || ''}, ${pick.medium}, genres: ${pick.meta || 'n/a'}, rating: ${pick.rating || 'n/a'})\n` +
-    `   Overview: ${String(pick.blurb || '').slice(0, 220)}`
+    `   Overview (may be empty): ${String(pick.blurb || '').slice(0, 260)}`
   )).join('\n')
 
   const moodText = mood === 'custom' ? (customMood || 'their own words') : mood
 
   const prompt =
     `A user described their evening as "${moodText}" and asked VibePick for things to watch. ` +
-    `Below are the titles we picked. For EACH title, write ONE short why-line in VibePick's voice: ` +
-    `lowercase, warm, specific, max 12 words, no quotes, no emoji — like "a warm marmalade hug of a movie" ` +
-    `or "two hours of beautifully engineered adrenaline".\n\n${catalog}\n\n` +
-    `Return ONLY a JSON array of ${picks.length} strings, index-matched to the titles above.`
+    `Below are the titles we picked. For EACH title, write two pieces of card copy in VibePick's voice:\n` +
+    `- "why": ONE line, lowercase, warm, specific, max 12 words, no quotes, no emoji — like "a warm marmalade hug of a movie" or "an intimate, aching romance told in small moments".\n` +
+    `- "blurb": 1-2 short sentences (about 25 words) that make this person want to press play tonight. ` +
+    `Ground it in the overview when there is one; NEVER invent plot points, names, awards, or facts you are not sure of — ` +
+    `if you don't know the work, describe the feeling of watching/listening to it instead.\n\n` +
+    `${catalog}\n\n` +
+    `Return ONLY a JSON array of ${picks.length} objects like {"why": "...", "blurb": "..."}, index-matched to the titles above.`
 
-  const raw = await llmChat([{ role: 'user', content: prompt }], { temperature: 0.8, maxTokens: 300 })
+  const raw = await llmChat([{ role: 'user', content: prompt }], { temperature: 0.8, maxTokens: 700 })
   if (!raw) return false
 
   try {
     const match = raw.match(/\[[\s\S]*\]/)
     if (!match) return false
-    const lines = JSON.parse(match[0])
-    if (!Array.isArray(lines)) return false
+    const entries = JSON.parse(match[0])
+    if (!Array.isArray(entries)) return false
     let filled = 0
     picks.forEach((pick, index) => {
-      const line = typeof lines[index] === 'string' ? lines[index].trim() : ''
-      if (line && line.length <= 90) { pick.why = line; filled += 1 }
+      const entry = entries[index] || {}
+      const why = typeof entry.why === 'string' ? entry.why.trim() : ''
+      const blurb = typeof entry.blurb === 'string' ? entry.blurb.trim() : ''
+      if (why && why.length <= 90) { pick.why = why; filled += 1 }
+      if (blurb && blurb.length <= 240) pick.blurb = blurb
     })
     return filled > 0
   } catch {
