@@ -1249,10 +1249,9 @@
     .custom-mood textarea {
       display: block;
       resize: none;
-      overflow-y: auto;
+      overflow: hidden;
       line-height: 1.5;
       min-height: 42px;
-      max-height: 110px;
     }
 
     .custom-mood input:focus,

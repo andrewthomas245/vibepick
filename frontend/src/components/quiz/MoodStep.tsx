@@ -28,7 +28,7 @@ export default function MoodStep({ answers, onSelectMood, onCustomMoodChange, on
   }, [answers.mood])
 
   // Grow the textarea with its content so the whole phrase stays
-  // visible while typing (capped in CSS by max-height).
+  // visible while typing — no scrollbars, the input cap bounds it.
   useEffect(() => {
     const el = customRef.current
     if (!el) return
