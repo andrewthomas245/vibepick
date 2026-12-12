@@ -7,6 +7,7 @@
    ===================================================================== */
 
 import { interpretMood } from './interpret.js'
+import { sanitizeCustomMood } from './sanitize.js'
 
 const TMDB_BASE = 'https://api.themoviedb.org/3'
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500'
@@ -170,7 +171,8 @@ export async function discoverMoviesTv(intent, options) {
 
   let candidates = []
   if (moodKey === 'custom') {
-    const phrase = (customMood || '').trim()
+    // Untrusted free text: sanitize again in depth (the route already did).
+    const phrase = sanitizeCustomMood(customMood)
     if (!phrase) return { picks: [], moodKey }
 
     // Free text goes through the LLM interpreter first:

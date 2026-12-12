@@ -12,6 +12,7 @@
 import { createServer } from 'node:http'
 import { discoverMoviesTv } from './engine.js'
 import { generateCardCopy } from './why.js'
+import { sanitizeCustomMood } from './sanitize.js'
 
 const PORT = Number(process.env.PORT || 8787)
 
@@ -206,10 +207,13 @@ const server = createServer(async (req, res) => {
       return
     }
     const exclude = (url.searchParams.get('exclude') || '').split(',').map(s => s.trim()).filter(Boolean)
+    // Free-text moods are untrusted input: strip/normalize once here
+    // before the phrase reaches any search or LLM prompt.
+    const customMood = sanitizeCustomMood(url.searchParams.get('custom') || '')
     try {
       const { picks, moodKey } = await discoverMoviesTv(intent, {
         mood: url.searchParams.get('mood') || '',
-        customMood: url.searchParams.get('custom') || '',
+        customMood,
         weather: url.searchParams.get('weather') || '',
         exclude,
       })
@@ -217,7 +221,7 @@ const server = createServer(async (req, res) => {
         await generateCardCopy(
           picks,
           moodKey,
-          url.searchParams.get('custom') || '',
+          customMood,
         )
         sendJson(res, 200, { source: 'engine', picks })
         return
