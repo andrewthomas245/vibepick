@@ -49,7 +49,7 @@ export default function Landing({ onStart }: LandingProps) {
             </div>
           </article>
           <div className="fair-stamp">
-            Top match<strong>Rank 1</strong>
+            Top Matches<strong>Selected</strong>
           </div>
         </div>
       </div>

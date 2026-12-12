@@ -42,7 +42,6 @@ export default function TopBar({ onHome, onHistory, onFavorites, favCount, histo
           </span>
         </button>
         <div className="top-actions">
-          <span className="proto-pill">React prototype</span>
           <span className="session-pill" title="5 of 5 recommendation sessions left today. Resets at midnight.">
             <span className="session-dot" aria-hidden="true" />
             <span>

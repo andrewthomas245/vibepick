@@ -149,19 +149,6 @@
 
     .top-actions { display: flex; align-items: center; gap: 10px; }
 
-    .proto-pill {
-      padding: 6px 11px;
-      border: 1px solid rgba(167, 139, 250, 0.3);
-      border-radius: 999px;
-      background: rgba(167, 139, 250, 0.08);
-      color: #c8bbf9;
-      font-size: 0.62rem;
-      font-weight: 600;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
     .session-pill {
       display: inline-flex;
       align-items: center;
@@ -677,8 +664,8 @@
 
     .fair-stamp {
       position: absolute;
-      top: 0;
-      right: 4%;
+      top: 50%;
+      right: 6%;
       z-index: 5;
       display: grid;
       place-items: center;
@@ -692,15 +679,15 @@
       letter-spacing: 0.16em;
       text-align: center;
       text-transform: uppercase;
-      transform: rotate(8deg);
+      transform: translateY(-50%) rotate(8deg);
       backdrop-filter: blur(4px);
     }
 
     .fair-stamp strong {
       display: block;
-      margin-top: 2px;
+      margin-top: 1px;
       font-family: var(--font-display);
-      font-size: 1.08rem;
+      font-size: 0.95rem;
       font-weight: 600;
       letter-spacing: 0;
       text-transform: none;
@@ -2706,8 +2693,6 @@
 
     @media (max-width: 640px) {
       .hero-art { display: none; }
-
-      .proto-pill { display: none; }
 
       .dev-reset-label { display: none; }
 
