@@ -13,6 +13,7 @@ import { createServer } from 'node:http'
 import { discoverMoviesTv } from './engine.js'
 import { generateCardCopy } from './why.js'
 import { sanitizeCustomMood } from './sanitize.js'
+import { llmConfigured } from './llm.js'
 
 const PORT = Number(process.env.PORT || 8787)
 
@@ -236,7 +237,12 @@ const server = createServer(async (req, res) => {
   }
 
   if (req.method === 'GET' && url.pathname === '/api/health') {
-    sendJson(res, 200, { ok: true, tmdb: Boolean(process.env.TMDB_API_KEY) })
+    sendJson(res, 200, {
+      ok: true,
+      tmdb: Boolean(process.env.TMDB_API_KEY),
+      llm: llmConfigured(),
+      llmModel: process.env.LLM_MODEL || 'llama-3.3-70b-versatile',
+    })
     return
   }
 

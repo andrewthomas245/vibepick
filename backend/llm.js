@@ -8,8 +8,8 @@
    ===================================================================== */
 
 const DEFAULT_BASE = 'https://api.groq.com/openai/v1'
-const DEFAULT_MODEL = 'llama-3.3-70b-versatile'
-const TIMEOUT_MS = 9000
+const DEFAULT_MODEL = 'openai/gpt-oss-120b'
+const TIMEOUT_MS = 12000
 
 export function llmConfigured() {
   return Boolean(process.env.LLM_API_KEY)
@@ -25,17 +25,22 @@ export async function llmChat(messages, options = {}) {
 
   const base = (process.env.LLM_BASE_URL || DEFAULT_BASE).replace(/\/$/, '')
   const model = options.model || process.env.LLM_MODEL || DEFAULT_MODEL
+  const body = {
+    model,
+    messages,
+    temperature: options.temperature ?? 0.8,
+    max_tokens: options.maxTokens ?? 400,
+  }
+  // gpt-oss models reason before answering; "low" effort keeps them
+  // fast for short structured tasks. (max_tokens must cover reasoning
+  // too, so callers set generous caps.)
+  if (model.includes('gpt-oss')) body.reasoning_effort = options.reasoningEffort ?? 'low'
 
   try {
     const response = await fetch(`${base}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature: options.temperature ?? 0.8,
-        max_tokens: options.maxTokens ?? 400,
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
     })
     if (!response.ok) return null

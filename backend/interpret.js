@@ -83,7 +83,7 @@ async function callLlm(text) {
     },
   ]
 
-  const raw = await llmChat(messages, { temperature: 0.3, maxTokens: 300 })
+  const raw = await llmChat(messages, { temperature: 0.3, maxTokens: 1500 })
   if (!raw) return null
 
   try {
