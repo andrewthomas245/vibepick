@@ -664,8 +664,8 @@
 
     .fair-stamp {
       position: absolute;
-      top: 50%;
-      right: 6%;
+      top: 0;
+      right: 4%;
       z-index: 5;
       display: grid;
       place-items: center;
@@ -677,19 +677,21 @@
       color: var(--amber);
       font-size: 0.51rem;
       letter-spacing: 0.16em;
+      line-height: 1;
       text-align: center;
       text-transform: uppercase;
-      transform: translateY(-50%) rotate(8deg);
+      transform: rotate(8deg);
       backdrop-filter: blur(4px);
     }
 
     .fair-stamp strong {
       display: block;
-      margin-top: 1px;
+      margin-top: 3px;
       font-family: var(--font-display);
       font-size: 0.95rem;
       font-weight: 600;
       letter-spacing: 0;
+      line-height: 1;
       text-transform: none;
     }
 
