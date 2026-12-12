@@ -1,0 +1,19 @@
+{
+  "name": "VibePick",
+  "short_name": "VibePick",
+  "description": "Tell it your mood, get five real recommendations.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09080d",
+  "theme_color": "#09080d",
+  "icons": [
+    {
+      "src": "/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

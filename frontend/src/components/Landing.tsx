@@ -1,3 +1,5 @@
+import IosInstallHint from './IosInstallHint'
+
 interface LandingProps {
   onStart: () => void
 }
@@ -24,6 +26,7 @@ export default function Landing({ onStart }: LandingProps) {
             <a className="btn ghost lg" href="#how">How it works</a>
           </div>
           <p className="hero-note">No sign-up · 5 sessions a day · Ranked top pick</p>
+          <IosInstallHint />
         </div>
 
         <div className="hero-art" aria-hidden="true">

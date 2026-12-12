@@ -39,6 +39,8 @@
       font-family: var(--font-body);
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
+      /* iOS standalone: no gray flash on tap. */
+      -webkit-tap-highlight-color: transparent;
     }
 
     body::before {
@@ -91,6 +93,9 @@
       background: linear-gradient(to bottom, rgba(9, 8, 13, 0.92), rgba(9, 8, 13, 0.62));
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
+      /* iOS standalone: clear the notch / Dynamic Island
+         (viewport-fit=cover; zero inside a normal Safari tab). */
+      padding-top: env(safe-area-inset-top);
     }
 
     .topbar-inner {
@@ -2574,7 +2579,7 @@
     .site-footer {
       max-width: 1268px;
       margin: clamp(30px, 5vh, 54px) auto 0;
-      padding: 18px clamp(18px, 4vw, 44px) 32px;
+      padding: 18px clamp(18px, 4vw, 44px) calc(32px + env(safe-area-inset-bottom));
       border-top: 1px solid var(--line);
       color: var(--faint);
       font-size: 0.72rem;
@@ -2915,6 +2920,82 @@
         transition-duration: 0.01ms !important;
       }
     }
+
+    /* =====================================================================
+       iOS "Add to Home Screen" support
+       ===================================================================== */
+
+    /* iOS Safari zooms the viewport when an input focused below 16px
+       is focused — keep the mood box and search calm on touch devices. */
+    @media (pointer: coarse) {
+      .custom-mood textarea,
+      .custom-mood input,
+      .search-field input { font-size: 1rem; }
+    }
+
+    /* In-page install nudge for iPhone Safari visitors (the platform
+       has no install API — the share sheet is the only path). */
+    .ios-hint {
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      max-width: 420px;
+      padding: 11px 13px;
+      border: 1px solid rgba(255, 180, 94, 0.35);
+      border-radius: 14px;
+      background: rgba(255, 180, 94, 0.07);
+      display: flex;
+      animation: 0.4s ease-out both screenIn;
+    }
+
+    .ios-hint-icon {
+      flex: none;
+      width: 34px;
+      height: 34px;
+      color: var(--amber);
+      background: rgba(255, 180, 94, 0.12);
+      border: 1px solid rgba(255, 180, 94, 0.4);
+      border-radius: 10px;
+      place-items: center;
+      display: grid;
+    }
+
+    .ios-hint-icon svg { width: 16px; height: 16px; }
+
+    .ios-hint-copy { flex: 1; min-width: 0; }
+
+    .ios-hint-copy strong {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+
+    .ios-hint-copy span {
+      display: block;
+      color: var(--muted);
+      margin-top: 2px;
+      font-size: 0.72rem;
+      line-height: 1.4;
+    }
+
+    .ios-hint-close {
+      flex: none;
+      width: 26px;
+      height: 26px;
+      color: var(--faint);
+      cursor: pointer;
+      background: none;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      place-items: center;
+      padding: 0;
+      font-size: 0.62rem;
+      display: grid;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .ios-hint-close:hover { color: var(--ink); border-color: var(--line-strong); }
 
     /* =====================================================================
        React app additions - real cover art (Open Library)
