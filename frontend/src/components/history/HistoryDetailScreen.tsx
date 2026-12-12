@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type { HistoryRecord } from '../../history'
 import { historyCityLabel, historyDateParts, historyIntentMeta, historyMoodMeta } from '../../history'
 import TopPickCard from '../results/TopPickCard'
@@ -30,6 +31,19 @@ export default function HistoryDetailScreen({
   const top = record.picks.find((pick) => pick.id === topId) || record.picks[0]
   const others = record.picks.filter((pick) => pick.id !== top.id)
 
+  // Rotate/make-top replay the same subtle pop as the results screen.
+  // The screen-open frame is skipped (screenIn already covers it), and
+  // keying the card by pick id restarts the animation cleanly.
+  const [animate, setAnimate] = useState(false)
+  const firstChange = useRef(true)
+  useEffect(() => {
+    if (firstChange.current) {
+      firstChange.current = false
+      return
+    }
+    setAnimate(true)
+  }, [top.id])
+
   return (
     <section className="screen history-detail-screen" aria-label="A previous discovery">
       <div className="history-detail-top">
@@ -49,9 +63,10 @@ export default function HistoryDetailScreen({
 
       <div id="historyTopPickWrap">
         <TopPickCard
+          key={top.id}
           item={top}
           saved={isSaved(top.id)}
-          animate={false}
+          animate={animate}
           count={record.picks.length}
           history
           onToggleFav={onToggleFav}
