@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { SavedItem } from '../../favorites'
 import { MEDIA } from '../../data/catalog'
 import { MEDIA_ORDER } from '../../data/catalog-items'
-import BookCover from '../BookCover'
+import CoverArt from '../CoverArt'
 import { cn } from '../../utils'
 
 export type FavFilter = 'all' | (typeof MEDIA_ORDER)[number]
@@ -133,7 +133,7 @@ export default function FavoritesScreen({
                       aria-hidden="true"
                     >
                       {item.emoji}
-                      <BookCover item={item} />
+                      <CoverArt item={item} />
                     </div>
                     <div className="fav-body">
                       <h3 className="fav-title">{item.title}</h3>

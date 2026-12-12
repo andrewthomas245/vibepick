@@ -1,0 +1,124 @@
+/* =====================================================================
+   VibePick backend — dev API proxy (phase 2)
+
+   Keeps third-party credentials out of the frontend bundle.
+   Endpoints:
+     GET /api/health
+     GET /api/tmdb/search?type=movie|tv&title=...
+
+   Runs with:  npm run dev   (node --env-file=.env --watch server.js)
+   ===================================================================== */
+
+import { createServer } from 'node:http'
+
+const PORT = Number(process.env.PORT || 8787)
+
+/* ------------------------------------------------------------------ TMDB */
+
+const TMDB_BASE = 'https://api.themoviedb.org/3'
+const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500'
+
+/** Accepts either the v3 API key or the v4 read access token. */
+function tmdbAuthHeaders() {
+  const key = process.env.TMDB_API_KEY
+  if (!key) return null
+  if (key.startsWith('eyJ')) return { Authorization: `Bearer ${key}` }
+  return { api_key: key }
+}
+
+const tmdbCache = new Map()
+
+async function tmdbSearch(type, title) {
+  const cacheKey = `${type}:${title.trim().toLowerCase()}`
+  if (tmdbCache.has(cacheKey)) return tmdbCache.get(cacheKey)
+
+  const auth = tmdbAuthHeaders()
+  if (!auth) {
+    const result = { error: 'TMDB_API_KEY is not configured' }
+    tmdbCache.set(cacheKey, result)
+    return result
+  }
+
+  const headers = { accept: 'application/json' }
+  let url = `${TMDB_BASE}/search/${type === 'tv' ? 'tv' : 'movie'}?query=${encodeURIComponent(title)}&include_adult=false`
+  if (auth.api_key) url += `&api_key=${encodeURIComponent(auth.api_key)}`
+  if (auth.Authorization) headers.Authorization = auth.Authorization
+
+  let result = { found: false }
+  try {
+    const response = await fetch(url, { headers })
+    if (response.ok) {
+      const data = await response.json()
+      const docs = Array.isArray(data.results) ? data.results : []
+      const wanted = title.trim().toLowerCase()
+      const withPoster = docs.filter((doc) => typeof doc.poster_path === 'string' && doc.poster_path)
+      const name = (doc) => String(doc.title || doc.name || '')
+      const date = (doc) => String(doc.release_date || doc.first_air_date || '')
+      const match =
+        withPoster.find((doc) => name(doc).toLowerCase() === wanted) ||
+        withPoster.find((doc) => name(doc).toLowerCase().includes(wanted)) ||
+        withPoster[0] || null
+      if (match) {
+        const year = date(match).slice(0, 4)
+        result = {
+          found: true,
+          source: 'tmdb',
+          type,
+          tmdbId: match.id,
+          title: name(match),
+          year: year ? Number(year) : null,
+          rating: typeof match.vote_average === 'number' ? match.vote_average : null,
+          poster: TMDB_IMAGE_BASE + match.poster_path,
+        }
+      }
+    }
+  } catch {
+    result = { found: false }
+  }
+  tmdbCache.set(cacheKey, result)
+  return result
+}
+
+/* ------------------------------------------------------------------ server */
+
+function sendJson(res, status, body) {
+  const payload = JSON.stringify(body)
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': 'no-store',
+  })
+  res.end(payload)
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, `http://localhost:${PORT}`)
+
+  if (req.method === 'GET' && url.pathname === '/api/health') {
+    sendJson(res, 200, { ok: true, tmdb: Boolean(process.env.TMDB_API_KEY) })
+    return
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/tmdb/search') {
+    const type = url.searchParams.get('type') === 'tv' ? 'tv' : 'movie'
+    const title = (url.searchParams.get('title') || '').trim()
+    if (!title) {
+      sendJson(res, 400, { error: 'Missing title parameter' })
+      return
+    }
+    const result = await tmdbSearch(type, title)
+    if (result.error) {
+      sendJson(res, 503, result)
+      return
+    }
+    sendJson(res, 200, result)
+    return
+  }
+
+  sendJson(res, 404, { error: 'Not found' })
+})
+
+server.listen(PORT, () => {
+  console.log(`VibePick backend listening on http://localhost:${PORT}`)
+  console.log(`TMDB key configured: ${process.env.TMDB_API_KEY ? 'yes' : 'no (set TMDB_API_KEY in backend/.env)'}`)
+})

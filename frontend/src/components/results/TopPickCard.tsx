@@ -2,7 +2,7 @@ import type { CatalogItem } from '../../data/catalog-items'
 import { mediaFor } from '../../data/catalog'
 import { ratingText } from '../../shortlist'
 import { HeartIcon } from '../icons'
-import BookCover from '../BookCover'
+import CoverArt from '../CoverArt'
 import { cn } from '../../utils'
 
 interface TopPickCardProps {
@@ -28,7 +28,7 @@ export default function TopPickCard({ item, saved, animate, count, history, onTo
         style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}
       >
         <span className="poster-emoji" aria-hidden="true">{item.emoji}</span>
-        <BookCover item={item} />
+        <CoverArt item={item} />
         <span className="poster-medium">{media.icon} {media.label}</span>
         <span className="poster-flag">Top pick</span>
         <span className="poster-rating">★ {item.rating.toFixed(1)}</span>

@@ -2,7 +2,7 @@ import type { CatalogItem } from '../../data/catalog-items'
 import { mediaFor } from '../../data/catalog'
 import { ratingText } from '../../shortlist'
 import { HeartIcon } from '../icons'
-import BookCover from '../BookCover'
+import CoverArt from '../CoverArt'
 import { cn } from '../../utils'
 
 interface AlsoCardProps {
@@ -23,7 +23,7 @@ export default function AlsoCard({ item, saved, onMakeTop, onToggleFav }: AlsoCa
         aria-hidden="true"
       >
         {item.emoji}
-        <BookCover item={item} />
+        <CoverArt item={item} />
       </div>
       <div className="also-body">
         <div className="also-title-row">
