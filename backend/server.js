@@ -40,6 +40,57 @@ const ITUNES_BASE = 'https://itunes.apple.com/search'
  */
 const itunesCache = new Map()
 
+/**
+ * Music artwork via the same iTunes Search API: `entity=album` matches
+ * collectionName + artistName, `entity=song` matches trackName. Song
+ * artwork is the parent album's cover, which is exactly what we show.
+ */
+async function itunesMusic(entity, title, artist) {
+  const term = artist ? `${title} ${artist}` : title
+  const cacheKey = `music:${entity}:${term.trim().toLowerCase()}`
+  if (itunesCache.has(cacheKey)) return itunesCache.get(cacheKey)
+
+  let result = { found: false }
+  try {
+    const url = `${ITUNES_BASE}?term=${encodeURIComponent(term)}&media=music&entity=${entity}&limit=8`
+    const response = await fetch(url, {
+      headers: { accept: 'application/json', 'User-Agent': 'VibePickDev/1.0' },
+    })
+    if (response.ok) {
+      const data = await response.json()
+      const docs = Array.isArray(data.results) ? data.results : []
+      const wanted = title.trim().toLowerCase()
+      const wantedArtist = artist ? artist.trim().toLowerCase() : ''
+      const name = (doc) => String((entity === 'album' ? doc.collectionName : doc.trackName) || '')
+      const withArt = docs.filter((doc) => typeof doc.artworkUrl100 === 'string' && doc.artworkUrl100)
+      const matches = withArt.filter((doc) => name(doc).toLowerCase() === wanted)
+      const byArtist = wantedArtist
+        ? matches.filter((doc) => String(doc.artistName || '').toLowerCase().includes(wantedArtist))
+        : []
+      const match = byArtist[0] || matches[0] || withArt[0] || null
+      if (match) {
+        result = {
+          found: true,
+          source: 'itunes',
+          type: entity,
+          title: name(match) || title,
+          // iTunes thumbnails come as 100x100; the same CDN path serves
+          // the 600x600 crop.
+          artwork: String(match.artworkUrl100).replace(/\/\d+x\d+bb/, '/600x600bb'),
+          artist: typeof match.artistName === 'string' ? match.artistName : null,
+          itunesId: typeof match.collectionId === 'number'
+            ? match.collectionId
+            : (typeof match.trackId === 'number' ? match.trackId : null),
+        }
+      }
+    }
+  } catch {
+    result = { found: false }
+  }
+  itunesCache.set(cacheKey, result)
+  return result
+}
+
 async function itunesSearch(show) {
   const cacheKey = `podcast:${show.trim().toLowerCase()}`
   if (itunesCache.has(cacheKey)) return itunesCache.get(cacheKey)
@@ -160,6 +211,19 @@ const server = createServer(async (req, res) => {
       sendJson(res, 503, result)
       return
     }
+    sendJson(res, 200, result)
+    return
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/music/search') {
+    const type = url.searchParams.get('type') === 'song' ? 'song' : 'album'
+    const title = (url.searchParams.get('title') || '').trim()
+    const artist = (url.searchParams.get('artist') || '').trim()
+    if (!title) {
+      sendJson(res, 400, { error: 'Missing title parameter' })
+      return
+    }
+    const result = await itunesMusic(type, title, artist)
     sendJson(res, 200, result)
     return
   }

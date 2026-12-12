@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { coverUrl, searchBook } from '../openlibrary'
+import { searchMusic } from '../music'
 import { searchPodcast } from '../podcasts'
 import { searchTmdb } from '../tmdb'
 import { cn } from '../utils'
 
 interface CoverArtProps {
   /** Any catalog item — media without an image source render nothing. */
-  item: { id: string; medium: string; title: string; show?: string }
+  item: { id: string; medium: string; title: string; show?: string; artist?: string }
 }
 
 /**
@@ -15,11 +16,12 @@ interface CoverArtProps {
  *   book          -> Open Library cover (frontend-direct, no key)
  *   movie / tv    -> TMDB poster (via the backend proxy, key stays secret)
  *   podcast       -> iTunes show artwork (via the backend proxy, keyless)
+ *   album / song  -> iTunes album artwork (via the backend proxy, keyless)
  * Anything else, a failed lookup, or a missing cover falls back to the
  * existing emoji poster automatically (this returns null).
  *
  * Podcast catalog entries are episodes, so shows are matched by their
- * `show` name; `title` is the fallback.
+ * `show` name; music matches on `title` + `artist`.
  *
  * Instances are keyed by item id at every call site, so the item never
  * changes within one instance — no reset handling is needed.
@@ -30,7 +32,8 @@ export default function CoverArt({ item }: CoverArtProps) {
 
   useEffect(() => {
     const supported = item.medium === 'book' || item.medium === 'movie' ||
-      item.medium === 'tv' || item.medium === 'podcast'
+      item.medium === 'tv' || item.medium === 'podcast' ||
+      item.medium === 'album' || item.medium === 'song'
     if (!supported) return
     let cancelled = false
 
@@ -39,6 +42,8 @@ export default function CoverArt({ item }: CoverArtProps) {
       lookup = searchBook(item.title).then((hit) => (hit && hit.coverId != null ? coverUrl(hit.coverId, 'L') : null))
     } else if (item.medium === 'podcast') {
       lookup = searchPodcast(item.show || item.title).then((hit) => (hit ? hit.artwork : null))
+    } else if (item.medium === 'album' || item.medium === 'song') {
+      lookup = searchMusic(item.title, item.artist, item.medium).then((hit) => (hit ? hit.artwork : null))
     } else {
       lookup = searchTmdb(item.title, item.medium as 'movie' | 'tv').then((hit) => (hit ? hit.poster : null))
     }
@@ -50,7 +55,7 @@ export default function CoverArt({ item }: CoverArtProps) {
     return () => {
       cancelled = true
     }
-  }, [item.id, item.medium, item.title, item.show])
+  }, [item.id, item.medium, item.title, item.show, item.artist])
 
   if (!src) return null
 
