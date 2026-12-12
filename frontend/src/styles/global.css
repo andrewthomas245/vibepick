@@ -2771,7 +2771,7 @@
         width: min(100%, 460px);
         min-height: 0;
         aspect-ratio: 513 / 470;
-        margin: 0 auto 6px;
+        margin: 0 auto 2px;
         padding: 0;
         display: block;
         overflow: visible;
@@ -2810,9 +2810,23 @@
 
       .logo-tag { display: none; }
 
-      .hero { padding-top: 22px; }
+      /* Tighten the first screen: the whole hero (stack → note) should land
+         inside the phone viewport without scrolling. */
+      .landing-screen { padding-top: 10px; }
 
-      .hero-title { font-size: clamp(2.65rem, 12vw, 3.7rem); }
+      .hero {
+        padding: 8px 0 20px;
+        gap: 14px;
+      }
+
+      .hero-title {
+        margin: 12px 0;
+        font-size: clamp(2.65rem, 12vw, 3.7rem);
+      }
+
+      .hero-actions { margin-top: 18px; }
+
+      .hero-note { margin-top: 12px; }
 
       .hero-actions .btn { flex: 1 1 auto; }
 
