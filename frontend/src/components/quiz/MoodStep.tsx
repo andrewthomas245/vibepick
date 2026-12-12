@@ -3,6 +3,10 @@ import type { QuizAnswers } from '../../types'
 import { MOODS } from '../../data/catalog'
 import { moodIsValid } from '../../quizLogic'
 
+/** Frontend cap for the custom mood box; the backend sanitizer allows
+    headroom above this (see backend/sanitize.js). */
+const CUSTOM_MOOD_MAX = 80
+
 interface MoodStepProps {
   answers: QuizAnswers
   onSelectMood: (id: string) => void
@@ -74,13 +78,19 @@ export default function MoodStep({ answers, onSelectMood, onCustomMoodChange, on
             ref={customRef}
             id="customMoodInput"
             type="text"
-            maxLength={48}
+            maxLength={CUSTOM_MOOD_MAX}
             autoComplete="off"
             placeholder="e.g. nostalgic, restless, in love with everything…"
             value={answers.customMood}
-            onChange={(event) => onCustomMoodChange(event.target.value)}
+            onChange={(event) => onCustomMoodChange(event.target.value.slice(0, CUSTOM_MOOD_MAX))}
             onKeyDown={handleCustomKeyDown}
           />
+          <div
+            className={`char-count${CUSTOM_MOOD_MAX - answers.customMood.length <= 12 ? ' near' : ''}`}
+            aria-hidden="true"
+          >
+            {answers.customMood.length} / {CUSTOM_MOOD_MAX}
+          </div>
           <div className="quiz-actions">
             <button type="button" className="btn primary" disabled={!moodIsValid(answers)} onClick={onNext}>
               Continue <span className="arrow" aria-hidden="true">→</span>

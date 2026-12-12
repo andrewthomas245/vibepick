@@ -47,7 +47,7 @@ Two entry paths, same downstream pipeline:
 Free text is untrusted input and treated as data end to end:
 
 1. **Sanitize** (`sanitize.js`): strip control/zero-width/bidi characters,
-   collapse whitespace, hard 64-char cap (frontend caps at 48). Applied at
+   collapse whitespace, hard 100-char cap (frontend caps at 80). Applied at
    the API route and re-applied in depth by every consumer.
 2. **Interpret** (`interpret.js`): one LLM call (temperature 0, cached
    per unique phrase, concurrent calls for the same phrase deduplicated),

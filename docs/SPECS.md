@@ -854,7 +854,7 @@ Field rules:
 
 - `mood` is one of the lowercase preset keys `tired`, `happy`, `down`,
   `curious`, `energetic`, `romantic`, or `"custom"`. UI labels are title-cased.
-- `customMood` is required when `mood` is `"custom"`; max 60 characters.
+- `customMood` is required when `mood` is `"custom"`; max 80 characters.
 - `customMood` must be null or omitted for preset moods.
 - `activity` is one of `movie`, `tv`, `book`, `music`, `podcast`, `surprise`.
 - `musicFormat` is required when `activity` is `music` and must be one of

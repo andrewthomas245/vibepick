@@ -1248,6 +1248,16 @@
     .custom-mood input:focus { border-color: rgba(255, 180, 94, 0.55); }
     .custom-mood input::placeholder { color: var(--faint); }
 
+    .char-count {
+      margin-top: 6px;
+      text-align: right;
+      color: var(--faint);
+      font-size: 0.7rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .char-count.near { color: var(--amber); }
+
     .intent-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
