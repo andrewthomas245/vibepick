@@ -16,9 +16,9 @@ export const MEDIA: Record<Medium, MediaInfo> = {
   movie: { label: 'Movie', plural: 'Movies', icon: '🎬', source: 'TMDB' },
   tv: { label: 'TV show', plural: 'TV shows', icon: '📺', source: 'TMDB' },
   book: { label: 'Book', plural: 'Books', icon: '📖', source: 'Open Library' },
-  album: { label: 'Album', plural: 'Albums', icon: '💿', source: 'MusicBrainz' },
-  song: { label: 'Song', plural: 'Songs', icon: '🎵', source: 'MusicBrainz' },
-  podcast: { label: 'Podcast', plural: 'Podcasts', icon: '🎙️', source: 'Podcast Index' },
+  album: { label: 'Album', plural: 'Albums', icon: '💿', source: 'Last.fm' },
+  song: { label: 'Song', plural: 'Songs', icon: '🎵', source: 'Last.fm' },
+  podcast: { label: 'Podcast', plural: 'Podcasts', icon: '🎙️', source: 'Apple Podcasts' },
 }
 
 /** Lookup for catalog items, whose `medium` field is inferred as string. */

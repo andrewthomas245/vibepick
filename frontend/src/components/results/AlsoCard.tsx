@@ -30,7 +30,8 @@ export default function AlsoCard({ item, saved, onMakeTop, onToggleFav }: AlsoCa
           <div className="also-heading">
             <h3 className="also-title">{item.title}</h3>
             <p className="also-meta">
-              {item.year} · {media.label} · {item.meta} · ★ {ratingText(item)}
+              {item.year > 0 ? `${item.year} · ` : ''}{media.label} · {item.meta}
+              {item.rating > 0 ? ` · ★ ${ratingText(item)}` : ''}
             </p>
           </div>
           <span className="also-badge" title={media.label}>{media.icon}</span>

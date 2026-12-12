@@ -26,12 +26,13 @@ top five, rank 1 first ──► LLM card copy (why-line + blurb)
                             (no key: templates + real overview)
 ```
 
-Current coverage: **movies + TV + books** live via this engine. Music and
-podcasts still serve the curated catalog (they get the same card-copy
-treatment once their chunks land — the LLM copy generator is medium-agnostic).
-
-Books run the same five stages through Open Library instead of TMDB; the
-differences are cataloged in the *Books appendix* at the end of this doc.
+Current coverage: **movies + TV + books + podcasts** live via this
+engine. Music is wired the same way (Last.fm tags) and activates the
+moment a `LASTFM_API_KEY` lands in `backend/.env`; until then it
+answers `{ source: 'fallback' }` and the client serves the curated
+catalog. Surprise still mixes from the curated list. Books run through
+Open Library and podcasts through iTunes — their catalog differences
+are in the appendices at the end of this doc.
 
 ---
 
@@ -278,3 +279,68 @@ score = 3   × primary shelf match
 conversion), `meta` shows the real median page count, and each pick's
 work description is fetched from the works endpoint so the LLM card copy
 stays grounded in a real blurb rather than hallucinating one.
+
+---
+
+## Podcasts appendix (iTunes Search API)
+
+Podcasts are the half of iTunes that *is* browsable by mood: genre-term
+searches return real, healthy pools. The term IS the funnel — no
+genre-id taxonomy exists there — so every term list was probed against
+live data before being trusted:
+
+| Mood | Terms |
+|---|---|
+| tired | sleep · meditation · calm |
+| happy | comedy interviews · comedy |
+| down | self help · mental health |
+| curious | science · history · philosophy |
+| energetic | true crime · motivation |
+| romantic | relationships |
+
+Custom moods go through the same interpretation stage; interpreted
+keywords are natively good podcast terms ("breakup" works here in a
+way it never did for book subjects), with a small genre→term table for
+confident mappings (Romance → *relationships*, Thriller → *true
+crime*). The draw mechanic shuffles the term list per draw and the
+scorer adds jitter, so consecutive draws pull different shelves;
+draw-again exclusions apply as usual.
+
+**Usability filter:** artwork, named creator, ≥ 10 episodes (a real
+show, not a one-off upload), and clean-only content for the low-effort
+moods. Scoring: term tokens matched against the show's genre names
+(primary term ×3), `log10(episodes) × 0.4` as the popularity signal,
+jitter ×0.5. One show per creator keeps the five spread out.
+
+**Card data:** iTunes exposes no ratings and no descriptions — the
+rating chip is hidden (`rating: 0`), `meta` shows the real episode
+count, and the LLM card copy describes the feeling of the show (the
+hallucination guard's designed no-knowledge path).
+
+## Music appendix (Last.fm tags)
+
+Music is the one medium where mood organization already exists as a
+public taxonomy: community tags. `chillout`, `breakup`, `feel good`,
+`romantic` are literal Last.fm tags whose top albums/tracks are the
+community's canonical answer. (Both iTunes and Deezer search were
+probed and rejected: text-match engines that return one-off singles
+literally named "Chill" and stock-music outfits.)
+
+- **Presets** map to hand-verified tag lists (tired → *chillout /
+  acoustic / downtempo*, romantic → *love / romantic / soul*, ...).
+- **Custom moods**: interpreted keywords ARE tags — the inverted funnel
+  is the happy path; a tiny genre table (Romance → *love*, Comedy →
+  *feel good*) covers the confident mappings.
+- **Draw mechanic:** random community page 1–3; one pick per artist
+  (the five never collapse onto one musician); draw-again exclusions
+  apply.
+- **Scoring:** pool position is the community's own ranking of the tag
+  (earlier = more canonical, ×0.12), `log10(listeners) × 0.4` from
+  `album.getinfo`/`track.getinfo` (batched, best-effort), jitter ×0.5.
+- **Card data:** those same getInfo calls supply the artwork, top tags
+  for `meta` ("Artist · Top tag" / "Artist · Album"), and wiki text to
+  ground the LLM blurbs. No ratings source exists — the chip hides.
+  Last.fm exposes no reliable release year — the year hides too.
+
+Without `LASTFM_API_KEY` the engine returns no picks and the client
+falls back to the curated catalog, exactly like any failed generation.

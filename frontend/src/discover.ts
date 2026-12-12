@@ -11,6 +11,7 @@
 
 import type { CatalogItem } from './data/catalog-items'
 import type { QuizAnswers } from './types'
+import { resolvedMusicMedium } from './shortlist'
 
 interface EnginePickResponse {
   id: string
@@ -32,9 +33,10 @@ export async function discoverFromEngine(
   answers: QuizAnswers,
   excludeIds: string[],
 ): Promise<CatalogItem[] | null> {
-  // Movie/TV/book intents use the engine so far; music/podcast/surprise
-  // stay on the curated list until their chunks land.
-  if (answers.intent !== 'movie' && answers.intent !== 'tv' && answers.intent !== 'book') return null
+  // Movie/TV/book/music/podcast intents use the engine; surprise stays
+  // on the curated list until its chunk lands.
+  if (answers.intent !== 'movie' && answers.intent !== 'tv' && answers.intent !== 'book' &&
+      answers.intent !== 'music' && answers.intent !== 'podcast') return null
 
   try {
     const params = new URLSearchParams({
@@ -43,6 +45,9 @@ export async function discoverFromEngine(
       custom: answers.mood === 'custom' ? answers.customMood.trim() : '',
       weather: answers.city?.label ?? '',
     })
+    // Music resolves to one medium per draw — albums or songs, never
+    // mixed, mirroring the curated engine's rule.
+    if (answers.intent === 'music') params.set('format', resolvedMusicMedium(answers))
     if (excludeIds.length) params.set('exclude', excludeIds.join(','))
 
     const response = await fetch(`/api/discover?${params}`)

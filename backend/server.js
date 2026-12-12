@@ -12,6 +12,8 @@
 import { createServer } from 'node:http'
 import { discoverMoviesTv } from './engine.js'
 import { discoverBooks } from './books.js'
+import { discoverPodcasts } from './podcasts.js'
+import { discoverMusic } from './music.js'
 import { generateCardCopy } from './why.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { llmConfigured } from './llm.js'
@@ -200,11 +202,12 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`)
 
   if (req.method === 'GET' && url.pathname === '/api/discover') {
-    // Mood-driven discovery. Chunk 1 covers movie/TV intents; other
-    // intents answer { source: 'fallback' } and the client keeps its
-    // curated mock engine until their chunks land.
+    // Mood-driven discovery: movie/TV (TMDB), books (Open Library),
+    // music (Last.fm), podcasts (iTunes). Unknown intents answer
+    // { source: 'fallback' } and the client keeps its curated mock.
     const intent = url.searchParams.get('intent') || ''
-    if (intent !== 'movie' && intent !== 'tv' && intent !== 'book') {
+    if (intent !== 'movie' && intent !== 'tv' && intent !== 'book' &&
+        intent !== 'music' && intent !== 'podcast') {
       sendJson(res, 200, { source: 'fallback' })
       return
     }
@@ -213,19 +216,19 @@ const server = createServer(async (req, res) => {
     // before the phrase reaches any search or LLM prompt.
     const customMood = sanitizeCustomMood(url.searchParams.get('custom') || '')
     try {
+      const options = {
+        mood: url.searchParams.get('mood') || '',
+        customMood,
+        weather: url.searchParams.get('weather') || '',
+        exclude,
+      }
       const { picks, moodKey, interpretation } = intent === 'book'
-        ? await discoverBooks({
-            mood: url.searchParams.get('mood') || '',
-            customMood,
-            weather: url.searchParams.get('weather') || '',
-            exclude,
-          })
-        : await discoverMoviesTv(intent, {
-            mood: url.searchParams.get('mood') || '',
-            customMood,
-            weather: url.searchParams.get('weather') || '',
-            exclude,
-          })
+        ? await discoverBooks(options)
+        : intent === 'podcast'
+          ? await discoverPodcasts(options)
+          : intent === 'music'
+            ? await discoverMusic(url.searchParams.get('format') === 'song' ? 'song' : 'album', options)
+            : await discoverMoviesTv(intent, options)
       if (picks.length === 5) {
         await generateCardCopy(
           picks,
@@ -249,7 +252,8 @@ const server = createServer(async (req, res) => {
       ok: true,
       tmdb: Boolean(process.env.TMDB_API_KEY),
       llm: llmConfigured(),
-      llmModel: process.env.LLM_MODEL || 'llama-3.3-70b-versatile',
+      llmModel: process.env.LLM_MODEL || 'openai/gpt-oss-120b',
+      lastfm: Boolean(process.env.LASTFM_API_KEY),
     })
     return
   }

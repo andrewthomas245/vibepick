@@ -31,7 +31,7 @@ export default function TopPickCard({ item, saved, animate, count, history, onTo
         <CoverArt item={item} />
         <span className="poster-medium">{media.icon} {media.label}</span>
         <span className="poster-flag">Top pick</span>
-        <span className="poster-rating">★ {item.rating.toFixed(1)}</span>
+        {item.rating > 0 && <span className="poster-rating">★ {item.rating.toFixed(1)}</span>}
       </div>
       <div className="pick-info">
         <p className="pick-kicker">
@@ -39,8 +39,9 @@ export default function TopPickCard({ item, saved, animate, count, history, onTo
         </p>
         <h1 className="pick-title" data-screen-title tabIndex={-1}>{item.title}</h1>
         <p className="pick-meta">
-          {item.year} <span className="dot">·</span> {media.label} <span className="dot">·</span>{' '}
-          {item.meta} <span className="dot">·</span> ★ {ratingText(item)}
+          {item.year > 0 && <>{item.year} <span className="dot">·</span> </>}
+          {media.label} <span className="dot">·</span> {item.meta}
+          {item.rating > 0 && <> <span className="dot">·</span> ★ {ratingText(item)}</>}
         </p>
         <p className="pick-why">“{item.why}”</p>
         <p className="pick-blurb">{item.blurb}</p>
