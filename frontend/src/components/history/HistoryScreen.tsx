@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { HistoryRecord } from '../../history'
 import { historyCityLabel, historyDateParts, historyDayKey, historyIntentMeta, historyMoodMeta } from '../../history'
 import { mediaFor } from '../../data/catalog'
+import BookCover from '../BookCover'
 import { cn } from '../../utils'
 
 interface HistoryScreenProps {
@@ -135,6 +136,7 @@ export default function HistoryScreen({ history, onBack, onOpen, onDelete, onCle
                                 >
                                   {isTop && <span className="history-mini-top">Top pick</span>}
                                   {pick.emoji}
+                                  <BookCover item={pick} />
                                 </span>
                                 <span className="history-mini-title">{pick.title}</span>
                                 <span className="history-mini-meta">{media.label} · {pick.year}</span>
