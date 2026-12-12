@@ -174,7 +174,7 @@ export async function discoverBooks(options) {
 
   const seen = new Set()
   const picks = []
-  for (const { doc } of scored) {
+  for (const { doc, score } of scored) {
     const id = `ol-book-${String(doc.key || '').split('/').pop()}`
     if (!id.endsWith('W') || excluded.has(id) || seen.has(doc.key)) continue
     seen.add(doc.key)
@@ -195,6 +195,7 @@ export async function discoverBooks(options) {
       emoji: '📖',
       p1: (PALETTES[moodKey] || PALETTES.custom)[0],
       p2: (PALETTES[moodKey] || PALETTES.custom)[1],
+      _score: score,    // for surprise's cross-source ranking; the route strips it
     })
     if (picks.length >= 5) break
   }

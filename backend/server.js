@@ -14,6 +14,7 @@ import { discoverMoviesTv } from './engine.js'
 import { discoverBooks } from './books.js'
 import { discoverPodcasts } from './podcasts.js'
 import { discoverMusic } from './music.js'
+import { discoverSurprise } from './surprise.js'
 import { generateCardCopy } from './why.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { llmConfigured } from './llm.js'
@@ -207,7 +208,7 @@ const server = createServer(async (req, res) => {
     // { source: 'fallback' } and the client keeps its curated mock.
     const intent = url.searchParams.get('intent') || ''
     if (intent !== 'movie' && intent !== 'tv' && intent !== 'book' &&
-        intent !== 'music' && intent !== 'podcast') {
+        intent !== 'music' && intent !== 'podcast' && intent !== 'surprise') {
       sendJson(res, 200, { source: 'fallback' })
       return
     }
@@ -228,14 +229,19 @@ const server = createServer(async (req, res) => {
           ? await discoverPodcasts(options)
           : intent === 'music'
             ? await discoverMusic(url.searchParams.get('format') === 'song' ? 'song' : 'album', options)
-            : await discoverMoviesTv(intent, options)
+            : intent === 'surprise'
+              ? await discoverSurprise(options)
+              : await discoverMoviesTv(intent, options)
       if (picks.length === 5) {
         await generateCardCopy(
           picks,
           moodKey,
           customMood,
         )
-        sendJson(res, 200, { source: 'engine', picks, interpretation })
+        // _score is engine plumbing for surprise's cross-source
+        // ranking; it never leaves the server.
+        const clean = picks.map(({ _score, ...rest }) => rest)
+        sendJson(res, 200, { source: 'engine', picks: clean, interpretation })
         return
       }
       // Fewer than five solid candidates: let the client fall back to

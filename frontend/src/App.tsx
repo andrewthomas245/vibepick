@@ -258,8 +258,8 @@ export default function App() {
 
     // Kick the build off immediately; the reveal beat still plays while
     // the search runs, so the engine adds no extra waiting.
-    const viaEngine = answers.intent === 'movie' || answers.intent === 'tv' ||
-      answers.intent === 'book' || answers.intent === 'music' || answers.intent === 'podcast'
+    const viaEngine = answers.intent != null &&
+      ['movie', 'tv', 'book', 'music', 'podcast', 'surprise'].includes(answers.intent)
     const build: Promise<CatalogItem[]> = viaEngine
       ? discoverFromEngine(currentAnswers, previousPicks.map((item) => item.id))
           .then((picks) => picks ?? buildShortlist(currentAnswers, previousPicks.map((item) => item.id)))

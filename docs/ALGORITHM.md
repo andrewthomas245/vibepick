@@ -26,11 +26,10 @@ top five, rank 1 first ──► LLM card copy (why-line + blurb)
                             (no key: templates + real overview)
 ```
 
-Current coverage: **movies + TV + books + podcasts + music** live via
-this engine; surprise still mixes from the curated list. Books run
-through Open Library, podcasts through iTunes, and music through LLM
-nomination verified against iTunes — their catalog differences are in
-the appendices at the end of this doc.
+Current coverage: **every intent runs the live engine** — movie/TV
+(TMDB), books (Open Library), podcasts (iTunes), music (LLM nomination
+verified against iTunes), and surprise mixes drawn from all of them.
+The catalog differences are in the appendices at the end of this doc.
 
 ---
 
@@ -350,3 +349,41 @@ like a failed generation.
 record; no ratings or descriptions exist at this depth — the rating
 chip hides (`rating: 0`) and the LLM card copy describes the feeling
 of the record (the hallucination guard's designed no-knowledge path).
+
+---
+
+## Surprise appendix (cross-source mixing)
+
+"Surprise me" runs **all five sources in parallel** with the same mood
+options — for custom moods the interpreter's in-flight dedupe means one
+phrase, one interpretation, shared by every source — then mixes the
+results exactly like the curated engine does:
+
+1. One music format is drawn up front (album or song); an album and a
+   song never share a shortlist (spec).
+2. Sources that came back short (their own funnel failed) drop out of
+   the plan. Fewer than two healthy sources fails the draw — a single
+   source is not a mix — and the client serves the curated catalog,
+   consuming nothing.
+3. The plan: a random 2–5 of the healthy sources, one pick seeded from
+   each (its own rank 1), the remaining slots filled unevenly from
+   the same sources, mirroring the mock's mixing behavior.
+4. **Ranking across sources:** the five sort by their source scores.
+   This is the one place scores from different scorers meet, and it
+   works because every source is mood-fit dominated by the same
+   weights (primary match ×3, keyword ×1.5, popularity ≤0.8, jitter
+   ×0.5) — the strongest mood fit of the evening is rank 1, never
+   random, whichever shelf it came from. The scores are engine
+   plumbing (`_score`) and never leave the server.
+
+Draw-again excludes the previous five across all sources (ids carry
+their source prefixes: `tmdb-*`, `ol-book-*`, `itunes-*`), so a redraw
+never repeats.
+
+### A note on Open Library language filtering
+
+`language=eng` filters to works that **have an English edition**, not
+works whose original title is English — the language rule's intent
+(no unreadable picks for low-effort moods) is satisfied, but a
+translated work can still display its original-language title, and
+curious/energetic moods deliberately roam all languages.

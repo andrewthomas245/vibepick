@@ -260,7 +260,7 @@ export async function discoverMusic(format, options) {
 
   const takenArtists = new Set()
   const picks = []
-  for (const { doc, id } of scored) {
+  for (const { doc, id, score } of scored) {
     if (picks.length >= 5) break
     const artist = String(doc.artistName || '')
     const artistKey = normalize(artist)
@@ -287,6 +287,7 @@ export async function discoverMusic(format, options) {
       emoji: format === 'song' ? '🎵' : '💿',
       p1: (PALETTES[moodKey] || PALETTES.custom)[0],
       p2: (PALETTES[moodKey] || PALETTES.custom)[1],
+      _score: score,    // for surprise's cross-source ranking; the route strips it
     })
     idMemo.set(id, `${title} -- ${artist}`)
   }

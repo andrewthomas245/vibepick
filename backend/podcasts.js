@@ -163,7 +163,7 @@ export async function discoverPodcasts(options) {
     .sort((a, b) => b.score - a.score)
 
   const picks = []
-  for (const { doc } of scored) {
+  for (const { doc, score } of scored) {
     const id = `itunes-podcast-${doc.collectionId}`
     if (excluded.has(id)) continue
     const year = Number(String(doc.releaseDate || '').slice(0, 4)) || null
@@ -184,6 +184,7 @@ export async function discoverPodcasts(options) {
       emoji: '🎧',
       p1: (PALETTES[moodKey] || PALETTES.custom)[0],
       p2: (PALETTES[moodKey] || PALETTES.custom)[1],
+      _score: score,      // for surprise's cross-source ranking; the route strips it
     })
     if (picks.length >= 5) break
   }

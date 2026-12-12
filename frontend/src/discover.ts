@@ -33,10 +33,11 @@ export async function discoverFromEngine(
   answers: QuizAnswers,
   excludeIds: string[],
 ): Promise<CatalogItem[] | null> {
-  // Movie/TV/book/music/podcast intents use the engine; surprise stays
-  // on the curated list until its chunk lands.
+  // Every intent except none: all five mediums + surprise mixes run on
+  // the engine now.
   if (answers.intent !== 'movie' && answers.intent !== 'tv' && answers.intent !== 'book' &&
-      answers.intent !== 'music' && answers.intent !== 'podcast') return null
+      answers.intent !== 'music' && answers.intent !== 'podcast' &&
+      answers.intent !== 'surprise') return null
 
   try {
     const params = new URLSearchParams({

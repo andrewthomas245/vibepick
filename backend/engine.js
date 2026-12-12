@@ -338,7 +338,7 @@ export async function discoverMoviesTv(intent, options) {
 
   const seen = new Set()
   const picks = []
-  for (const { doc } of scored) {
+  for (const { doc, score } of scored) {
     const id = `tmdb-${type}-${doc.id}`
     if (excluded.has(id) || seen.has(doc.id)) continue
     seen.add(doc.id)
@@ -362,6 +362,7 @@ export async function discoverMoviesTv(intent, options) {
       p1: PALETTES[moodKey][0],
       p2: PALETTES[moodKey][1],
       tmdbId: doc.id,
+      _score: score,    // for surprise's cross-source ranking; the route strips it
     })
     if (picks.length >= 5) break
   }
