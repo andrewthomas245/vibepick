@@ -1,0 +1,94 @@
+import { useEffect, useRef } from 'react'
+import type { QuizAnswers } from '../../types'
+import { MOODS } from '../../data/catalog'
+import { moodIsValid } from '../../quizLogic'
+
+interface MoodStepProps {
+  answers: QuizAnswers
+  onSelectMood: (id: string) => void
+  onCustomMoodChange: (text: string) => void
+  onNext: () => void
+}
+
+export default function MoodStep({ answers, onSelectMood, onCustomMoodChange, onNext }: MoodStepProps) {
+  const customRef = useRef<HTMLInputElement>(null)
+  const prevMood = useRef(answers.mood)
+
+  // Focus the custom input when the custom mood is newly selected
+  // (returning to this step later keeps focus on the step title).
+  useEffect(() => {
+    if (answers.mood === 'custom' && prevMood.current !== 'custom') {
+      customRef.current?.focus()
+    }
+    prevMood.current = answers.mood
+  }, [answers.mood])
+
+  const handleCustomKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    if (moodIsValid(answers)) onNext()
+  }
+
+  const select = (id: string) => {
+    onSelectMood(id)
+  }
+
+  return (
+    <section className="quiz-step" aria-labelledby="moodTitle">
+      <span className="eyebrow">The mood</span>
+      <h1 className="quiz-title" id="moodTitle" data-screen-title tabIndex={-1}>
+        How's your head?
+      </h1>
+      <p className="quiz-sub">Pick whatever is closest. This shapes all five recommendations.</p>
+
+      <div className="mood-grid" role="group" aria-label="Choose your mood">
+        {MOODS.map((mood) => (
+          <button
+            key={mood.id}
+            type="button"
+            className="mood-card"
+            aria-pressed={answers.mood === mood.id}
+            onClick={() => select(mood.id)}
+          >
+            <span className="mood-icon" aria-hidden="true">{mood.icon}</span>
+            <span className="mood-label">{mood.label}</span>
+            <span className="mood-sub">{mood.sub}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          className="mood-card custom"
+          aria-pressed={answers.mood === 'custom'}
+          onClick={() => select('custom')}
+        >
+          <span className="mood-icon" aria-hidden="true">✨</span>
+          <span className="mood-label">Something else</span>
+          <span className="mood-sub">Tell us in your own words</span>
+        </button>
+      </div>
+
+      {answers.mood === 'custom' && (
+        <div className="custom-mood">
+          <label className="sr-only" htmlFor="customMoodInput">Describe your mood</label>
+          <input
+            ref={customRef}
+            id="customMoodInput"
+            type="text"
+            maxLength={48}
+            autoComplete="off"
+            placeholder="e.g. nostalgic, restless, in love with everything…"
+            value={answers.customMood}
+            onChange={(event) => onCustomMoodChange(event.target.value)}
+            onKeyDown={handleCustomKeyDown}
+          />
+          <div className="quiz-actions">
+            <button type="button" className="btn primary" disabled={!moodIsValid(answers)} onClick={onNext}>
+              Continue <span className="arrow" aria-hidden="true">→</span>
+            </button>
+            <span className="quiz-fineprint">At least a couple of words.</span>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface TopBarProps {
   onHome: () => void
@@ -11,6 +11,25 @@ interface TopBarProps {
 
 export default function TopBar({ onHome, onHistory, onFavorites, favCount, historyCount, sessionsText }: TopBarProps) {
   const [devOpen, setDevOpen] = useState(false)
+  const devToolsRef = useRef<HTMLDivElement>(null)
+
+  // Close the prototype popover on Escape or an outside click,
+  // like the prototype's global handlers.
+  useEffect(() => {
+    if (!devOpen) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!devToolsRef.current?.contains(event.target as Node)) setDevOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDevOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [devOpen])
 
   return (
     <header className="topbar">
@@ -31,7 +50,7 @@ export default function TopBar({ onHome, onHistory, onFavorites, favCount, histo
               <span className="session-pill-word"> sessions</span>
             </span>
           </span>
-          <div className="dev-tools">
+          <div className="dev-tools" ref={devToolsRef}>
             <button
               type="button"
               className="dev-reset-trigger"
@@ -45,7 +64,7 @@ export default function TopBar({ onHome, onHistory, onFavorites, favCount, histo
               <span className="dev-reset-label">Reset limit</span>
             </button>
             {devOpen && (
-              <div className="dev-popover" role="dialog" aria-labelledby="devPopoverTitle">
+              <div className="dev-popover" id="devPopover" role="dialog" aria-labelledby="devPopoverTitle">
                 <div className="dev-popover-head">
                   <span className="dev-popover-kicker" id="devPopoverTitle">Prototype tools</span>
                   <button
