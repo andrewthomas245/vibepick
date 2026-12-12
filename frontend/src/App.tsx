@@ -265,6 +265,14 @@ export default function App() {
           .then((picks) => picks ?? buildShortlist(currentAnswers, previousPicks.map((item) => item.id)))
       : Promise.resolve(buildShortlist(currentAnswers, previousPicks.map((item) => item.id)))
 
+    // Warm the image cache while the reveal beat still plays, so the
+    // covers are ready (or close) when the results paint.
+    build.then((fresh) => {
+      for (const item of fresh) {
+        if (item.image) { const warm = new Image(); warm.src = item.image }
+      }
+    }).catch(() => { /* the main handler reports real failures */ })
+
     findTimerRef.current = window.setTimeout(() => {
       findTimerRef.current = null
       build.then((fresh) => {

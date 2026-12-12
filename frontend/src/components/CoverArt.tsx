@@ -10,6 +10,11 @@ interface CoverArtProps {
   item: { id: string; medium: string; title: string; show?: string; artist?: string; image?: string }
 }
 
+/** URLs that have painted at least once. Remounts of a known URL skip
+ *  the fade-in entirely so placeholder posters never flash on rotate,
+ *  make-top or screen navigation — the browser already has the bytes. */
+const loadedImages = new Set<string>()
+
 /**
  * Resolves real cover art for an item and renders it over the mock
  * gradient poster:
@@ -27,11 +32,12 @@ interface CoverArtProps {
  * changes within one instance — no reset handling is needed.
  */
 export default function CoverArt({ item }: CoverArtProps) {
-  const [src, setSrc] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState(false)
-
   // Engine items arrive with their real artwork attached — no lookup.
   const direct = item.image ?? null
+
+  const [src, setSrc] = useState<string | null>(null)
+  // A URL we've shown before starts life loaded: no fade, no flash.
+  const [loaded, setLoaded] = useState(() => direct != null && loadedImages.has(direct))
 
   useEffect(() => {
     if (direct) return
@@ -64,13 +70,23 @@ export default function CoverArt({ item }: CoverArtProps) {
   const url = direct ?? src
   if (!url) return null
 
+  const settle = () => {
+    loadedImages.add(url)
+    setLoaded(true)
+  }
+
   return (
     <img
-      className={cn('poster-img', loaded && 'is-loaded')}
+      className={cn('poster-img', (loaded || loadedImages.has(url)) && 'is-loaded')}
       src={url}
       alt=""
       loading="lazy"
-      onLoad={() => setLoaded(true)}
+      // Cached images can be complete before React attaches onLoad;
+      // the ref callback closes that gap.
+      ref={(node) => {
+        if (node?.complete) settle()
+      }}
+      onLoad={settle}
     />
   )
 }
