@@ -1,5 +1,8 @@
 import type { QuizAnswers } from '../../types'
 import { canFind, citySummary, intentSummary, moodIsValid, moodObject } from '../../quizLogic'
+import { formatResetShort, msUntilReset, sessionsRemaining } from '../../sessions'
+import { ClockIcon } from '../icons'
+import { cn } from '../../utils'
 
 interface ReviewStepProps {
   answers: QuizAnswers
@@ -7,7 +10,8 @@ interface ReviewStepProps {
   onFind: () => void
 }
 
-function reviewHint(answers: QuizAnswers): string {
+function reviewHint(answers: QuizAnswers, sessionsOut: boolean): string {
+  if (sessionsOut) return `You’ve used all 5 sessions today — resets in ${formatResetShort(msUntilReset())}.`
   if (!answers.mood) return 'Pick a mood to continue.'
   if (answers.mood === 'custom' && !moodIsValid(answers)) return 'Type your mood to continue.'
   if (!answers.intent) return "Now choose what you're picking."
@@ -28,6 +32,7 @@ export default function ReviewStep({ answers, onEditStep, onFind }: ReviewStepPr
     : (moodObject(answers.mood)?.label ?? '')
   const intentText = intentSummary(answers)
   const ready = canFind(answers)
+  const sessionsOut = sessionsRemaining() === 0
 
   return (
     <section className="quiz-step quiz-ready" aria-labelledby="readyTitle">
@@ -68,10 +73,23 @@ export default function ReviewStep({ answers, onEditStep, onFind }: ReviewStepPr
         </li>
       </ul>
 
-      <button type="button" className="btn primary wide" disabled={!ready} onClick={onFind}>
-        Find my 5 picks <span className="arrow" aria-hidden="true">→</span>
+      <button
+        type="button"
+        className={cn('btn', 'primary', 'wide', sessionsOut && 'is-spent')}
+        disabled={!ready}
+        onClick={onFind}
+      >
+        {sessionsOut ? (
+          <>
+            <ClockIcon /> <span>Daily limit reached</span>
+          </>
+        ) : (
+          <>
+            Find my 5 picks <span className="arrow" aria-hidden="true">→</span>
+          </>
+        )}
       </button>
-      <p className="hint" role="status">{reviewHint(answers)}</p>
+      <p className="hint" role="status">{reviewHint(answers, sessionsOut)}</p>
     </section>
   )
 }

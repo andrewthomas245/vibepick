@@ -1,17 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
+import { DAILY_SESSION_LIMIT, formatResetShort, msUntilReset, sessionsRemaining } from '../sessions'
+import { cn } from '../utils'
 
 interface TopBarProps {
   onHome: () => void
   onHistory: () => void
   onFavorites: () => void
+  onResetSessions: () => void
   favCount: number
   historyCount: number
-  sessionsText: string
 }
 
-export default function TopBar({ onHome, onHistory, onFavorites, favCount, historyCount, sessionsText }: TopBarProps) {
+export default function TopBar({ onHome, onHistory, onFavorites, onResetSessions, favCount, historyCount }: TopBarProps) {
   const [devOpen, setDevOpen] = useState(false)
   const devToolsRef = useRef<HTMLDivElement>(null)
+  const devTriggerRef = useRef<HTMLButtonElement>(null)
+
+  const remaining = sessionsRemaining()
+  const out = remaining === 0
+  const resetIn = formatResetShort(msUntilReset())
+  const sessionTitle = out
+    ? `No recommendation sessions left today. Resets in ${resetIn}.`
+    : `${remaining} of ${DAILY_SESSION_LIMIT} recommendation sessions left today. Resets in ${resetIn}.`
 
   // Close the prototype popover on Escape or an outside click,
   // like the prototype's global handlers.
@@ -42,10 +52,16 @@ export default function TopBar({ onHome, onHistory, onFavorites, favCount, histo
           </span>
         </button>
         <div className="top-actions">
-          <span className="session-pill" title="5 of 5 recommendation sessions left today. Resets at midnight.">
+          <span
+            className={cn('session-pill', remaining === 1 && 'is-low', out && 'is-empty')}
+            title={sessionTitle}
+            aria-label={out
+              ? 'No recommendation sessions left today'
+              : `${remaining} of ${DAILY_SESSION_LIMIT} recommendation sessions today`}
+          >
             <span className="session-dot" aria-hidden="true" />
             <span>
-              <span>{sessionsText}</span>
+              <span>{remaining}/{DAILY_SESSION_LIMIT}</span>
               <span className="session-pill-word"> sessions</span>
             </span>
           </span>
@@ -53,6 +69,7 @@ export default function TopBar({ onHome, onHistory, onFavorites, favCount, histo
             <button
               type="button"
               className="dev-reset-trigger"
+              ref={devTriggerRef}
               aria-haspopup="dialog"
               aria-expanded={devOpen}
               aria-controls="devPopover"
@@ -76,7 +93,15 @@ export default function TopBar({ onHome, onHistory, onFavorites, favCount, histo
                   </button>
                 </div>
                 <p>These controls exist only in this prototype and are not part of the product flow.</p>
-                <button type="button" className="btn ghost sm dev-reset-btn">
+                <button
+                  type="button"
+                  className="btn ghost sm dev-reset-btn"
+                  onClick={() => {
+                    setDevOpen(false)
+                    onResetSessions()
+                    devTriggerRef.current?.focus()
+                  }}
+                >
                   ↺ Reset daily sessions
                 </button>
                 <p className="dev-popover-note">Restores 5 of 5 sessions for today. History and favorites are untouched.</p>

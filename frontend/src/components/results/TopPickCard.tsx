@@ -1,0 +1,70 @@
+import type { CatalogItem } from '../../data/catalog-items'
+import { mediaFor } from '../../data/catalog'
+import { ratingText } from '../../shortlist'
+import { HeartIcon } from '../icons'
+import { cn } from '../../utils'
+
+interface TopPickCardProps {
+  item: CatalogItem
+  saved: boolean
+  /** Plays the reveal animation on mount (fresh build / rotate / make-top). */
+  animate: boolean
+  count: number
+  onToggleFav: (id: string) => void
+  onRotate: () => void
+}
+
+export default function TopPickCard({ item, saved, animate, count, onToggleFav, onRotate }: TopPickCardProps) {
+  const media = mediaFor(item.medium)
+
+  return (
+    <article className={cn('top-pick', animate && 'is-new')}>
+      <div
+        className="pick-poster"
+        style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}
+      >
+        <span className="poster-emoji" aria-hidden="true">{item.emoji}</span>
+        <span className="poster-medium">{media.icon} {media.label}</span>
+        <span className="poster-flag">Top pick</span>
+        <span className="poster-rating">★ {item.rating.toFixed(1)}</span>
+      </div>
+      <div className="pick-info">
+        <p className="pick-kicker">
+          <span className="draw-dot" aria-hidden="true" /> Tonight’s pick · top of {count}
+        </p>
+        <h1 className="pick-title" data-screen-title tabIndex={-1}>{item.title}</h1>
+        <p className="pick-meta">
+          {item.year} <span className="dot">·</span> {media.label} <span className="dot">·</span>{' '}
+          {item.meta} <span className="dot">·</span> ★ {ratingText(item)}
+        </p>
+        <p className="pick-why">“{item.why}”</p>
+        <p className="pick-blurb">{item.blurb}</p>
+        <div className="pick-actions">
+          <button
+            type="button"
+            className={cn('btn', 'ghost', 'fav-btn', saved && 'is-saved')}
+            aria-pressed={saved}
+            onClick={() => onToggleFav(item.id)}
+          >
+            <HeartIcon />
+            <span className="fav-label">{saved ? 'Saved to favorites' : 'Add to favorites'}</span>
+          </button>
+          <button
+            type="button"
+            className="btn primary"
+            aria-label="Rotate top pick"
+            title="Pick a different top pick from these five — free, uses no session"
+            onClick={onRotate}
+          >
+            ↻ Rotate
+          </button>
+        </div>
+        <div className="pick-trust">
+          <span className="trust-item verified">✓ Verified on {media.source}</span>
+          <span className="trust-item">🔒 Top-ranked match</span>
+          <span className="trust-item">↻ Rotate is free</span>
+        </div>
+      </div>
+    </article>
+  )
+}

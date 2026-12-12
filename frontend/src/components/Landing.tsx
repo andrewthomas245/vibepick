@@ -8,7 +8,7 @@ export default function Landing({ onStart }: LandingProps) {
       <div className="hero">
         <div className="hero-copy">
           <span className="eyebrow">Mood-first picks · verified titles</span>
-          <h1 className="hero-title">
+          <h1 className="hero-title" data-screen-title tabIndex={-1}>
             Stop scrolling.
             <br />
             <span className="grad">Start discovering more.</span>

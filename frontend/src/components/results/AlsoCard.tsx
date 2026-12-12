@@ -1,0 +1,54 @@
+import type { CatalogItem } from '../../data/catalog-items'
+import { mediaFor } from '../../data/catalog'
+import { ratingText } from '../../shortlist'
+import { HeartIcon } from '../icons'
+import { cn } from '../../utils'
+
+interface AlsoCardProps {
+  item: CatalogItem
+  saved: boolean
+  onMakeTop: (id: string) => void
+  onToggleFav: (id: string) => void
+}
+
+export default function AlsoCard({ item, saved, onMakeTop, onToggleFav }: AlsoCardProps) {
+  const media = mediaFor(item.medium)
+
+  return (
+    <article className="also-card">
+      <div
+        className="also-poster"
+        style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}
+        aria-hidden="true"
+      >
+        {item.emoji}
+      </div>
+      <div className="also-body">
+        <div className="also-title-row">
+          <div className="also-heading">
+            <h3 className="also-title">{item.title}</h3>
+            <p className="also-meta">
+              {item.year} · {media.label} · {item.meta} · ★ {ratingText(item)}
+            </p>
+          </div>
+          <span className="also-badge" title={media.label}>{media.icon}</span>
+        </div>
+        <p className="also-why">{item.why}</p>
+        <div className="also-actions">
+          <button type="button" className="mini-btn" onClick={() => onMakeTop(item.id)}>
+            ↑ Make top pick
+          </button>
+          <button
+            type="button"
+            className={cn('mini-btn', 'fav-mini', saved && 'is-saved')}
+            aria-pressed={saved}
+            onClick={() => onToggleFav(item.id)}
+          >
+            <HeartIcon />
+            <span className="fav-label">{saved ? 'Saved' : 'Save'}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  )
+}
