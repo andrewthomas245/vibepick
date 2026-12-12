@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HistoryRecord } from '../../history'
 import { historyCityLabel, historyDateParts, historyDayKey, historyIntentMeta, historyMoodMeta } from '../../history'
-import { mediaFor } from '../../data/catalog'
+import { isSquareArtwork, mediaFor } from '../../data/catalog'
 import CoverArt from '../CoverArt'
 import { cn } from '../../utils'
 
@@ -130,7 +130,7 @@ export default function HistoryScreen({ history, onBack, onOpen, onDelete, onCle
                                 }}
                               >
                                 <span
-                                  className="history-mini-poster"
+                                  className={cn('history-mini-poster', isSquareArtwork(pick.medium) && 'is-square')}
                                   style={{ ['--p1' as string]: pick.p1, ['--p2' as string]: pick.p2 }}
                                   aria-hidden="true"
                                 >

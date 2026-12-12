@@ -1,5 +1,5 @@
 import type { CatalogItem } from '../../data/catalog-items'
-import { mediaFor } from '../../data/catalog'
+import { isSquareArtwork, mediaFor } from '../../data/catalog'
 import { ratingText } from '../../shortlist'
 import { HeartIcon } from '../icons'
 import CoverArt from '../CoverArt'
@@ -18,7 +18,7 @@ export default function AlsoCard({ item, saved, onMakeTop, onToggleFav }: AlsoCa
   return (
     <article className="also-card">
       <div
-        className="also-poster"
+        className={cn('also-poster', isSquareArtwork(item.medium) && 'is-square')}
         style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}
         aria-hidden="true"
       >

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SavedItem } from '../../favorites'
-import { MEDIA } from '../../data/catalog'
+import { isSquareArtwork, MEDIA } from '../../data/catalog'
 import { MEDIA_ORDER } from '../../data/catalog-items'
 import CoverArt from '../CoverArt'
 import { cn } from '../../utils'
@@ -128,7 +128,7 @@ export default function FavoritesScreen({
                 {items.map((item) => (
                   <article className="fav-card" key={item.id}>
                     <div
-                      className="fav-poster"
+                      className={cn('fav-poster', isSquareArtwork(item.medium) && 'is-square')}
                       style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}
                       aria-hidden="true"
                     >

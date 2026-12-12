@@ -26,6 +26,11 @@ export function mediaFor(medium: string): MediaInfo {
   return MEDIA[medium as Medium]
 }
 
+/** Albums, songs and podcasts ship square artwork; movies/TV/books are 2:3. */
+export function isSquareArtwork(medium: string): boolean {
+  return medium === 'album' || medium === 'song' || medium === 'podcast'
+}
+
 export interface MoodPreset {
   id: string
   icon: string

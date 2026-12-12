@@ -2911,3 +2911,12 @@
     .poster-img.is-loaded {
       opacity: 1;
     }
+
+    /* Square artwork (albums, songs, podcasts) keeps its natural 1:1
+       shape instead of being cropped into the 2:3 movie-poster frame. */
+    .pick-poster.is-square,
+    .also-poster.is-square,
+    .fav-poster.is-square,
+    .history-mini-poster.is-square {
+      aspect-ratio: 1 / 1;
+    }

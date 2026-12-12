@@ -1,5 +1,5 @@
 import type { CatalogItem } from '../../data/catalog-items'
-import { mediaFor } from '../../data/catalog'
+import { isSquareArtwork, mediaFor } from '../../data/catalog'
 import { ratingText } from '../../shortlist'
 import { HeartIcon } from '../icons'
 import CoverArt from '../CoverArt'
@@ -24,7 +24,7 @@ export default function TopPickCard({ item, saved, animate, count, history, onTo
   return (
     <article className={cn('top-pick', animate && 'is-new')}>
       <div
-        className="pick-poster"
+        className={cn('pick-poster', isSquareArtwork(item.medium) && 'is-square')}
         style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}
       >
         <span className="poster-emoji" aria-hidden="true">{item.emoji}</span>
