@@ -595,6 +595,7 @@
 
     .float-card {
       position: absolute;
+      width: clamp(150px, 16.5vw, 202px);
       width: clamp(150px, 39cqw, 202px);
       padding: 8px;
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -637,28 +638,39 @@
     .float-tag {
       position: absolute;
       top: 8px;
+      top: 1.55cqw;
       left: 8px;
+      left: 1.55cqw;
       z-index: 2;
-      padding: 3px 7px;
+      padding: 0.35em 0.7em;
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 999px;
       background: rgba(8, 8, 12, 0.55);
       color: #f1eae2;
       font-size: 0.53rem;
+      font-size: clamp(6.6px, 1.65cqw, 8.6px);
       font-weight: 600;
       letter-spacing: 0.11em;
       text-transform: uppercase;
       backdrop-filter: blur(6px);
     }
 
+    /* Chips always sit in their card's own visible corner. The dragon's
+       top-left is under the album, so its label hugs the right edge. */
+    .float-card.f2 .float-tag {
+      right: 8px;
+      right: 1.55cqw;
+      left: auto;
+    }
+
     /* Constellation: every face stays readable. Back layer: 1989 peeks,
        the big posters sit mid, the podcast card bridges the movie/album/book
        seam in front. Overlaps are corner tucks only. */
     .float-card.f1 { top: 3%; left: -5%; z-index: 2; --rot: -9deg; animation-delay: -1s; }
-    .float-card.f2 { top: max(24%, 112px); right: -4%; z-index: 3; width: clamp(158px, 42cqw, 216px); --rot: 7deg; animation-delay: -3s; }
+    .float-card.f2 { top: max(24%, 112px); right: -4%; z-index: 3; width: clamp(158px, 17.5vw, 216px); width: clamp(158px, 42cqw, 216px); --rot: 7deg; animation-delay: -3s; }
     .float-card.f3 { top: 36%; left: 20%; z-index: 2; --rot: -3deg; animation-delay: -5s; }
-    .float-card.f4 { top: 2%; right: calc(4% + 104px); z-index: 4; width: clamp(104px, 27.5cqw, 140px); --rot: 6deg; animation-delay: -7s; }
-    .float-card.f5 { top: 17%; left: 28%; z-index: 5; width: clamp(104px, 27.5cqw, 140px); --rot: -7deg; animation-delay: -9s; }
+    .float-card.f4 { top: 2%; right: calc(4% + 104px); z-index: 4; width: clamp(104px, 11.5vw, 140px); width: clamp(104px, 27.5cqw, 140px); --rot: 6deg; animation-delay: -7s; }
+    .float-card.f5 { top: 16%; left: 28%; z-index: 5; width: clamp(104px, 11.5vw, 140px); width: clamp(104px, 27.5cqw, 140px); --rot: -7deg; animation-delay: -9s; }
 
     /* Real poster art on the hero cards (static assets in /hero —
        downloaded once, no runtime API calls on the landing page). */
@@ -2773,6 +2785,20 @@
         width: 122px;
         flex: none;
         scroll-snap-align: start;
+      }
+
+      /* Shelf cards never overlap, so labels can use their full size and
+         every card keeps the label in the same (top-left) corner. */
+      .hero-art .float-tag {
+        top: 8px;
+        left: 8px;
+        right: auto;
+        font-size: 8.5px;
+      }
+
+      .hero-art .float-card.f2 .float-tag {
+        right: auto;
+        left: 8px;
       }
 
       .hero-art .fair-stamp { display: none; }
