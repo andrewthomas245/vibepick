@@ -1,34 +1,35 @@
 # Deploying VibePick
 
-**Default shape — everything on Vercel (one project, one URL):**
+**Default shape — one Vercel project, two services:**
 
 ```
 Browser ──▶ Vercel
-             ├─ static: Vite frontend (frontend/dist)
-             └─ /api/*: serverless function (api/[[...path]].js
-                        → backend/server.js handleApi)
+             ├─ /api/* ──▶ backend service  (backend/server.js)
+             └─ /* ─────▶ frontend service (frontend/, Vite build)
 ```
 
-The browser only ever talks to the one Vercel domain. No CORS, no API
-URLs in the bundle, no secrets client-side, no second account.
+Vercel's "services" model (declared in `vercel.json`) builds the Vite
+frontend and the Node backend as two units in one deployment, and the
+top-level rewrites route `/api/*` to the backend — the browser only
+ever talks to the one Vercel domain. The backend service receives
+requests with their original `/api/...` path, so routing inside
+`server.js` works unchanged. No CORS, no API URLs in the bundle, no
+secrets client-side, no second account.
 
-The backend code stays dual-mode on purpose (see "Splitting the backend
-out later" below): `npm start` runs it as a normal always-on server,
-and the Vercel wrapper imports the same request handler.
+The backend code stays dual-mode on purpose (see "Splitting the
+backend out later" below): `npm start` runs it as a normal always-on
+server, and the Vercel service calls the same exported handler.
 
 ## Deploy (single project)
 
-1. Push to GitHub, then import the repo at vercel.com → New Project.
-   `vercel.json` declares everything: the Vite build, the output
-   directory, and the API function's 30s ceiling. No dashboard
-   settings needed.
+1. Push to GitHub, then import the repo at vercel.com → New Project
+   (or run `vercel link` with the CLI). `vercel.json` declares the two
+   services and the routing — no dashboard settings needed.
 2. In the project's **Settings → Environment Variables**, add:
    - `TMDB_API_KEY`
    - `LLM_API_KEY`
 
-   (see `backend/.env.example` for where to get them). Add a **second
-   environment entry scoped to Production only** if you want the LLM
-   key kept away from preview deployments — optional.
+   (see `backend/.env.example` for where to get them).
 3. Deploy. You get `https://<project>.vercel.app`.
 4. Acceptance test: open `/api/health` (expect `tmdb: true`, the model
    name), then run one full quiz end to end on the live URL.
@@ -62,15 +63,15 @@ refactor needed:
 1. Deploy `backend/` to Railway/Render/Fly: Root Directory `backend`,
    start command `npm start`, env vars as above. `server.js` binds
    `process.env.PORT` automatically and skips the Vercel guard.
-2. Point the frontend at it by adding one rewrite to `vercel.json`:
+2. In `vercel.json`, drop the `backend` service and point the `/api`
+   rewrite at the external host instead:
 
    ```json
    "rewrites": [
-     { "source": "/api/(.*)", "destination": "https://YOUR-BACKEND/api/$1" }
+     { "source": "/api/(.*)", "destination": "https://YOUR-BACKEND/api/$1" },
+     { "source": "/(.*)", "destination": { "service": "frontend" } }
    ]
    ```
-
-3. Delete `api/[[...path]].js` (or leave it — the rewrite shadows it).
 
 The backend stays deployable both ways from the same commit.
 

@@ -20,6 +20,9 @@ venv/
 # Testing
 coverage/
 
+# Vercel CLI local state
+.vercel/
+
 # Editors & OS
 .vscode/
 .idea/
@@ -30,3 +33,6 @@ Thumbs.db
 # Logs
 *.log
 npm-debug.log*
+
+.vercel
+.env*

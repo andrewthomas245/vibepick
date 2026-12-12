@@ -12,9 +12,10 @@
    Runs two ways:
      - Locally / traditional host:  npm start  (or `npm run dev` for
        --watch + --env-file=.env hot reloading)
-     - On Vercel: api/[[...path]].js imports the exported handleApi
-       and serves every /api/* route as a serverless function — the
-       listen block below never runs there.
+     - On Vercel: declared as the "backend" service in vercel.json
+       (entrypoint server.js). Vercel calls the default export per
+       request with the original /api/* path — the listen block below
+       never runs there.
    ===================================================================== */
 
 import { createServer } from 'node:http'
@@ -340,7 +341,7 @@ export async function handleApi(req, res) {
 }
 
 /* Local dev / traditional hosts: run as an always-on server. On Vercel
-   (process.env.VERCEL set) the serverless wrapper calls handleApi
+   (process.env.VERCEL set) the service entrypoint calls handleApi
    directly, so no listener is opened. */
 if (!process.env.VERCEL) {
   const server = createServer(handleApi)
@@ -349,3 +350,7 @@ if (!process.env.VERCEL) {
     console.log(`TMDB key configured: ${process.env.TMDB_API_KEY ? 'yes' : 'no (set TMDB_API_KEY in backend/.env)'}`)
   })
 }
+
+/* Vercel services entrypoint (vercel.json → services.backend →
+   entrypoint: server.js): the platform calls this per request. */
+export { handleApi as default }
