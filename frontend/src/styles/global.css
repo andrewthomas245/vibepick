@@ -590,11 +590,12 @@
       position: relative;
       min-height: clamp(360px, 40vw, 470px);
       isolation: isolate;
+      container-type: inline-size;
     }
 
     .float-card {
       position: absolute;
-      width: clamp(150px, 16.5vw, 202px);
+      width: clamp(150px, 39cqw, 202px);
       padding: 8px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 18px;
@@ -650,14 +651,14 @@
       backdrop-filter: blur(6px);
     }
 
-    /* Constellation: depth ladder back-to-front — 1989 peeks behind
-       everything, the big posters layer mid, the podcast card sits
-       proudly on top of the dragon's lower corner (never buried). */
-    .float-card.f1 { top: 5%; left: 0; z-index: 2; --rot: -9deg; animation-delay: -1s; }
-    .float-card.f2 { top: 22%; right: 0; z-index: 3; width: clamp(158px, 17.5vw, 216px); --rot: 7deg; animation-delay: -3s; }
-    .float-card.f3 { bottom: 0; left: 24%; z-index: 2; --rot: -3deg; animation-delay: -5s; }
-    .float-card.f4 { top: -2%; right: 24%; z-index: 1; width: clamp(104px, 11.5vw, 140px); --rot: 6deg; animation-delay: -7s; }
-    .float-card.f5 { bottom: 5%; right: 4%; z-index: 4; width: clamp(104px, 11.5vw, 140px); --rot: -8deg; animation-delay: -9s; }
+    /* Constellation: every face stays readable. Back layer: 1989 peeks,
+       the big posters sit mid, the podcast card bridges the movie/album/book
+       seam in front. Overlaps are corner tucks only. */
+    .float-card.f1 { top: 3%; left: -5%; z-index: 2; --rot: -9deg; animation-delay: -1s; }
+    .float-card.f2 { top: max(24%, 112px); right: -4%; z-index: 3; width: clamp(158px, 42cqw, 216px); --rot: 7deg; animation-delay: -3s; }
+    .float-card.f3 { top: 36%; left: 20%; z-index: 2; --rot: -3deg; animation-delay: -5s; }
+    .float-card.f4 { top: 2%; right: calc(4% + 104px); z-index: 4; width: clamp(104px, 27.5cqw, 140px); --rot: 6deg; animation-delay: -7s; }
+    .float-card.f5 { top: 17%; left: 28%; z-index: 5; width: clamp(104px, 27.5cqw, 140px); --rot: -7deg; animation-delay: -9s; }
 
     /* Real poster art on the hero cards (static assets in /hero —
        downloaded once, no runtime API calls on the landing page). */
@@ -2647,7 +2648,8 @@
 
       .hero-art {
         width: min(520px, 100%);
-        min-height: 370px;
+        min-height: 0;
+        aspect-ratio: 513 / 470;
         margin: 4px auto 0;
       }
 
@@ -2747,6 +2749,7 @@
       .hero-art {
         width: auto;
         min-height: 0;
+        aspect-ratio: auto;
         margin: 24px calc(clamp(18px, 4vw, 44px) * -1) 0;
         padding: 6px clamp(18px, 4vw, 44px) 10px;
         display: flex;
