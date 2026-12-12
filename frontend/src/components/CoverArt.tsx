@@ -39,23 +39,29 @@ export default function CoverArt({ item }: CoverArtProps) {
   // A URL we've shown before starts life loaded: no fade, no flash.
   const [loaded, setLoaded] = useState(() => direct != null && loadedImages.has(direct))
 
+  // All lookup inputs packed into one derived primitive: the effect's
+  // dependency array is a single stable slot, immune to the "deps
+  // changed size" class of HMR warnings no matter how fields evolve.
+  const lookupKey = direct
+    ? null
+    : JSON.stringify([item.medium, item.title, item.show ?? '', item.artist ?? ''])
+
   useEffect(() => {
-    if (direct) return
-    const supported = item.medium === 'book' || item.medium === 'movie' ||
-      item.medium === 'tv' || item.medium === 'podcast' ||
-      item.medium === 'album' || item.medium === 'song'
+    if (lookupKey == null) return
+    const [medium, title, show, artist] = JSON.parse(lookupKey) as [string, string, string, string]
+    const supported = ['book', 'movie', 'tv', 'podcast', 'album', 'song'].includes(medium)
     if (!supported) return
     let cancelled = false
 
     let lookup: Promise<string | null>
-    if (item.medium === 'book') {
-      lookup = searchBook(item.title).then((hit) => (hit && hit.coverId != null ? coverUrl(hit.coverId, 'L') : null))
-    } else if (item.medium === 'podcast') {
-      lookup = searchPodcast(item.show || item.title).then((hit) => (hit ? hit.artwork : null))
-    } else if (item.medium === 'album' || item.medium === 'song') {
-      lookup = searchMusic(item.title, item.artist, item.medium).then((hit) => (hit ? hit.artwork : null))
+    if (medium === 'book') {
+      lookup = searchBook(title).then((hit) => (hit && hit.coverId != null ? coverUrl(hit.coverId, 'L') : null))
+    } else if (medium === 'podcast') {
+      lookup = searchPodcast(show || title).then((hit) => (hit ? hit.artwork : null))
+    } else if (medium === 'album' || medium === 'song') {
+      lookup = searchMusic(title, artist || undefined, medium).then((hit) => (hit ? hit.artwork : null))
     } else {
-      lookup = searchTmdb(item.title, item.medium as 'movie' | 'tv').then((hit) => (hit ? hit.poster : null))
+      lookup = searchTmdb(title, medium as 'movie' | 'tv').then((hit) => (hit ? hit.poster : null))
     }
 
     lookup.then((url) => {
@@ -65,7 +71,7 @@ export default function CoverArt({ item }: CoverArtProps) {
     return () => {
       cancelled = true
     }
-  }, [item.id, item.medium, item.title, item.show, item.artist, direct])
+  }, [lookupKey])
 
   const url = direct ?? src
   if (!url) return null

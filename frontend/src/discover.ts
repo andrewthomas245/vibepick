@@ -75,3 +75,15 @@ export async function discoverFromEngine(
     return null
   }
 }
+
+/**
+ * Fire-and-forget: warms the server's interpretation cache for a custom
+ * phrase while the user is still picking an intent / reading the review.
+ * Costs nothing if the phrase changes later (cache is keyed per phrase).
+ */
+export function warmInterpretation(answers: QuizAnswers): void {
+  const phrase = answers.mood === 'custom' ? answers.customMood.trim() : ''
+  if (!phrase) return
+  const params = new URLSearchParams({ custom: phrase })
+  fetch(`/api/interpret?${params}`).catch(() => { /* best-effort warm */ })
+}

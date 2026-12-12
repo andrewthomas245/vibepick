@@ -323,10 +323,12 @@ taxonomy — went behind a Pro paywall mid-build. So for music alone the
 funnel inverts:
 
 1. **The LLM nominates** — one Groq call (temperature 0.8, injection
-   hardened like every other prompt, the user's phrase and interpreted
-   genre/tone as context): 12 canonical releases that fit the mood.
-   Like a well-read friend naming records, hallucination-prone by
-   nature — which is fine, because:
+   hardened like every other prompt) that does the whole pipeline in a
+   single round-trip: commits to a base mood (closed vocabulary), picks
+   genre tokens for the scorer, nominates 14 canonical releases that
+   fit, and drafts each nominee's card copy. Like a well-read friend
+   naming records, hallucination-prone by nature — which is fine,
+   because:
 2. **iTunes verifies** — every nomination is looked up by artist +
    title. Only exact-ish title AND artist matches with real artwork
    and a real album (≥ 5 tracks) survive. Hallucinated releases die
@@ -338,12 +340,29 @@ funnel inverts:
    into iTunes genre tokens) + interpreted-keyword bonus + jitter,
    one record per artist, exclusions applied. Rank 1 first, as ever.
 
-The LLM widens the funnel; it never decides the five. Draw-again sends
-the previous titles back into the prompt's avoid-list (via a server-side
-id→title memo) plus jitter, so consecutive draws stay fresh. If two
-nomination rounds can't produce five verifiable releases, the caller
-returns no picks and the client serves the curated catalog, exactly
-like a failed generation.
+The LLM widens the funnel; it never decides the five. Because the
+nominations carry their card copy, verified picks reach the results
+with why/blurb already written — the separate interpretation and
+card-copy calls never run, which keeps a custom music find at one LLM
+round-trip (~4s end to end; it was 16s when the three stages ran
+serially). Draw-again sends the previous titles back into the prompt's
+avoid-list (via a server-side id→title memo) plus jitter, so
+consecutive draws stay fresh; a second nomination round runs only when
+the first verified fewer than five, and it is told which titles failed
+so it doesn't re-nominate near-misses. Verification search terms are
+punctuation-cleaned — a comma in a title otherwise returns an empty
+iTunes pool ("For Emma, Forever Ago"). If two rounds can't produce five
+verifiable releases, the caller returns no picks and the client serves
+the curated catalog, exactly like a failed generation.
+
+### Latency: the interpretation pre-warm
+
+Every custom find begins with a temperature-0 interpretation shared by
+all sources. The client fires a fire-and-forget `/api/interpret` the
+moment the custom phrase is locked in at the quiz — while the user is
+still picking an intent — so by the time they click Find the
+(in-flight-deduped, per-phrase-cached) interpretation is already done.
+Find-time latency is then just the funnels plus card copy.
 
 **Card data:** artwork, genre, and year come from the verified iTunes
 record; no ratings or descriptions exist at this depth — the rating

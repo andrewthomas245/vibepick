@@ -16,6 +16,7 @@ import { discoverPodcasts } from './podcasts.js'
 import { discoverMusic } from './music.js'
 import { discoverSurprise } from './surprise.js'
 import { generateCardCopy } from './why.js'
+import { interpretMood } from './interpret.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { llmConfigured } from './llm.js'
 
@@ -249,6 +250,25 @@ const server = createServer(async (req, res) => {
       sendJson(res, 200, { source: 'fallback' })
     } catch (error) {
       sendJson(res, 200, { source: 'fallback', error: String(error.message || error) })
+    }
+    return
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/interpret') {
+    // Interpretation pre-warm: the client fires this the moment a
+    // custom phrase is locked in at the quiz, so the temperature-0
+    // read (in-memory cached, in-flight deduped) is already done by
+    // the time the user clicks Find.
+    const customMood = sanitizeCustomMood(url.searchParams.get('custom') || '')
+    if (!customMood) {
+      sendJson(res, 200, { ok: false })
+      return
+    }
+    try {
+      const interpretation = await interpretMood(customMood)
+      sendJson(res, 200, { ok: true, mood: interpretation ? interpretation.baseMood : null })
+    } catch {
+      sendJson(res, 200, { ok: false })
     }
     return
   }
