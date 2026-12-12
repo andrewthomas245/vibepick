@@ -1,0 +1,83 @@
+import type { HistoryRecord } from '../../history'
+import { historyCityLabel, historyDateParts, historyIntentMeta, historyMoodMeta } from '../../history'
+import TopPickCard from '../results/TopPickCard'
+import AlsoCard from '../results/AlsoCard'
+
+interface HistoryDetailScreenProps {
+  record: HistoryRecord
+  /** The currently promoted pick within this saved discovery. */
+  topId: string
+  isSaved: (id: string) => boolean
+  onToggleFav: (id: string) => void
+  onRotate: () => void
+  onMakeTop: (id: string) => void
+  onBack: () => void
+}
+
+export default function HistoryDetailScreen({
+  record,
+  topId,
+  isSaved,
+  onToggleFav,
+  onRotate,
+  onMakeTop,
+  onBack,
+}: HistoryDetailScreenProps) {
+  const when = historyDateParts(record.createdAt)
+  const mood = historyMoodMeta(record)
+  const intent = historyIntentMeta(record)
+
+  const top = record.picks.find((pick) => pick.id === topId) || record.picks[0]
+  const others = record.picks.filter((pick) => pick.id !== top.id)
+
+  return (
+    <section className="screen history-detail-screen" aria-label="A previous discovery">
+      <div className="history-detail-top">
+        <button type="button" className="btn ghost sm back-link" onClick={onBack}>
+          <span aria-hidden="true">←</span> Back to History
+        </button>
+        <div className="context-chips">
+          <span className="chip">{mood.emoji} {mood.label}</span>
+          <span className="chip">{intent.emoji} {intent.label}</span>
+          {record.city && <span className="chip">{historyCityLabel(record.city)}</span>}
+          <span className="chip chip-verified">✓ {record.picks.length} verified</span>
+        </div>
+        <span className="history-detail-when">
+          Discovered {when.date}{when.time ? ` at ${when.time}` : ''}
+        </span>
+      </div>
+
+      <div id="historyTopPickWrap">
+        <TopPickCard
+          item={top}
+          saved={isSaved(top.id)}
+          animate={false}
+          count={record.picks.length}
+          history
+          onToggleFav={onToggleFav}
+          onRotate={onRotate}
+        />
+      </div>
+
+      <div className="also-head">
+        <h2>Also in your shortlist</h2>
+        <span>{others.length} more verified</span>
+      </div>
+      <div className="also-grid">
+        {others.map((item) => (
+          <AlsoCard
+            key={item.id}
+            item={item}
+            saved={isSaved(item.id)}
+            onMakeTop={onMakeTop}
+            onToggleFav={onToggleFav}
+          />
+        ))}
+      </div>
+
+      <p className="fair-note results-fair-note">
+        A saved discovery — rotating and reordering are free and never use a session.
+      </p>
+    </section>
+  )
+}

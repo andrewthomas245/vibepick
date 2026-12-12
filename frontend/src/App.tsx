@@ -7,6 +7,8 @@ import type { ToastAction } from './ui-context'
 import { canFind, reduceMotion } from './quizLogic'
 import { buildShortlist, randomInt } from './shortlist'
 import { consumeSession, formatResetShort, msUntilReset, resetSessionsForTesting, sessionSummary, sessionsRemaining } from './sessions'
+import { loadHistory, makeDiscoveryRecord, persistHistory, snapshotCity } from './history'
+import type { HistoryRecord } from './history'
 import { loadSaved, persistSaved } from './favorites'
 import type { SavedItem } from './favorites'
 import { cn } from './utils'
@@ -16,6 +18,8 @@ import FormScreen from './components/FormScreen'
 import ResultsScreen from './components/results/ResultsScreen'
 import FavoritesScreen from './components/favorites/FavoritesScreen'
 import type { FavFilter } from './components/favorites/FavoritesScreen'
+import HistoryScreen from './components/history/HistoryScreen'
+import HistoryDetailScreen from './components/history/HistoryDetailScreen'
 import Footer from './components/Footer'
 
 const INITIAL_ANSWERS: QuizAnswers = {
@@ -40,6 +44,12 @@ export default function App() {
   // Bumped after every session consume/reset so pill + hints re-read storage.
   const [, setSessionTick] = useState(0)
 
+  // History: one record per successful find, plus detail navigation state.
+  const [history, setHistory] = useState<HistoryRecord[]>(() => loadHistory())
+  const [historyReturn, setHistoryReturn] = useState<Screen>('landing')
+  const [historyOpenId, setHistoryOpenId] = useState<string | null>(null)
+  const [historyTopId, setHistoryTopId] = useState<string | null>(null)
+
   // Favorites navigation: where the ✕/Back returns to.
   const [favReturn, setFavReturn] = useState<Screen>('landing')
   const [favFilter, setFavFilter] = useState<FavFilter>('all')
@@ -59,6 +69,10 @@ export default function App() {
   useEffect(() => {
     persistSaved(saved)
   }, [saved])
+
+  useEffect(() => {
+    persistHistory(history)
+  }, [history])
 
   const toast = useCallback((message: string, action?: ToastAction) => {
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
@@ -138,6 +152,78 @@ export default function App() {
     announce('All favorites cleared.')
   }
 
+  /** History opens over the current screen; Back returns to it. */
+  const openHistory = () => {
+    if (screen === 'history') return
+    if (screen !== 'historyDetail') setHistoryReturn(screen)
+    goScreen('history')
+  }
+
+  const openHistoryEntry = (id: string, pickId?: string) => {
+    const record = history.find((item) => item.id === id)
+    if (!record) {
+      toast('That discovery is no longer in your history.')
+      return
+    }
+    const chosen = pickId && record.picks.some((pick) => pick.id === pickId) ? pickId : null
+    setHistoryOpenId(id)
+    setHistoryTopId(chosen || record.topId || record.picks[0].id)
+    goScreen('historyDetail')
+  }
+
+  const deleteHistoryEntry = (id: string) => {
+    const index = history.findIndex((item) => item.id === id)
+    const record = history[index]
+    if (!record) return
+
+    setHistory((current) => current.filter((item) => item.id !== id))
+    if (historyOpenId === id) {
+      setHistoryOpenId(null)
+      goScreen('history')
+    }
+    toast('Discovery removed', {
+      label: 'Undo',
+      onClick: () => {
+        setHistory((current) => {
+          const restored = current.slice()
+          restored.splice(Math.min(index, restored.length), 0, record)
+          return restored
+        })
+        toast('Discovery restored')
+        announce('Discovery restored to history.')
+      },
+    })
+    announce('Discovery deleted from history. Favorites are unchanged.')
+  }
+
+  const clearHistory = () => {
+    setHistory([])
+    toast('Discovery history cleared')
+    announce('Discovery history cleared. Favorites are unchanged.')
+  }
+
+  const rotateHistoryPick = () => {
+    const record = history.find((item) => item.id === historyOpenId)
+    if (!record || record.picks.length < 2) return
+    const others = record.picks.filter((pick) => pick.id !== historyTopId)
+    const next = others[randomInt(others.length)]
+    setHistoryTopId(next.id)
+    toast('Top pick rotated · no session used')
+    announce(`Top pick rotated. New pick: ${next.title}. No session used.`)
+  }
+
+  const makeHistoryTop = (id: string) => {
+    const record = history.find((item) => item.id === historyOpenId)
+    if (!record) return
+    const item = record.picks.find((pick) => pick.id === id)
+    if (!item || item.id === historyTopId) return
+    setHistoryTopId(id)
+    announce(`${item.title} is now your top pick.`)
+    document
+      .querySelector('.history-detail-screen')
+      ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
+  }
+
   /** Runs for both the first find and "Draw again" from the results. */
   const startFind = () => {
     if (!canFind(answers) || finding) return
@@ -174,7 +260,15 @@ export default function App() {
       // A brand-new shortlist counts against today's allowance. Rotating
       // the top pick from these five does not.
       consumeSessionSafe()
-      // recordDiscovery() lands with the history chunk.
+      // Snapshot the discovery into history with the answers that made it.
+      const record = makeDiscoveryRecord(fresh, {
+        mood: currentAnswers.mood ?? '',
+        customMood: currentAnswers.mood === 'custom' ? currentAnswers.customMood.trim() : '',
+        intent: currentAnswers.intent ?? '',
+        musicFormat: currentAnswers.intent === 'music' ? (currentAnswers.musicFormat ?? '') : '',
+        city: snapshotCity(currentAnswers.city),
+      }, fresh[0].id)
+      setHistory((current) => [record, ...current])
       announce(`Five picks ready. Your top pick is ${fresh[0].title}. ${sessionSummary()}`)
       if (sessionsRemaining() === 0) {
         toast(`That was your last session today — resets in ${formatResetShort(msUntilReset())}.`)
@@ -236,16 +330,17 @@ export default function App() {
 
   const ui = { toast, announce }
   const isSaved = (id: string) => saved.some((item) => item.id === id)
+  const openRecord = history.find((item) => item.id === historyOpenId) || null
 
   return (
     <UIContext.Provider value={ui}>
       <TopBar
         onHome={() => goScreen('landing')}
-        onHistory={() => goScreen('history')}
+        onHistory={openHistory}
         onFavorites={openFavorites}
         onResetSessions={resetSessions}
         favCount={saved.length}
-        historyCount={0}
+        historyCount={history.length}
       />
       <main className="shell">
         {screen === 'landing' && <Landing onStart={startQuiz} />}
@@ -285,7 +380,28 @@ export default function App() {
             onStart={startQuiz}
           />
         )}
-        {(screen === 'history' || screen === 'historyDetail' || screen === 'limit') && (
+        {(screen === 'history' || (screen === 'historyDetail' && !openRecord)) && (
+          <HistoryScreen
+            history={history}
+            onBack={() => goScreen(historyReturn)}
+            onOpen={openHistoryEntry}
+            onDelete={deleteHistoryEntry}
+            onClearAll={clearHistory}
+            onStart={startQuiz}
+          />
+        )}
+        {screen === 'historyDetail' && openRecord && (
+          <HistoryDetailScreen
+            record={openRecord}
+            topId={historyTopId || openRecord.topId}
+            isSaved={isSaved}
+            onToggleFav={toggleFavorite}
+            onRotate={rotateHistoryPick}
+            onMakeTop={makeHistoryTop}
+            onBack={() => goScreen('history')}
+          />
+        )}
+        {screen === 'limit' && (
           <PlaceholderScreen screen={screen} onHome={() => goScreen('landing')} />
         )}
       </main>

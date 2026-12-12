@@ -10,12 +10,15 @@ interface TopPickCardProps {
   /** Plays the reveal animation on mount (fresh build / rotate / make-top). */
   animate: boolean
   count: number
+  /** History detail variant: "Saved pick" kicker instead of "Tonight's pick". */
+  history?: boolean
   onToggleFav: (id: string) => void
   onRotate: () => void
 }
 
-export default function TopPickCard({ item, saved, animate, count, onToggleFav, onRotate }: TopPickCardProps) {
+export default function TopPickCard({ item, saved, animate, count, history, onToggleFav, onRotate }: TopPickCardProps) {
   const media = mediaFor(item.medium)
+  const kicker = history ? 'Saved pick · from this discovery' : `Tonight’s pick · top of ${count}`
 
   return (
     <article className={cn('top-pick', animate && 'is-new')}>
@@ -30,7 +33,7 @@ export default function TopPickCard({ item, saved, animate, count, onToggleFav, 
       </div>
       <div className="pick-info">
         <p className="pick-kicker">
-          <span className="draw-dot" aria-hidden="true" /> Tonight’s pick · top of {count}
+          <span className="draw-dot" aria-hidden="true" /> {kicker}
         </p>
         <h1 className="pick-title" data-screen-title tabIndex={-1}>{item.title}</h1>
         <p className="pick-meta">
