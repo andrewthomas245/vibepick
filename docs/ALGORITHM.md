@@ -26,9 +26,12 @@ top five, rank 1 first ──► LLM card copy (why-line + blurb)
                             (no key: templates + real overview)
 ```
 
-Current coverage: **movies + TV** live via this engine. Books, music and
+Current coverage: **movies + TV + books** live via this engine. Music and
 podcasts still serve the curated catalog (they get the same card-copy
 treatment once their chunks land — the LLM copy generator is medium-agnostic).
+
+Books run the same five stages through Open Library instead of TMDB; the
+differences are cataloged in the *Books appendix* at the end of this doc.
 
 ---
 
@@ -218,3 +221,60 @@ fall back just as if no key were configured. Interpretation runs at
 temperature 0 — the same phrase should mean the same evening. The
 interpreted intent is returned alongside the picks (`/api/discover`
 response) for transparency and debugging.
+
+---
+
+## Books appendix (Open Library)
+
+Books flow through the same pipeline — interpreted intent steers,
+deterministic scorer judges, rank 1 first — but Open Library has no
+genre taxonomy. Its catalog is organized by **subject tags**, which
+changes the translation layer:
+
+**Subject shelves, not genres.** Preset moods map to hand-verified
+subject shelves, each probed against live data before being trusted
+(`books.js`):
+
+| Mood | Shelves |
+|---|---|
+| tired | cozy · humor |
+| happy | humor · cozy |
+| down | cozy · hopeful |
+| curious | philosophy · science fiction · mystery |
+| energetic | thrillers · adventure · mystery |
+| romantic | love stories · romance |
+
+"Uplifting", "feel-good" and "comfort" look like natural shelves but are
+traps: *uplifting* is half David Brin's Uplift series, *comfort* returns
+ergonomics textbooks and casserole cookbooks.
+
+**Custom moods translate the interpreted primary genre into a shelf**
+(Romance → *love stories*, Thriller → *thrillers*), with interpreted
+keywords as a scoring *bonus* — never the gate. Keywords-as-subject was
+probed and rejected: "breakup" as a subject returns 11 results, mostly
+divorce pamphlets and a paper on orbital debris.
+
+**Inverted funnel, same idea as TV romance.** When the interpreted genre
+has no shelf mapping, the first keyword becomes the gate — the keyword
+*is* the subject section here.
+
+**Usability filter** (no vote-count signal to lean on): must have a
+cover, a named author, and ≥ 60 median pages — pamphlets and slide decks
+disappear before scoring.
+
+**Scoring** is the same shape with catalog-appropriate weights:
+
+```
+score = 3   × primary shelf match
+      + 1   × supporting shelf match
+      + 1.5 × interpreted keyword present in the book's subjects
+      + 0.6 × rating        only when ≥ 3 readers rated — sparse and
+                            soft, a nudge never a gate
+      + 0.3 × log10(edition_count)   popularity proxy
+      + 0.5 × jitter
+```
+
+**Card data:** ratings render on Open Library's native /5 scale (no
+conversion), `meta` shows the real median page count, and each pick's
+work description is fetched from the works endpoint so the LLM card copy
+stays grounded in a real blurb rather than hallucinating one.

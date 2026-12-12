@@ -82,10 +82,10 @@ async function tryLlm(picks, mood, customMood) {
     : `"${mood}"`
 
   const prompt =
-    `A user described their evening as ${moodText} and asked VibePick for things to watch. ` +
-    `Below are the titles we picked. For EACH title, write two pieces of card copy in VibePick's voice:\n` +
+    `A user described their evening as ${moodText} and asked VibePick for recommendations. ` +
+    `Below are the titles we picked (movies, TV or books). For EACH title, write two pieces of card copy in VibePick's voice:\n` +
     `- "why": ONE line, lowercase, warm, specific, max 12 words, no quotes, no emoji — like "a warm marmalade hug of a movie" or "an intimate, aching romance told in small moments".\n` +
-    `- "blurb": 1-2 short sentences (about 25 words) that make this person want to press play tonight. ` +
+    `- "blurb": 1-2 short sentences (about 25 words) that make this person want to start it tonight. ` +
     `Ground it in the overview when there is one; NEVER invent plot points, names, awards, or facts you are not sure of — ` +
     `if you don't know the work, describe the feeling of watching/listening to it instead.\n\n` +
     `${catalog}\n\n` +

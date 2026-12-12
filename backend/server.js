@@ -11,6 +11,7 @@
 
 import { createServer } from 'node:http'
 import { discoverMoviesTv } from './engine.js'
+import { discoverBooks } from './books.js'
 import { generateCardCopy } from './why.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { llmConfigured } from './llm.js'
@@ -203,7 +204,7 @@ const server = createServer(async (req, res) => {
     // intents answer { source: 'fallback' } and the client keeps its
     // curated mock engine until their chunks land.
     const intent = url.searchParams.get('intent') || ''
-    if (intent !== 'movie' && intent !== 'tv') {
+    if (intent !== 'movie' && intent !== 'tv' && intent !== 'book') {
       sendJson(res, 200, { source: 'fallback' })
       return
     }
@@ -212,12 +213,19 @@ const server = createServer(async (req, res) => {
     // before the phrase reaches any search or LLM prompt.
     const customMood = sanitizeCustomMood(url.searchParams.get('custom') || '')
     try {
-      const { picks, moodKey, interpretation } = await discoverMoviesTv(intent, {
-        mood: url.searchParams.get('mood') || '',
-        customMood,
-        weather: url.searchParams.get('weather') || '',
-        exclude,
-      })
+      const { picks, moodKey, interpretation } = intent === 'book'
+        ? await discoverBooks({
+            mood: url.searchParams.get('mood') || '',
+            customMood,
+            weather: url.searchParams.get('weather') || '',
+            exclude,
+          })
+        : await discoverMoviesTv(intent, {
+            mood: url.searchParams.get('mood') || '',
+            customMood,
+            weather: url.searchParams.get('weather') || '',
+            exclude,
+          })
       if (picks.length === 5) {
         await generateCardCopy(
           picks,

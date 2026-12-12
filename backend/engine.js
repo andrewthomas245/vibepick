@@ -92,6 +92,8 @@ const PALETTES = {
   custom: ['#7a6a4f', '#211c12'],
 }
 
+export { PALETTES }
+
 /* Genre names (the interpreter's movie vocabulary) -> TMDB ids.
    The TV catalog splits some genres differently, hence its own table:
    Science Fiction/Fantasy merge into 10765, Action into 10759, etc. */
