@@ -2751,7 +2751,38 @@
     }
 
     @media (max-width: 640px) {
-      .hero-art { display: none; }
+      /* The poster constellation becomes a full-bleed shelf strip:
+         five real posters, swipeable, snap-aligned, edge-faded.
+         (Replaces the old hide rule from the emoji era.) */
+      .hero-art {
+        width: auto;
+        min-height: 0;
+        margin: 24px calc(clamp(18px, 4vw, 44px) * -1) 0;
+        padding: 6px clamp(18px, 4vw, 44px) 10px;
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+        mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+      }
+
+      .hero-art::-webkit-scrollbar { display: none; }
+
+      .hero-art .float-card {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        bottom: auto;
+        width: 122px;
+        flex: none;
+        scroll-snap-align: start;
+      }
+
+      .hero-art .fair-stamp { display: none; }
 
       .dev-reset-label { display: none; }
 
