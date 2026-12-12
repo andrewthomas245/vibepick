@@ -253,7 +253,6 @@ const server = createServer(async (req, res) => {
       tmdb: Boolean(process.env.TMDB_API_KEY),
       llm: llmConfigured(),
       llmModel: process.env.LLM_MODEL || 'openai/gpt-oss-120b',
-      lastfm: Boolean(process.env.LASTFM_API_KEY),
     })
     return
   }

@@ -26,13 +26,11 @@ top five, rank 1 first ──► LLM card copy (why-line + blurb)
                             (no key: templates + real overview)
 ```
 
-Current coverage: **movies + TV + books + podcasts** live via this
-engine. Music is wired the same way (Last.fm tags) and activates the
-moment a `LASTFM_API_KEY` lands in `backend/.env`; until then it
-answers `{ source: 'fallback' }` and the client serves the curated
-catalog. Surprise still mixes from the curated list. Books run through
-Open Library and podcasts through iTunes — their catalog differences
-are in the appendices at the end of this doc.
+Current coverage: **movies + TV + books + podcasts + music** live via
+this engine; surprise still mixes from the curated list. Books run
+through Open Library, podcasts through iTunes, and music through LLM
+nomination verified against iTunes — their catalog differences are in
+the appendices at the end of this doc.
 
 ---
 
@@ -317,30 +315,38 @@ rating chip is hidden (`rating: 0`), `meta` shows the real episode
 count, and the LLM card copy describes the feeling of the show (the
 hallucination guard's designed no-knowledge path).
 
-## Music appendix (Last.fm tags)
+## Music appendix (LLM nomination + iTunes verification)
 
-Music is the one medium where mood organization already exists as a
-public taxonomy: community tags. `chillout`, `breakup`, `feel good`,
-`romantic` are literal Last.fm tags whose top albums/tracks are the
-community's canonical answer. (Both iTunes and Deezer search were
-probed and rejected: text-match engines that return one-off singles
-literally named "Chill" and stock-music outfits.)
+Music has no public mood taxonomy. iTunes and Deezer search are
+text-match engines (probed: one-off singles literally named "Chill",
+stock-music outfits); Last.fm's community tags — the one real mood
+taxonomy — went behind a Pro paywall mid-build. So for music alone the
+funnel inverts:
 
-- **Presets** map to hand-verified tag lists (tired → *chillout /
-  acoustic / downtempo*, romantic → *love / romantic / soul*, ...).
-- **Custom moods**: interpreted keywords ARE tags — the inverted funnel
-  is the happy path; a tiny genre table (Romance → *love*, Comedy →
-  *feel good*) covers the confident mappings.
-- **Draw mechanic:** random community page 1–3; one pick per artist
-  (the five never collapse onto one musician); draw-again exclusions
-  apply.
-- **Scoring:** pool position is the community's own ranking of the tag
-  (earlier = more canonical, ×0.12), `log10(listeners) × 0.4` from
-  `album.getinfo`/`track.getinfo` (batched, best-effort), jitter ×0.5.
-- **Card data:** those same getInfo calls supply the artwork, top tags
-  for `meta` ("Artist · Top tag" / "Artist · Album"), and wiki text to
-  ground the LLM blurbs. No ratings source exists — the chip hides.
-  Last.fm exposes no reliable release year — the year hides too.
+1. **The LLM nominates** — one Groq call (temperature 0.8, injection
+   hardened like every other prompt, the user's phrase and interpreted
+   genre/tone as context): 12 canonical releases that fit the mood.
+   Like a well-read friend naming records, hallucination-prone by
+   nature — which is fine, because:
+2. **iTunes verifies** — every nomination is looked up by artist +
+   title. Only exact-ish title AND artist matches with real artwork
+   and a real album (≥ 5 tracks) survive. Hallucinated releases die
+   here; what's left is guaranteed real, with real cover art, genre,
+   and year. A second nomination round runs only if the first didn't
+   verify five.
+3. **The scorer judges** — verified candidates are ranked by
+   deterministic mood-genre fit (the interpreted primary genre maps
+   into iTunes genre tokens) + interpreted-keyword bonus + jitter,
+   one record per artist, exclusions applied. Rank 1 first, as ever.
 
-Without `LASTFM_API_KEY` the engine returns no picks and the client
-falls back to the curated catalog, exactly like any failed generation.
+The LLM widens the funnel; it never decides the five. Draw-again sends
+the previous titles back into the prompt's avoid-list (via a server-side
+id→title memo) plus jitter, so consecutive draws stay fresh. If two
+nomination rounds can't produce five verifiable releases, the caller
+returns no picks and the client serves the curated catalog, exactly
+like a failed generation.
+
+**Card data:** artwork, genre, and year come from the verified iTunes
+record; no ratings or descriptions exist at this depth — the rating
+chip hides (`rating: 0`) and the LLM card copy describes the feeling
+of the record (the hallucination guard's designed no-knowledge path).

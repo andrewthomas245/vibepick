@@ -16,8 +16,8 @@ export const MEDIA: Record<Medium, MediaInfo> = {
   movie: { label: 'Movie', plural: 'Movies', icon: '🎬', source: 'TMDB' },
   tv: { label: 'TV show', plural: 'TV shows', icon: '📺', source: 'TMDB' },
   book: { label: 'Book', plural: 'Books', icon: '📖', source: 'Open Library' },
-  album: { label: 'Album', plural: 'Albums', icon: '💿', source: 'Last.fm' },
-  song: { label: 'Song', plural: 'Songs', icon: '🎵', source: 'Last.fm' },
+  album: { label: 'Album', plural: 'Albums', icon: '💿', source: 'Apple Music' },
+  song: { label: 'Song', plural: 'Songs', icon: '🎵', source: 'Apple Music' },
   podcast: { label: 'Podcast', plural: 'Podcasts', icon: '🎙️', source: 'Apple Podcasts' },
 }
 
