@@ -75,7 +75,9 @@ async function tryLlm(picks, mood, customMood) {
     `   Overview (may be empty): ${String(pick.blurb || '').slice(0, 260)}`
   )).join('\n')
 
-  const moodText = mood === 'custom'
+  // The user's own words matter even after interpretation: "curious"
+  // alone never inspired anybody. Include the phrase whenever we have it.
+  const moodText = customMood
     ? `<user_mood>${sanitizeCustomMood(customMood) || 'their own words'}</user_mood>`
     : `"${mood}"`
 

@@ -212,7 +212,7 @@ const server = createServer(async (req, res) => {
     // before the phrase reaches any search or LLM prompt.
     const customMood = sanitizeCustomMood(url.searchParams.get('custom') || '')
     try {
-      const { picks, moodKey } = await discoverMoviesTv(intent, {
+      const { picks, moodKey, interpretation } = await discoverMoviesTv(intent, {
         mood: url.searchParams.get('mood') || '',
         customMood,
         weather: url.searchParams.get('weather') || '',
@@ -224,7 +224,7 @@ const server = createServer(async (req, res) => {
           moodKey,
           customMood,
         )
-        sendJson(res, 200, { source: 'engine', picks })
+        sendJson(res, 200, { source: 'engine', picks, interpretation })
         return
       }
       // Fewer than five solid candidates: let the client fall back to

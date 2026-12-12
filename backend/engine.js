@@ -61,7 +61,7 @@ const TV_GENRES = {
   down: [35, 10766, 18],      // Comedy, Soap, Drama (gentle lift)
   curious: [9648, 10765, 99],  // Mystery, Sci-Fi & Fantasy, Documentary
   energetic: [10759, 10765, 10768], // Action & Adventure, Sci-Fi & Fantasy, War & Politics
-  romantic: [10749, 18],      // Romance, Drama
+  romantic: [18, 10766],      // Drama, Soap (TV has no Romance genre — 10749 is movie-only)
 }
 
 // Low-effort moods stick to English-language picks (no subtitles to read
@@ -79,7 +79,7 @@ const GENRE_NAMES_TV = {
   10759: 'Action & Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime',
   99: 'Documentary', 18: 'Drama', 10751: 'Family', 10762: 'Kids', 9648: 'Mystery',
   10763: 'News', 10764: 'Reality', 10765: 'Sci-Fi & Fantasy', 10766: 'Soap',
-  10767: 'Talk', 10768: 'War & Politics', 37: 'Western', 10749: 'Romance', 14: 'Fantasy',
+  10767: 'Talk', 10768: 'War & Politics', 37: 'Western',
 }
 
 const PALETTES = {
@@ -103,9 +103,11 @@ const MOVIE_GENRE_BY_NAME = {
 }
 
 const TV_GENRE_BY_NAME = {
+  // TMDB's TV catalog has no Romance/History/Music/Thriller genres —
+  // leaving those unmappable triggers the keyword-gated funnel instead.
   'Action': 10759, 'Adventure': 10759, 'Animation': 16, 'Comedy': 35, 'Crime': 80,
   'Documentary': 99, 'Drama': 18, 'Family': 10751, 'Fantasy': 10765, 'Mystery': 9648,
-  'Romance': 10749, 'Science Fiction': 10765, 'War': 10768, 'Western': 37,
+  'Science Fiction': 10765, 'War': 10768, 'Western': 37,
 }
 
 function resolveGenreIds(type, names) {
@@ -131,14 +133,15 @@ function countUsable(candidates) {
 
 /** Resolves search phrases ("breakup", "reality") to TMDB keyword ids. */
 async function resolveKeywords(queries) {
-  const ids = []
-  for (const query of queries.slice(0, 8)) {
+  const hits = await Promise.all(queries.slice(0, 8).map(async (query) => {
     try {
       const data = await tmdbGet('/search/keyword', { query })
       const hit = Array.isArray(data.results) ? data.results[0] : null
-      if (hit && !ids.includes(hit.id)) ids.push(hit.id)
-    } catch { /* keyword search is best-effort */ }
-  }
+      return hit ? hit.id : null
+    } catch { return null /* keyword search is best-effort */ }
+  }))
+  const ids = []
+  for (const id of hits) if (id !== null && !ids.includes(id)) ids.push(id)
   return ids
 }
 
@@ -157,7 +160,10 @@ export async function discoverMoviesTv(intent, options) {
   const today = new Date().toISOString().slice(0, 10)
   const discoverParams = (extra) => {
     const params = {
-      'vote_count.gte': 50,
+      // TV needs a higher bar than movies: the catalog is thinner, and
+      // at 50 votes it's full of regional telenovelas with rating bases
+      // too small to mean anything.
+      'vote_count.gte': type === 'tv' ? 200 : 50,
       sort_by: 'popularity.desc',
       include_adult: 'false',
       page: 1 + Math.floor(Math.random() * MAX_PAGE),
@@ -170,6 +176,8 @@ export async function discoverMoviesTv(intent, options) {
   }
 
   let candidates = []
+  const keywordHits = new Set()
+  let usedInterpretation = null
   if (moodKey === 'custom') {
     // Untrusted free text: sanitize again in depth (the route already did).
     const phrase = sanitizeCustomMood(customMood)
@@ -179,29 +187,88 @@ export async function discoverMoviesTv(intent, options) {
     // "question reality" -> curious + Sci-Fi/Mystery + reality keywords.
     const interpretation = await interpretMood(phrase)
     if (interpretation) {
+      usedInterpretation = interpretation
       moodKey = interpretation.baseMood
-      moodGenres = resolveGenreIds(type, interpretation.genres)
+      // Resolve primary and supporting separately: some genre names have
+      // no equivalent in the target catalog (Romance exists only in
+      // TMDB's movie genres, not TV). An unmappable primary flips the
+      // funnel: keywords become the gate, supporting genres the bonus.
+      const primaryIds = resolveGenreIds(type, interpretation.genres.slice(0, 1))
+      moodGenres = [...primaryIds, ...resolveGenreIds(type, interpretation.genres.slice(1))]
+      if (!moodGenres.length) moodGenres = (type === 'tv' ? TV_GENRES : MOVIE_GENRES)[moodKey] || []
       const avoid = resolveGenreIds(type, interpretation.avoid)
-      const data = await tmdbGet(`/discover/${type}`, discoverParams({
-        // Pipe = OR: cast a wide net, the scorer ranks by mood fit.
-        with_genres: moodGenres.join('|'),
-        without_genres: avoid.length ? avoid.join(',') : undefined,
-      }))
-      candidates = Array.isArray(data.results) ? data.results : []
-      // Thin results: widen with the interpreted keywords ("breakup").
-      if (countUsable(candidates) < 5 && interpretation.keywords.length) {
-        const kwIds = await resolveKeywords(interpretation.keywords)
+      const avoidParam = avoid.length ? avoid.join(',') : undefined
+
+      const [strictData, kwIds] = await Promise.all([
+        primaryIds.length
+          ? tmdbGet(`/discover/${type}`, discoverParams({
+              with_genres: primaryIds[0],
+              without_genres: avoidParam,
+            }))
+          : Promise.resolve(null),
+        interpretation.keywords.length ? resolveKeywords(interpretation.keywords) : Promise.resolve([]),
+      ])
+
+      const byId = new Map()
+      if (primaryIds.length) {
+        // Genre-gated funnel: the primary genre is the gate ("question
+        // love" -> Romance movies), themed keywords refine within it.
+        for (const doc of (Array.isArray(strictData.results) ? strictData.results : [])) byId.set(doc.id, doc)
         if (kwIds.length) {
           const kwData = await tmdbGet(`/discover/${type}`, discoverParams({
+            with_genres: primaryIds[0],
             with_keywords: kwIds.join('|'),
+            without_genres: avoidParam,
           }))
-          const byId = new Map()
-          for (const doc of [...candidates, ...(Array.isArray(kwData.results) ? kwData.results : [])]) {
+          for (const doc of (Array.isArray(kwData.results) ? kwData.results : [])) {
             byId.set(doc.id, doc)
+            keywordHits.add(doc.id)   // themed candidates score higher
           }
-          candidates = [...byId.values()]
+        }
+        if (countUsable([...byId.values()]) < 5) {
+          const orData = await tmdbGet(`/discover/${type}`, discoverParams({
+            with_genres: moodGenres.join('|'),
+            without_genres: avoidParam,
+          }))
+          for (const doc of (Array.isArray(orData.results) ? orData.results : [])) {
+            if (!byId.has(doc.id)) byId.set(doc.id, doc)
+          }
+        }
+      } else if (kwIds.length) {
+        // Inverted funnel: no genre gate exists for the primary, so the
+        // interpreted keywords ARE the gate. The FIRST keyword alone is
+        // the strict pool — the LLM orders by relevance and single
+        // well-chosen keywords map to tight, clean sections ("love" IS
+        // the romance corner of TV: 38 solid shows, while OR-ing broad
+        // keywords like "relationships" matches half the catalog).
+        const kwData = await tmdbGet(`/discover/${type}`, discoverParams({
+          with_keywords: kwIds[0],
+          without_genres: avoidParam,
+        }))
+        for (const doc of (Array.isArray(kwData.results) ? kwData.results : [])) byId.set(doc.id, doc)
+        if (countUsable([...byId.values()]) < 5) {
+          const wideData = await tmdbGet(`/discover/${type}`, discoverParams({
+            with_keywords: kwIds.join('|'),
+            without_genres: avoidParam,
+          }))
+          for (const doc of (Array.isArray(wideData.results) ? wideData.results : [])) {
+            if (!byId.has(doc.id)) byId.set(doc.id, doc)
+          }
+        }
+        if (countUsable([...byId.values()]) < 5) {
+          const widen = (type === 'tv' ? TV_GENRES : MOVIE_GENRES)[moodKey] || []
+          if (widen.length) {
+            const orData = await tmdbGet(`/discover/${type}`, discoverParams({
+              with_genres: widen.join('|'),
+              without_genres: avoidParam,
+            }))
+            for (const doc of (Array.isArray(orData.results) ? orData.results : [])) {
+              if (!byId.has(doc.id)) byId.set(doc.id, doc)
+            }
+          }
         }
       }
+      candidates = [...byId.values()]
     } else {
       // No LLM (or it failed): a custom mood becomes a plain search on
       // the phrase — exact-title hits first, then keywords mined from
@@ -225,8 +292,17 @@ export async function discoverMoviesTv(intent, options) {
     }
   } else {
     moodGenres = (type === 'tv' ? TV_GENRES : MOVIE_GENRES)[moodKey]
+    // TMDB's TV catalog has no Romance genre (10749 is movie-only), so
+    // the romantic preset gates on the "love" keyword instead — that
+    // keyword IS the romance section of TV (Bridgerton, Gilmore Girls,
+    // Sex and the City...), while Drama|Soap alone is just crime
+    // dramas with the occasional soap.
+    const keywordGate = type === 'tv' && moodKey === 'romantic'
+      ? (await resolveKeywords(['love'])).join('|')
+      : undefined
     const data = await tmdbGet(`/discover/${type}`, discoverParams({
       with_genres: moodGenres.join('|'),
+      with_keywords: keywordGate,
       without_genres: moodKey === 'tired' ? '27,53' : undefined,
     }))
     candidates = Array.isArray(data.results) ? data.results : []
@@ -246,10 +322,13 @@ export async function discoverMoviesTv(intent, options) {
       const ids = Array.isArray(doc.genre_ids) ? doc.genre_ids : []
       const primaryMatch = ids.includes(moodGenres[0]) ? 3 : 0
       const otherMatch = ids.filter((id) => moodGenres.slice(1).includes(id)).length
+      // Theme matches only refine within the mood gate — a keyword hit
+      // can never outvote a primary-genre match.
+      const keywordBonus = primaryMatch && keywordHits.has(doc.id) ? 1.5 : 0
       const rating = Number.isFinite(doc.vote_average) ? doc.vote_average : 0
       const votes = Number.isFinite(doc.vote_count) ? doc.vote_count : 0
       const weatherBonus = weather && ids.includes(moodGenres[0]) ? 0.5 : 0
-      const score = primaryMatch * 3 + otherMatch * 1 + rating * 0.6 +
+      const score = primaryMatch * 3 + otherMatch * 1 + keywordBonus + rating * 0.6 +
         Math.log10(Math.max(10, votes)) * 0.4 + weatherBonus + Math.random() * 0.5
       return { doc, score }
     })
@@ -287,5 +366,5 @@ export async function discoverMoviesTv(intent, options) {
 
   // moodKey may be an interpreted base mood ("down"), which the why-
   // generator uses for its templates and prompt.
-  return { picks, moodKey }
+  return { picks, moodKey, interpretation: usedInterpretation }
 }

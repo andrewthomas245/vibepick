@@ -48,22 +48,26 @@ Free text is untrusted input and treated as data end to end:
 1. **Sanitize** (`sanitize.js`): strip control/zero-width/bidi characters,
    collapse whitespace, hard 64-char cap (frontend caps at 48). Applied at
    the API route and re-applied in depth by every consumer.
-2. **Interpret** (`interpret.js`): one LLM call, cached per unique phrase,
+2. **Interpret** (`interpret.js`): one LLM call (temperature 0, cached
+   per unique phrase, concurrent calls for the same phrase deduplicated),
    returns a strict JSON intent:
 
    ```json
    {
-     "base_mood": "down",
-     "genres": ["Comedy", "Romance"],
-     "avoid": ["Drama"],
+     "base_mood": "curious",
+     "primary_genre": "Romance",
+     "genres": ["Drama"],
+     "avoid": ["Drama", "Horror"],
      "keywords": ["breakup", "fresh start"],
      "tone": ["comforting", "hopeful"]
    }
    ```
 
-   The instruction is to read the *emotional need*, not the literal words:
-   "cheer me up after a breakup" means feel-good genres and **no tragedies**
-   — the `avoid` list becomes TMDB `without_genres`.
+   The primary genre is a deliberate, single commitment — the evening's
+   actual subject (questioning love → Romance, not a catch-all Drama).
+   The instruction is to read the *emotional need*, not the literal
+   words: "cheer me up after a breakup" means a feel-good primary and
+   **no tragedies** — the `avoid` list becomes TMDB `without_genres`.
 
 3. **Prompt-injection hardening**, four layers:
    - the phrase travels inside `<user_mood>` delimiters as **data**, with a
@@ -86,24 +90,47 @@ palette, the language rule (below), and the card-copy voice.
 
 ## Stage 3 — The candidate pool
 
-One TMDB `discover` call per draw:
+Preset moods run one TMDB `discover` with their genre OR-set. Custom
+moods run a **funnel** built from the interpreted intent, because a flat
+OR pool proved leaky (a "Romance|Drama" pool on TV is mostly crime
+procedurals that happen to carry Drama):
+
+**Genre-gated funnel** (primary genre translatable — e.g. Romance
+movies):
+
+1. **Strict gate**: `with_genres = primary` — *"(500) Days of Summer"*
+   territory, no off-genre blockbusters.
+2. **Keyword refinement** (parallel): `with_genres = primary AND
+   with_keywords = interpreted themes` — matches get flagged for a
+   scoring bonus.
+3. **OR widen** (only if < 5 usable): the full primary|supporting set.
+
+**Inverted funnel** (primary not translatable — e.g. Romance on TV:
+TMDB's TV catalog has no Romance genre, 10749 is movie-only). The
+interpreted keywords become the gate, and the *first* keyword alone is
+the strict pool: TMDB keyword `love` (id 9673) returns 38 shows and is
+literally the romance section of TV (Bridgerton, Heartstopper, Hometown
+Cha-Cha-Cha), while OR-ing broad keywords like `relationships` matches
+half the catalog. Supporting genres then score as usual; OR-widening
+to all keywords, then to the base mood's preset genres, only happens
+when the pool runs thin.
+
+The romantic **preset** on TV uses the same keyword gate for the same
+reason — Drama|Soap alone is just crime dramas with occasional soap.
+
+Common discover parameters:
 
 | Parameter | Value | Why |
 |---|---|---|
-| `with_genres` | mood genres joined by `\|` (OR) | AND would demand e.g. Mystery AND Sci-Fi AND Documentary — almost nothing qualifies. OR casts a wide net; the scorer does the discriminating. |
-| `without_genres` | `avoid` list (custom) or horror+thriller (tired) | A tired night doesn't need jump scares; a breakup doesn't need tragedy. |
-| `vote_count.gte` | 50 | Ratings only mean something with enough votes — the one quality gate. No ratings floor beyond that: people have different tastes. |
+| `vote_count.gte` | 50 movies / **200 TV** | Ratings only mean something with enough votes. TV needs the higher bar: at 50 it's full of regional telenovelas with rating bases too small to mean anything. No ratings floor beyond this — people have different tastes. |
 | `sort_by` | `popularity.desc` | Source pool is popularity-ordered; our scorer re-ranks it. |
-| `page` | random 1–4 | **The draw mechanic** — each draw samples ~20 of the mood's ~80 solid candidates. |
+| `page` | random 1–4 | **The draw mechanic** — each draw samples ~20 of the mood's solid candidates. |
 | release date ≤ today | always | No unreleased titles. |
 | `with_original_language=en` | tired / happy / down / romantic (incl. interpreted base moods) | Low-effort moods shouldn't be handed subtitles; curious and energetic roam the whole world. |
 
 Hard pre-filters before scoring: must have a title and artwork (no blank
 cards), deduped, and the ids of the five you were just shown are excluded
 (draw-again can never repeat your current five).
-
-Thin pools (< 5 usable) widen with interpreted keywords, genre hits kept
-ahead of keyword hits.
 
 ## Stage 4 — Scoring (the heart)
 
@@ -112,6 +139,8 @@ Every candidate gets one number:
 ```
 score = 3   × primaryGenreMatch      has the mood's #1 genre
       + 1   × otherGenreMatches      each further mood genre present
+      + 1.5 × keywordBonus            themed keyword match — only WITHIN
+                                     the genre gate, never instead of it
       + 0.6 × vote_average           crowd quality — a nudge, not a gate
       + 0.4 × log10(vote_count)      popularity, log-scaled so
                                      blockbusters can't steamroll gems
@@ -124,9 +153,12 @@ Design notes:
 - **Mood fit dominates by construction.** A candidate with the primary genre
   starts 3 points up — ratings and popularity can never outvote genre fit.
   A 6.5 comedy beats an 8.5 thriller for a tired evening.
+- **Keywords refine, never bypass.** The 1.5 bonus requires the primary
+  match — a "love"-tagged crime drama cannot leapfrog the romance gate
+  (that exact leak produced Dexter for "question love" before the fix).
 - **No ratings floor.** Deliberate: obscure picks are allowed if they fit
-  the mood. The only quality gate is vote count ≥ 50 (the rating signal
-  must be meaningful at all).
+  the mood. The only quality gate is the vote count, so the rating signal
+  is meaningful at all.
 - **Weather is a whisper, not a rule.** Rainy Tokyo + cozy genre = 0.5
   points. It never overrides mood fit.
 - **Jitter is capped at 0.5** — same weight as weather, one-sixth of a
@@ -180,4 +212,9 @@ LLM_MODEL=openai/gpt-oss-120b                  # default; reasoning model,
 The LLM is load-bearing only for custom-text interpretation and card copy.
 Everything else — the maps, the scorer, the draw mechanics, the fallback
 ladder — runs without it, and the whole engine degrades gracefully when
-the key is missing or the provider is down.
+the key is missing or the provider is down. Free-tier rate limits (429)
+are retried once honoring `Retry-After`; if the retry fails too, callers
+fall back just as if no key were configured. Interpretation runs at
+temperature 0 — the same phrase should mean the same evening. The
+interpreted intent is returned alongside the picks (`/api/discover`
+response) for transparency and debugging.

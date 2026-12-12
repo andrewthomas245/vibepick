@@ -35,6 +35,7 @@ const GENRE_VOCAB = [
 const KEYWORD_PATTERN = /^[a-z0-9' -]{1,30}$/
 
 const cache = new Map()
+const inFlight = new Map()
 
 /**
  * Interprets a free-text mood into a structured intent.
@@ -47,9 +48,21 @@ export async function interpretMood(phrase) {
   const key = text.toLowerCase()
   if (cache.has(key)) return cache.get(key)
 
-  const intent = await callLlm(text)
-  cache.set(key, intent)
-  return intent
+  // Dedupe concurrent calls for the same phrase (cache stampede): the
+  // first caller's promise is shared with everyone else waiting on it.
+  if (inFlight.has(key)) return inFlight.get(key)
+  const promise = callLlm(text)
+    .then((intent) => {
+      cache.set(key, intent)
+      inFlight.delete(key)
+      return intent
+    })
+    .catch(() => {
+      inFlight.delete(key)
+      return null
+    })
+  inFlight.set(key, promise)
+  return promise
 }
 
 async function callLlm(text) {
@@ -70,20 +83,30 @@ async function callLlm(text) {
         'Return ONLY a JSON object, no other text, with exactly these keys:\n' +
         '{\n' +
         '  "base_mood": one of tired, happy, down, curious, energetic, romantic,\n' +
-        `  "genres": 1-3 genre names ordered by relevance, each from: ${GENRE_VOCAB.join(', ')},\n` +
-        '  "avoid": 0-2 genre names from the same list that would be a BAD fit,\n' +
+        '  "primary_genre": the ONE genre this evening is actually about — the most\n' +
+        '     specific good fit from: Action, Adventure, Animation, Comedy, Crime,\n' +
+        '     Documentary, Drama, Family, Fantasy, History, Horror, Music, Mystery,\n' +
+        '     Romance, Science Fiction, Thriller, War, Western\n' +
+        '     (questioning love -> Romance, not Drama; questioning reality -> Science\n' +
+        '     Fiction, not Mystery),\n' +
+        '  "genres": 0-2 SUPPORTING genre names from the same list,\n' +
+        '  "avoid": 0-2 genre names from the same list that would genuinely ruin\n' +
+        '     the mood (not just for contrast),\n' +
         '  "keywords": 0-3 short search phrases (1-2 words each) for keyword search,\n' +
         '  "tone": 1-3 words describing the emotional need\n' +
         '}\n\n' +
         'Rules: interpret the emotional need, not the literal words — ' +
-        '"cheer me up after a breakup" means feel-good genres and NO tragedies; ' +
+        '"cheer me up after a breakup" means a feel-good primary genre and NO tragedies; ' +
         '"question reality" means mind-bending genres. ' +
+        'The user still wants a good evening: "question/explore a theme" asks for ' +
+        'engaging, thoughtful takes on that theme. ' +
+        'Never use Drama or Mystery as primary_genre when something more specific fits. ' +
         'Keywords should be concrete themes a search engine can match ' +
         '(e.g. "breakup", "reality", "lighthouse").',
     },
   ]
 
-  const raw = await llmChat(messages, { temperature: 0.3, maxTokens: 1500 })
+  const raw = await llmChat(messages, { temperature: 0, maxTokens: 1500 })
   if (!raw) return null
 
   try {
@@ -113,7 +136,16 @@ export function validateIntent(data) {
     .filter((entry) => GENRE_VOCAB.includes(entry))
     .slice(0, 3)
 
-  const genres = fromVocab(data.genres)
+  // New shape: an explicit primary_genre plus supporting genres. The
+  // primary is the strict search gate, so it leads the list. Legacy
+  // shape (plain ordered genres) still works as a fallback.
+  const explicitPrimary = typeof data.primary_genre === 'string' && GENRE_VOCAB.includes(data.primary_genre.trim())
+    ? data.primary_genre.trim()
+    : null
+  const supporting = fromVocab(data.genres).filter((entry) => entry !== explicitPrimary)
+  const genres = explicitPrimary
+    ? [explicitPrimary, ...supporting].slice(0, 3)
+    : fromVocab(data.genres)
   const avoid = fromVocab(data.avoid)
   if (!genres.length) return null
 

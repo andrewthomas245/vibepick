@@ -37,12 +37,24 @@ export async function llmChat(messages, options = {}) {
   if (model.includes('gpt-oss')) body.reasoning_effort = options.reasoningEffort ?? 'low'
 
   try {
-    const response = await fetch(`${base}/chat/completions`, {
+    let response = await fetch(`${base}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
     })
+    // Rate limits (free tiers burst easily with parallel finds): honor
+    // Retry-After once before giving up and letting callers fall back.
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get('retry-after'))
+      await new Promise((resolve) => setTimeout(resolve, retryAfter > 0 ? Math.min(retryAfter * 1000, 5000) : 1500))
+      response = await fetch(`${base}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
+      })
+    }
     if (!response.ok) return null
     const data = await response.json()
     const text = String(data.choices?.[0]?.message?.content || '').trim()
