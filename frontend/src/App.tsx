@@ -347,7 +347,14 @@ export default function App() {
       announce(`${title} removed from favorites.`)
       return
     }
-    const item = picks.find((pick) => pick.id === id) ?? BY_ID.get(id)
+    // Picks opened from History live only in the saved record (engine
+    // results are generated at runtime, not part of the static catalog),
+    // so fall back to searching the history snapshots too.
+    const historyItem = history.reduce<CatalogItem | undefined>(
+      (found, record) => found ?? record.picks.find((pick) => pick.id === id),
+      undefined,
+    )
+    const item = picks.find((pick) => pick.id === id) ?? BY_ID.get(id) ?? historyItem
     if (!item) return
     setSaved((current) => [{ ...(item as CatalogItem), savedAt: Date.now() }, ...current])
     toast(`Saved “${item.title}” to favorites`)
