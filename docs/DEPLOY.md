@@ -1,57 +1,85 @@
 # Deploying VibePick
 
-Two services, both free tiers:
+**Default shape — everything on Vercel (one project, one URL):**
 
 ```
-Browser ──▶ Vercel (static frontend)  ──/api/* proxy──▶ Railway / Render / Fly (backend)
+Browser ──▶ Vercel
+             ├─ static: Vite frontend (frontend/dist)
+             └─ /api/*: serverless function (api/[[...path]].js
+                        → backend/server.js handleApi)
 ```
 
-The browser only ever talks to the Vercel domain. `vercel.json` at the
-repo root transparently forwards every `/api/*` request to the backend
-host, so the frontend's relative fetches work unchanged in production —
-no CORS, no API URLs in the bundle, no secrets client-side.
+The browser only ever talks to the one Vercel domain. No CORS, no API
+URLs in the bundle, no secrets client-side, no second account.
 
-## 1. Backend (deploy first)
+The backend code stays dual-mode on purpose (see "Splitting the backend
+out later" below): `npm start` runs it as a normal always-on server,
+and the Vercel wrapper imports the same request handler.
 
-Any host that runs a plain Node process works — Railway, Render, or
-Fly.io. Settings are the same everywhere:
+## Deploy (single project)
 
-| Setting | Value |
-|---|---|
-| Root directory | `backend` |
-| Start command | `npm start` |
-| Environment | `TMDB_API_KEY`, `LLM_API_KEY` (see `backend/.env.example`) |
+1. Push to GitHub, then import the repo at vercel.com → New Project.
+   `vercel.json` declares everything: the Vite build, the output
+   directory, and the API function's 30s ceiling. No dashboard
+   settings needed.
+2. In the project's **Settings → Environment Variables**, add:
+   - `TMDB_API_KEY`
+   - `LLM_API_KEY`
 
-- The server binds `process.env.PORT` (hosts assign it automatically)
-  and reads keys from the platform's environment — no `.env` file
-  needed in production.
-- **Render free-tier caveat**: it spins the service down after ~15 min
-  of inactivity, so the first request after a quiet stretch pays a
-  ~30–60s cold start. Railway and Fly keep the process warm (paid
-  tiers). If that latency matters, prefer those.
-- Verify after deploy: open `https://YOUR-BACKEND-URL/api/health` —
-  it should report `tmdb: true` and the model name.
+   (see `backend/.env.example` for where to get them). Add a **second
+   environment entry scoped to Production only** if you want the LLM
+   key kept away from preview deployments — optional.
+3. Deploy. You get `https://<project>.vercel.app`.
+4. Acceptance test: open `/api/health` (expect `tmdb: true`, the model
+   name), then run one full quiz end to end on the live URL.
 
-## 2. Frontend (Vercel)
-
-1. **Replace the placeholder** in `vercel.json` — set
-   `"destination": "https://YOUR-BACKEND-URL/api/$1"` (the URL from
-   step 1). The placeholder fails loudly, so this is the one edit you
-   cannot skip.
-2. Push to GitHub and import the repo at vercel.com → New Project.
-   Vercel reads `vercel.json` from the root: no framework preset or
-   dashboard settings needed. Build = `cd frontend && npm ci && npm run
-   build`, output = `frontend/dist`, SPA fallback included.
-3. Deploy, then run one quiz end to end against the live URL.
+Every `git push` to main redeploys the whole thing — frontend and API
+together.
 
 ## What changes between environments
 
-| | Local (`npm run dev`) | Production |
+| | Local (`npm run dev`) | Vercel |
 |---|---|---|
-| API routing | Vite dev proxy → `localhost:8787` | Vercel rewrite → backend host |
-| Keys | `backend/.env` (gitignored) | Host env vars |
+| API routing | Vite dev proxy → `localhost:8787` | Serverless function, same domain |
+| Keys | `backend/.env` (gitignored) | Project env vars |
 | Prototype "Reset limit" button | Visible (dev build) | Absent — stripped from the bundle |
-| Sessions / history / favorites | Browser localStorage | Same localStorage, per browser+domain |
+| Caches (interpretation, verify, draw-again memo) | Live forever | Reset when the function idles |
+| Sessions / history / favorites | Browser localStorage | Same, per browser+domain |
 
-Nothing else moves: the scoring engine, the LLM pipeline, and the
-curated fallback behave identically.
+The cache reset is the only behavioral difference: after a quiet
+period the first find pays a small rebuild cost, and a draw-again
+*may* occasionally repeat an older title. Nothing breaks; the curated
+fallback is never triggered by this. Custom finds run well inside the
+30s function ceiling (~6s worst case measured).
+
+## Splitting the backend out later
+
+If the API ever outgrows serverless (databases and long-lived
+connections arrive with accounts/auth, or you want warm caches), the
+same code runs as an always-on process anywhere Node runs — no
+refactor needed:
+
+1. Deploy `backend/` to Railway/Render/Fly: Root Directory `backend`,
+   start command `npm start`, env vars as above. `server.js` binds
+   `process.env.PORT` automatically and skips the Vercel guard.
+2. Point the frontend at it by adding one rewrite to `vercel.json`:
+
+   ```json
+   "rewrites": [
+     { "source": "/api/(.*)", "destination": "https://YOUR-BACKEND/api/$1" }
+   ]
+   ```
+
+3. Delete `api/[[...path]].js` (or leave it — the rewrite shadows it).
+
+The backend stays deployable both ways from the same commit.
+
+## Local development (unchanged)
+
+```powershell
+# backend (terminal 1)  — hot reload + .env
+cd backend ; npm run dev
+
+# frontend (terminal 2) — vite proxy forwards /api to :8787
+cd frontend ; npm run dev
+```

@@ -1,12 +1,20 @@
 /* =====================================================================
-   VibePick backend — dev API proxy (phase 2)
+   VibePick backend — the API server.
 
-   Keeps third-party credentials out of the frontend bundle.
-   Endpoints:
+   Keeps third-party credentials out of the frontend bundle. All
+   endpoints are GET and answer JSON:
+     /api/discover, /api/interpret, /api/health,
+     /api/tmdb/search, /api/music/search, /api/podcast/search
+   (see the route handlers below for their parameters)
      GET /api/health
      GET /api/tmdb/search?type=movie|tv&title=...
 
-   Runs with:  npm run dev   (node --env-file=.env --watch server.js)
+   Runs two ways:
+     - Locally / traditional host:  npm start  (or `npm run dev` for
+       --watch + --env-file=.env hot reloading)
+     - On Vercel: api/[[...path]].js imports the exported handleApi
+       and serves every /api/* route as a serverless function — the
+       listen block below never runs there.
    ===================================================================== */
 
 import { createServer } from 'node:http'
@@ -200,7 +208,12 @@ function sendJson(res, status, body) {
   res.end(payload)
 }
 
-const server = createServer(async (req, res) => {
+/**
+ * Every /api/* route. Exported so the Vercel serverless wrapper
+ * (api/[[...path]].js) can delegate here; when run as a plain server
+ * the createServer call below uses the same function.
+ */
+export async function handleApi(req, res) {
   const url = new URL(req.url, `http://localhost:${PORT}`)
 
   if (req.method === 'GET' && url.pathname === '/api/discover') {
@@ -324,9 +337,15 @@ const server = createServer(async (req, res) => {
   }
 
   sendJson(res, 404, { error: 'Not found' })
-})
+}
 
-server.listen(PORT, () => {
-  console.log(`VibePick backend listening on http://localhost:${PORT}`)
-  console.log(`TMDB key configured: ${process.env.TMDB_API_KEY ? 'yes' : 'no (set TMDB_API_KEY in backend/.env)'}`)
-})
+/* Local dev / traditional hosts: run as an always-on server. On Vercel
+   (process.env.VERCEL set) the serverless wrapper calls handleApi
+   directly, so no listener is opened. */
+if (!process.env.VERCEL) {
+  const server = createServer(handleApi)
+  server.listen(PORT, () => {
+    console.log(`VibePick backend listening on http://localhost:${PORT}`)
+    console.log(`TMDB key configured: ${process.env.TMDB_API_KEY ? 'yes' : 'no (set TMDB_API_KEY in backend/.env)'}`)
+  })
+}
