@@ -15,7 +15,7 @@ interface MoodStepProps {
 }
 
 export default function MoodStep({ answers, onSelectMood, onCustomMoodChange, onNext }: MoodStepProps) {
-  const customRef = useRef<HTMLInputElement>(null)
+  const customRef = useRef<HTMLTextAreaElement>(null)
   const prevMood = useRef(answers.mood)
 
   // Focus the custom input when the custom mood is newly selected
@@ -27,8 +27,18 @@ export default function MoodStep({ answers, onSelectMood, onCustomMoodChange, on
     prevMood.current = answers.mood
   }, [answers.mood])
 
-  const handleCustomKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+  // Grow the textarea with its content so the whole phrase stays
+  // visible while typing (capped in CSS by max-height).
+  useEffect(() => {
+    const el = customRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+  }, [answers.customMood, answers.mood])
+
+  const handleCustomKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter') return
+    // Enter advances the quiz — no manual line breaks in a mood phrase.
     event.preventDefault()
     if (moodIsValid(answers)) onNext()
   }
@@ -74,12 +84,13 @@ export default function MoodStep({ answers, onSelectMood, onCustomMoodChange, on
       {answers.mood === 'custom' && (
         <div className="custom-mood">
           <label className="sr-only" htmlFor="customMoodInput">Describe your mood</label>
-          <input
+          <textarea
             ref={customRef}
             id="customMoodInput"
-            type="text"
+            rows={1}
             maxLength={CUSTOM_MOOD_MAX}
             autoComplete="off"
+            spellCheck={false}
             placeholder="e.g. nostalgic, restless, in love with everything…"
             value={answers.customMood}
             onChange={(event) => onCustomMoodChange(event.target.value.slice(0, CUSTOM_MOOD_MAX))}

@@ -1233,7 +1233,8 @@
 
     .custom-mood { margin-top: 10px; }
 
-    .custom-mood input {
+    .custom-mood input,
+    .custom-mood textarea {
       width: 100%;
       padding: 11px 13px;
       border: 1px solid var(--line);
@@ -1245,8 +1246,19 @@
       transition: border-color 0.18s ease;
     }
 
-    .custom-mood input:focus { border-color: rgba(255, 180, 94, 0.55); }
-    .custom-mood input::placeholder { color: var(--faint); }
+    .custom-mood textarea {
+      display: block;
+      resize: none;
+      overflow-y: auto;
+      line-height: 1.5;
+      min-height: 42px;
+      max-height: 110px;
+    }
+
+    .custom-mood input:focus,
+    .custom-mood textarea:focus { border-color: rgba(255, 180, 94, 0.55); }
+    .custom-mood input::placeholder,
+    .custom-mood textarea::placeholder { color: var(--faint); }
 
     .char-count {
       margin-top: 6px;
