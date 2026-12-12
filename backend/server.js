@@ -28,6 +28,55 @@ function tmdbAuthHeaders() {
 
 const tmdbCache = new Map()
 
+/* -------------------------------------------------------------- Podcasts */
+
+const ITUNES_BASE = 'https://itunes.apple.com/search'
+
+/**
+ * Podcast artwork via Apple's iTunes Search API — free, keyless, and it
+ * covers the same directory Podcast Index seeded from. (Podcast Index
+ * requires credentials; if we add them later this endpoint can swap
+ * sources without any frontend change.)
+ */
+const itunesCache = new Map()
+
+async function itunesSearch(show) {
+  const cacheKey = `podcast:${show.trim().toLowerCase()}`
+  if (itunesCache.has(cacheKey)) return itunesCache.get(cacheKey)
+
+  let result = { found: false }
+  try {
+    const url = `${ITUNES_BASE}?term=${encodeURIComponent(show)}&media=podcast&entity=podcast&limit=8`
+    const response = await fetch(url, {
+      headers: { accept: 'application/json', 'User-Agent': 'VibePickDev/1.0' },
+    })
+    if (response.ok) {
+      const data = await response.json()
+      const docs = Array.isArray(data.results) ? data.results : []
+      const wanted = show.trim().toLowerCase()
+      const withArt = docs.filter((doc) => typeof doc.artworkUrl600 === 'string' && doc.artworkUrl600)
+      const match =
+        withArt.find((doc) => String(doc.collectionName || '').toLowerCase() === wanted) ||
+        withArt.find((doc) => String(doc.collectionName || '').toLowerCase().includes(wanted)) ||
+        withArt[0] || null
+      if (match) {
+        result = {
+          found: true,
+          source: 'itunes',
+          title: String(match.collectionName ?? show),
+          artwork: match.artworkUrl600,
+          itunesId: typeof match.collectionId === 'number' ? match.collectionId : null,
+          creator: typeof match.artistName === 'string' ? match.artistName : null,
+        }
+      }
+    }
+  } catch {
+    result = { found: false }
+  }
+  itunesCache.set(cacheKey, result)
+  return result
+}
+
 async function tmdbSearch(type, title) {
   const cacheKey = `${type}:${title.trim().toLowerCase()}`
   if (tmdbCache.has(cacheKey)) return tmdbCache.get(cacheKey)
@@ -111,6 +160,17 @@ const server = createServer(async (req, res) => {
       sendJson(res, 503, result)
       return
     }
+    sendJson(res, 200, result)
+    return
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/podcast/search') {
+    const show = (url.searchParams.get('show') || url.searchParams.get('title') || '').trim()
+    if (!show) {
+      sendJson(res, 400, { error: 'Missing show parameter' })
+      return
+    }
+    const result = await itunesSearch(show)
     sendJson(res, 200, result)
     return
   }
