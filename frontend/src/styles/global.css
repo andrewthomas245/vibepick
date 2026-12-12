@@ -2818,7 +2818,6 @@
         padding: 8px 0 20px;
         gap: 14px;
       }
-
       .hero-title {
         margin: 12px 0;
         font-size: clamp(2.65rem, 12vw, 3.7rem);
@@ -2979,6 +2978,48 @@
       .session-pill-word { display: none; }
 
       .top-actions { gap: 7px; }
+    }
+
+    /* Short phones (e.g. iPhone SE): compress the hero a little further so
+       the CTA and the "No sign-up" line still land on the first screen. */
+    @media (max-width: 640px) and (max-height: 740px) {
+      .landing-screen { padding-top: 6px; }
+
+      .hero { padding-top: 4px; gap: 10px; }
+
+      .hero-art { width: min(100%, 296px); }
+
+      .hero-title {
+        margin: 8px 0;
+        font-size: clamp(2.3rem, 11vw, 3.2rem);
+      }
+
+      .lede { font-size: 0.95rem; line-height: 1.52; }
+
+      .hero-actions { margin-top: 12px; }
+
+      .hero-note { margin-top: 6px; }
+    }
+
+    /* Phones with browser chrome visible (Safari toolbar, ~740-800px tall):
+       a slightly gentler compression so the CTA still clears the fold. */
+    @media (max-width: 640px) and (min-height: 741px) and (max-height: 800px) {
+      .landing-screen { padding-top: 8px; }
+
+      .hero { padding-top: 6px; gap: 12px; }
+
+      .hero-art { width: min(100%, 322px); }
+
+      .hero-title {
+        margin: 10px 0;
+        font-size: clamp(2.4rem, 11.4vw, 3.4rem);
+      }
+
+      .lede { font-size: 0.96rem; line-height: 1.55; }
+
+      .hero-actions { margin-top: 15px; }
+
+      .hero-note { margin-top: 9px; }
     }
 
     @media (max-width: 400px) {
