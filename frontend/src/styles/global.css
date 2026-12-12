@@ -598,8 +598,10 @@
       width: clamp(150px, 16.5vw, 202px);
       width: clamp(150px, 39cqw, 202px);
       padding: 8px;
+      padding: 1.56cqw;
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 18px;
+      border-radius: 3.5cqw;
       background: rgba(255, 255, 255, 0.055);
       box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
       transform: rotate(var(--rot, 0deg));
@@ -613,6 +615,7 @@
       aspect-ratio: 2 / 3;
       overflow: hidden;
       border-radius: 12px;
+      border-radius: 2.34cqw;
       background: linear-gradient(155deg, var(--p1), var(--p2));
     }
 
@@ -667,9 +670,9 @@
        the big posters sit mid, the podcast card bridges the movie/album/book
        seam in front. Overlaps are corner tucks only. */
     .float-card.f1 { top: 3%; left: -5%; z-index: 2; --rot: -9deg; animation-delay: -1s; }
-    .float-card.f2 { top: max(24%, 112px); right: -4%; z-index: 3; width: clamp(158px, 17.5vw, 216px); width: clamp(158px, 42cqw, 216px); --rot: 7deg; animation-delay: -3s; }
+    .float-card.f2 { top: max(24%, 21.8cqw); right: -4%; z-index: 3; width: clamp(158px, 17.5vw, 216px); width: clamp(158px, 42cqw, 216px); --rot: 7deg; animation-delay: -3s; }
     .float-card.f3 { top: 36%; left: 20%; z-index: 2; --rot: -3deg; animation-delay: -5s; }
-    .float-card.f4 { top: 2%; right: calc(4% + 104px); z-index: 4; width: clamp(104px, 11.5vw, 140px); width: clamp(104px, 27.5cqw, 140px); --rot: 6deg; animation-delay: -7s; }
+    .float-card.f4 { top: 2%; right: calc(4% + 20.2cqw); z-index: 4; width: clamp(104px, 11.5vw, 140px); width: clamp(104px, 27.5cqw, 140px); --rot: 6deg; animation-delay: -7s; }
     .float-card.f5 { top: 16%; left: 28%; z-index: 5; width: clamp(104px, 11.5vw, 140px); width: clamp(104px, 27.5cqw, 140px); --rot: -7deg; animation-delay: -9s; }
 
     /* Real poster art on the hero cards (static assets in /hero —
@@ -695,13 +698,14 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      width: 92px;
-      height: 92px;
+      /* Scaled off the art box so it keeps its 92/513 proportion on a phone. */
+      width: max(56px, 17.9cqw);
+      height: max(56px, 17.9cqw);
       border: 1px dashed rgba(255, 180, 94, 0.55);
       border-radius: 50%;
       background: rgba(255, 180, 94, 0.055);
       color: var(--amber);
-      font-size: 0.51rem;
+      font-size: clamp(5.6px, 1.59cqw, 8.16px);
       letter-spacing: 0.16em;
       line-height: 1;
       text-align: center;
@@ -712,9 +716,9 @@
 
     .fair-stamp strong {
       display: block;
-      margin-top: 4px;
+      margin-top: 0.25em;
       font-family: var(--font-display);
-      font-size: 0.95rem;
+      font-size: clamp(10px, 2.96cqw, 15.2px);
       font-weight: 600;
       letter-spacing: 0;
       line-height: 1;
@@ -2621,7 +2625,8 @@
 
     @keyframes floaty {
       0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
-      50% { transform: translateY(-10px) rotate(var(--rot, 0deg)); }
+      /* 10px at the desktop art width, scaled to the container. */
+      50% { transform: translateY(-1.95cqw) rotate(var(--rot, 0deg)); }
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -2755,53 +2760,46 @@
     }
 
     @media (max-width: 640px) {
-      /* The poster constellation becomes a full-bleed shelf strip:
-         five real posters, swipeable, snap-aligned, edge-faded.
-         (Replaces the old hide rule from the emoji era.) */
+      /* On phones the constellation moves ABOVE the headline and scales to
+         the content width — same stack, same layering, same labels. The
+         side bleeds line up with the screen edges, so nothing is cut. */
       .hero-art {
-        width: auto;
+        order: -1;
+        width: min(100%, 460px);
         min-height: 0;
-        aspect-ratio: auto;
-        margin: 24px calc(clamp(18px, 4vw, 44px) * -1) 0;
-        padding: 6px clamp(18px, 4vw, 44px) 10px;
-        display: flex;
-        align-items: flex-end;
-        gap: 12px;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-        -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
-        mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+        aspect-ratio: 513 / 470;
+        margin: 0 auto 6px;
+        padding: 0;
+        display: block;
+        overflow: visible;
+        -webkit-mask-image: none;
+        mask-image: none;
       }
-
-      .hero-art::-webkit-scrollbar { display: none; }
 
       .hero-art .float-card {
-        position: relative;
-        top: auto;
-        left: auto;
-        right: auto;
-        bottom: auto;
-        width: 122px;
-        flex: none;
-        scroll-snap-align: start;
+        width: 39cqw;
       }
 
-      /* Shelf cards never overlap, so labels can use their full size and
-         every card keeps the label in the same (top-left) corner. */
+      /* Keep the rotated corners inside the viewport: no horizontal scroll,
+         and neither outer card is sliced by the screen edge. */
+      .hero-art .float-card.f1 { left: -2%; }
+
+      .hero-art .float-card.f2 { width: 42cqw; right: -1%; }
+
+      .hero-art .float-card.f4,
+      .hero-art .float-card.f5 { width: 27.5cqw; }
+
       .hero-art .float-tag {
-        top: 8px;
-        left: 8px;
+        top: 1.55cqw;
+        left: 1.55cqw;
         right: auto;
-        font-size: 8.5px;
+        font-size: max(6px, 1.65cqw);
       }
 
       .hero-art .float-card.f2 .float-tag {
-        right: auto;
-        left: 8px;
+        right: 1.55cqw;
+        left: auto;
       }
-
-      .hero-art .fair-stamp { display: none; }
 
       .dev-reset-label { display: none; }
 
@@ -2968,6 +2966,11 @@
 
     @media (max-width: 400px) {
       .results-actions-buttons { grid-template-columns: 1fr; }
+
+      /* Below this width the label floor (6px) makes the chips slightly
+         larger relative to the cards, so the podcast lifts to keep the
+         BOOK chip clear. */
+      .hero-art .float-card.f5 { top: 13%; left: 30%; }
     }
 
     @media (max-width: 360px) {
