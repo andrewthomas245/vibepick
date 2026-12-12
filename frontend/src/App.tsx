@@ -14,6 +14,8 @@ import TopBar from './components/TopBar'
 import Landing from './components/Landing'
 import FormScreen from './components/FormScreen'
 import ResultsScreen from './components/results/ResultsScreen'
+import FavoritesScreen from './components/favorites/FavoritesScreen'
+import type { FavFilter } from './components/favorites/FavoritesScreen'
 import Footer from './components/Footer'
 
 const INITIAL_ANSWERS: QuizAnswers = {
@@ -37,6 +39,10 @@ export default function App() {
   const [saved, setSaved] = useState<SavedItem[]>(() => loadSaved())
   // Bumped after every session consume/reset so pill + hints re-read storage.
   const [, setSessionTick] = useState(0)
+
+  // Favorites navigation: where the ✕/Back returns to.
+  const [favReturn, setFavReturn] = useState<Screen>('landing')
+  const [favFilter, setFavFilter] = useState<FavFilter>('all')
 
   const [toastState, setToastState] = useState<{ message: string; action?: ToastAction } | null>(null)
   const toastTimerRef = useRef<number | null>(null)
@@ -116,6 +122,20 @@ export default function App() {
     }
     setQuizStep(0)
     goScreen('form')
+  }
+
+  /** Favorites opens over the current screen; Back returns to it. */
+  const openFavorites = () => {
+    if (screen === 'favorites') return
+    setFavReturn(screen)
+    setFavFilter('all')
+    goScreen('favorites')
+  }
+
+  const clearFavorites = () => {
+    setSaved([])
+    toast('All favorites cleared')
+    announce('All favorites cleared.')
   }
 
   /** Runs for both the first find and "Draw again" from the results. */
@@ -222,7 +242,7 @@ export default function App() {
       <TopBar
         onHome={() => goScreen('landing')}
         onHistory={() => goScreen('history')}
-        onFavorites={() => goScreen('favorites')}
+        onFavorites={openFavorites}
         onResetSessions={resetSessions}
         favCount={saved.length}
         historyCount={0}
@@ -254,7 +274,18 @@ export default function App() {
             onAdjustVibe={() => goScreen('form')}
           />
         )}
-        {(screen === 'favorites' || screen === 'history' || screen === 'historyDetail' || screen === 'limit') && (
+        {screen === 'favorites' && (
+          <FavoritesScreen
+            saved={saved}
+            filter={favFilter}
+            onFilter={setFavFilter}
+            onBack={() => goScreen(favReturn)}
+            onRemove={toggleFavorite}
+            onClearAll={clearFavorites}
+            onStart={startQuiz}
+          />
+        )}
+        {(screen === 'history' || screen === 'historyDetail' || screen === 'limit') && (
           <PlaceholderScreen screen={screen} onHome={() => goScreen('landing')} />
         )}
       </main>
