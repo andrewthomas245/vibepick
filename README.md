@@ -5,39 +5,134 @@ presented as the **top pick**; the other four sit beside it as **alternatives**.
 Rotating to a different top pick is free. Asking for a brand-new set of five
 costs one of the day's five discoveries.
 
+**Live:** <https://vibepick-ivory.vercel.app>
+
 ## Status
 
-Phase 1 (frontend prototype, React + TypeScript, mock data) — in progress.
+**Live MVP, built and verified end to end.** The core loop — mood + activity →
+five verified picks → rotate / make top pick → save favorites → replay History —
+ships on Vercel. Accounts and shareable result links are not built yet.
 
-| Phase | Deliverable |
+| Area | State |
 | --- | --- |
-| 1 | React + TypeScript frontend with mock data and local storage |
-| 2 | FastAPI backend with real catalogue APIs (TMDB first) |
-| 3 | DeepSeek LLM ranking with validation |
-| 4 | Neon PostgreSQL persistence, quota, identity |
-| 5 | Vercel + Neon deployment |
+| Discovery engine, results, favorites, history, daily limit | Live |
+| PWA / iOS home-screen install | Live |
+| Shareable result links (no auth) | Not started |
+| Accounts, cross-device sync, Neon persistence | Not started |
+
+## How it works
+
+The LLM is the steering wheel; the deterministic scorer is the judge:
+
+1. **Mood → intent.** Preset moods map straight to hand-authored genre/subject
+   sets. A custom mood is sanitized and interpreted once into a validated intent
+   (base mood, primary genre, supporting genres, avoid list, keywords).
+2. **Candidate pool.** Real catalogues are queried (TMDB for movies/TV, Open
+   Library for books, iTunes for podcasts and music verification).
+3. **Scoring.** Every candidate gets a deterministic mood-fit score; rank 1 is
+   the highest score and becomes the top pick — never a random draw.
+4. **Card copy.** One batched LLM call writes the "why this pick" line and blurb
+   for all five picks, grounded in real catalogue metadata.
+
+Music is the one inverted funnel: the LLM nominates canonical releases, iTunes
+strictly verifies artist + title + artwork, then the scorer ranks what survived.
+A failed generation falls back honestly and **never consumes a session**.
+
+Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
+
+## Stack (as built)
+
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React 19 + TypeScript + Vite, static build on Vercel |
+| Backend | One Node.js service (`backend/server.js`), no framework |
+| LLM | Groq `openai/gpt-oss-120b` through any OpenAI-compatible endpoint |
+| Catalogue | TMDB (movies/TV), Open Library (books), iTunes (podcasts; music verification) |
+| State | Browser `localStorage` — no accounts, no database |
+| Hosting | One Vercel project with two services and an `/api` rewrite |
+
+All provider keys stay server-side. The frontend never holds secrets and never
+calls a catalogue or the LLM directly.
 
 ## Repository layout
 
 ```text
-docs/           Authoritative specification (SPECS.md) and the static prototype reference
-frontend/       React + TypeScript app (Phase 1)
-backend/        FastAPI modular monolith (Phase 2+)
+docs/           Product spec, algorithm deep dive, deployment notes, static prototype reference
+frontend/       React + TypeScript app (Vite)
+backend/        Node service: discovery engine, interpretation, card copy
 ```
 
-## Documentation
+## Local development
 
-- [`docs/SPECS.md`](docs/SPECS.md) — the single authoritative product and
-  technical specification.
-- [`docs/prototype/`](docs/prototype/) — the static single-file prototype that is
-  the behavioural reference for the UI and interaction rules.
+Requires Node.js 18+.
 
-## Development
+```powershell
+# 1. Backend environment (gitignored)
+copy backend\.env.example backend\.env
+#    TMDB_API_KEY  — required for live movie/TV results
+#    LLM_API_KEY   — optional; without it the engine degrades to the curated fallback
 
-Phase 1 frontend (once scaffolded):
+# 2. Backend (terminal 1) — http://localhost:8787, hot reload
+cd backend
+npm install
+npm run dev
 
-```bash
+# 3. Frontend (terminal 2) — Vite dev server on :5173, /api proxied to :8787
 cd frontend
 npm install
 npm run dev
 ```
+
+Checks before committing:
+
+```powershell
+cd frontend
+npm run typecheck
+npm run lint
+npm run build
+```
+
+`npm start` in `backend/` runs the same code as a normal always-on server; on
+Vercel the exported handler is used instead, so the backend stays deployable
+both ways from the same commit.
+
+## Deployment
+
+One Vercel project, two services (`frontend` + `backend`), with `/api/*` routed
+to the backend and everything else to the frontend. Push to `main` redeploys
+both. Full setup, environment variables, and the split-backend-later path:
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+## Product rules quick reference
+
+- **Five discoveries per local day.** One successful discovery costs one;
+  failed generation costs none.
+- **Free:** rotate, make top pick, save/remove favorites, browse History, replay
+  a discovery, delete a history record.
+- **Top pick** is rank 1 of the current set; rotate only moves the current view.
+- **Albums and individual songs never mix** in one discovery.
+- **No ratings floor** — only vote-count/signal floors.
+- History and favorites are independent: deleting a discovery keeps its
+  favorites, and any pick (including alternatives) can be saved.
+
+Browser storage keys (also used by the static prototype):
+
+| Key | Holds |
+| --- | --- |
+| `vibepick-proto-sessions-v1` | Local day and discoveries used (max five) |
+| `vibepick-proto-history-v1` | Discovery records, newest first, including `topId` |
+| `vibepick-proto-favorites-v2` | Saved items across all six media types |
+
+The dev-only **Reset limit** control is gated behind `import.meta.env.DEV` and
+is stripped from production builds.
+
+## Documentation
+
+- [`docs/SPECS.md`](docs/SPECS.md) — authoritative product and technical
+  specification (product rules; see the as-built note at the top for where the
+  deployed stack differs from the longer-term architecture sections).
+- [`docs/ALGORITHM.md`](docs/ALGORITHM.md) — how a mood becomes five ranked
+  picks, including per-source appendices.
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — Vercel services setup and local runs.
+- [`docs/prototype/`](docs/prototype/) — the static single-file prototype that
+  remains the behavioural reference for the UI and interaction rules.

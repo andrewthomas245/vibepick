@@ -1,5 +1,7 @@
 # Deploying VibePick
 
+**Live:** <https://vibepick-ivory.vercel.app>
+
 **Default shape — one Vercel project, two services:**
 
 ```
@@ -26,10 +28,11 @@ server, and the Vercel service calls the same exported handler.
    (or run `vercel link` with the CLI). `vercel.json` declares the two
    services and the routing — no dashboard settings needed.
 2. In the project's **Settings → Environment Variables**, add:
-   - `TMDB_API_KEY`
-   - `LLM_API_KEY`
+   - `TMDB_API_KEY` (v3 key or v4 read token)
+   - `LLM_API_KEY` (Groq free key from <https://console.groq.com>)
 
-   (see `backend/.env.example` for where to get them).
+   Optional overrides: `LLM_BASE_URL`, `LLM_MODEL` (see
+   `backend/.env.example`).
 3. Deploy. You get `https://<project>.vercel.app`.
 4. Acceptance test: open `/api/health` (expect `tmdb: true`, the model
    name), then run one full quiz end to end on the live URL.
@@ -78,9 +81,9 @@ The backend stays deployable both ways from the same commit.
 ## Local development (unchanged)
 
 ```powershell
-# backend (terminal 1)  — hot reload + .env
+# backend (terminal 1)  — :8787, hot reload + .env
 cd backend ; npm run dev
 
-# frontend (terminal 2) — vite proxy forwards /api to :8787
+# frontend (terminal 2) — :5173, vite proxy forwards /api to :8787
 cd frontend ; npm run dev
 ```

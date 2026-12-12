@@ -10,6 +10,14 @@ specification.
 architecture, the free-tier and cost-management strategy, and the incremental
 Agile phase plan.
 
+**As built (13 December 2026):** The live MVP at
+<https://vibepick-ivory.vercel.app> implements the product rules in this document
+with a React + TypeScript frontend, a single Node.js service, and
+TMDB / Open Library / iTunes plus a Groq-hosted model. Sections 8–12 record the
+longer-term approved architecture (FastAPI, DeepSeek, Neon); they are not a
+description of the deployed implementation. See `README.md` and
+`docs/ALGORITHM.md` for as-built details.
+
 This document is the product and production-engineering source of truth for
 VibePick. It does two jobs:
 
