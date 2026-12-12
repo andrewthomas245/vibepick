@@ -2664,10 +2664,13 @@
       }
 
       .hero-art {
+        /* Single-column layouts (portrait tablets and phones) lead with the
+           stack, so both orientations of a tablet feel like the same product. */
+        order: -1;
         width: min(520px, 100%);
         min-height: 0;
         aspect-ratio: 513 / 470;
-        margin: 4px auto 0;
+        margin: 0 auto 4px;
       }
 
       .top-pick { grid-template-columns: 210px minmax(0, 1fr); }
