@@ -1,10 +1,27 @@
 import IosInstallHint from './IosInstallHint'
+import { useHeroCards, type HeroCard } from '../heroRotation'
 
 interface LandingProps {
   onStart: () => void
 }
 
+function FloatCard({ card, slot }: { card: HeroCard; slot: 1 | 2 | 3 | 4 | 5 }) {
+  return (
+    <article className={`float-card f${slot}`}>
+      <div
+        className={`float-poster${card.square ? ' is-square' : ''}`}
+        style={{ ['--p1' as string]: card.p1, ['--p2' as string]: card.p2 }}
+      >
+        <img className="float-art" src={card.src} alt="" />
+        <span className="float-tag">{card.tag}</span>
+      </div>
+    </article>
+  )
+}
+
 export default function Landing({ onStart }: LandingProps) {
+  const cards = useHeroCards()
+
   return (
     <section className="screen landing-screen" aria-label="Welcome to VibePick">
       <div className="hero">
@@ -30,36 +47,11 @@ export default function Landing({ onStart }: LandingProps) {
         </div>
 
         <div className="hero-art" aria-hidden="true">
-          <article className="float-card f1">
-            <div className="float-poster" style={{ ['--p1' as string]: '#4b6b7a', ['--p2' as string]: '#101d26' }}>
-              <img className="float-art" src="/hero/toy-story-5.jpg" alt="" />
-              <span className="float-tag">Movie</span>
-            </div>
-          </article>
-          <article className="float-card f2">
-            <div className="float-poster" style={{ ['--p1' as string]: '#b9472f', ['--p2' as string]: '#241008' }}>
-              <img className="float-art" src="/hero/house-of-the-dragon.jpg" alt="" />
-              <span className="float-tag">TV show</span>
-            </div>
-          </article>
-          <article className="float-card f3">
-            <div className="float-poster" style={{ ['--p1' as string]: '#7a6a4f', ['--p2' as string]: '#211c12' }}>
-              <img className="float-art" src="/hero/evelyn-hugo.jpg" alt="" />
-              <span className="float-tag">Book</span>
-            </div>
-          </article>
-          <article className="float-card f4">
-            <div className="float-poster is-square" style={{ ['--p1' as string]: '#8a5a72', ['--p2' as string]: '#1e1016' }}>
-              <img className="float-art" src="/hero/1989.jpg" alt="" />
-              <span className="float-tag">Album</span>
-            </div>
-          </article>
-          <article className="float-card f5">
-            <div className="float-poster is-square" style={{ ['--p1' as string]: '#5a6a4f', ['--p2' as string]: '#12180e' }}>
-              <img className="float-art" src="/hero/jay-shetty.jpg" alt="" />
-              <span className="float-tag">Podcast</span>
-            </div>
-          </article>
+          <FloatCard card={cards[0]} slot={1} />
+          <FloatCard card={cards[1]} slot={2} />
+          <FloatCard card={cards[2]} slot={3} />
+          <FloatCard card={cards[3]} slot={4} />
+          <FloatCard card={cards[4]} slot={5} />
           <div className="fair-stamp">
             Top Matches<strong>Selected</strong>
           </div>

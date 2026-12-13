@@ -45,6 +45,13 @@ nudge to every source's scorer — enough to favour a cozy mystery on a rainy
 night, never enough to outvote the mood. If weather is unavailable, picks are
 made on mood alone.
 
+**The landing hero rotates at 8 AM.** Five real posters — movie, TV show, book,
+album, podcast — advance to the next set at 08:00 local time from a bundled
+pool. It is a date calculation, not a cron job: no runtime catalogue call, no
+scheduled build, no cold start. Each category advances independently, so the
+five-card combination does not repeat for ~164 years. Add or replace pool
+titles with `node scripts/fetch-hero-posters.mjs`.
+
 Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 
 ## Stack (as built)
@@ -68,6 +75,7 @@ calls a catalogue or the LLM directly.
 docs/           Product spec, algorithm deep dive, deployment notes, static prototype reference
 frontend/       React + TypeScript app (Vite)
 backend/        Node service: discovery engine, interpretation, card copy
+scripts/        Build-time helpers (hero poster pool)
 ```
 
 ## Local development

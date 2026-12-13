@@ -661,8 +661,9 @@
     .float-card.f4 { top: 2%; right: calc(4% + 20.2cqw); z-index: 4; width: clamp(104px, 11.5vw, 140px); width: clamp(104px, 27.5cqw, 140px); --rot: 6deg; animation-delay: -7s; }
     .float-card.f5 { top: 16%; left: 28%; z-index: 5; width: clamp(104px, 11.5vw, 140px); width: clamp(104px, 27.5cqw, 140px); --rot: -7deg; animation-delay: -9s; }
 
-    /* Real poster art on the hero cards (static assets in /hero —
-       downloaded once, no runtime API calls on the landing page). */
+    /* Real poster art on the hero cards. All files are local assets; the
+       five-card set advances at 08:00 from src/heroRotation.ts, so the
+       landing page still makes no runtime API call. */
     .float-art {
       position: absolute;
       inset: 0;
