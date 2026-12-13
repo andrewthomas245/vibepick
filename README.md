@@ -47,10 +47,11 @@ made on mood alone.
 
 **The landing hero rotates at 8 AM.** Five real posters — movie, TV show, book,
 album, podcast — advance to the next set at 08:00 local time from a bundled
-pool. It is a date calculation, not a cron job: no runtime catalogue call, no
-scheduled build, no cold start. Each category advances independently, so the
-five-card combination does not repeat for ~164 years. Add or replace pool
-titles with `node scripts/fetch-hero-posters.mjs`.
+101-poster pool (30 movies, 19 TV shows, 20 books, 18 albums, 14 podcasts). It
+is a date calculation, not a cron job: no runtime catalogue call, no scheduled
+build, no cold start. Each category advances independently, so the five-card
+combination does not repeat for ~65 years. Add or replace pool titles with
+`node scripts/fetch-hero-posters.mjs`.
 
 Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 

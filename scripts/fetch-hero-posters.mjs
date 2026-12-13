@@ -47,6 +47,22 @@ const MOVIES = [
   ['before-sunrise', 'Before Sunrise', 1995],
   ['fury-road', 'Mad Max: Fury Road', 2015],
   ['spider-verse', 'Spider-Man: Into the Spider-Verse', 2018],
+  ['star-wars', 'Star Wars', 1977],
+  ['lion-king', 'The Lion King', 1994],
+  ['beauty-and-the-beast', 'Beauty and the Beast', 1991],
+  ['aladdin', 'Aladdin', 1992],
+  ['frozen', 'Frozen', 2013],
+  ['roma', 'Roma', 2018],
+  ['the-irishman', 'The Irishman', 2019],
+  ['coda', 'CODA', 2021],
+  ['glass-onion', 'Glass Onion: A Knives Out Mystery', 2022],
+  ['the-odyssey', 'The Odyssey', 2026],
+  ['spider-man-brand-new-day', 'Spider-Man: Brand New Day', 2026],
+  ['hunger-games-sunrise', 'The Hunger Games: Sunrise on the Reaping', 2026],
+  ['super-mario-galaxy', 'The Super Mario Galaxy Movie', 2026],
+  ['mandalorian-and-grogu', 'The Mandalorian and Grogu', 2026],
+  ['moana-2026', 'Moana', 2026],
+  ['project-hail-mary', 'Project Hail Mary', 2026],
 ]
 
 const TV = [
@@ -63,6 +79,12 @@ const TV = [
   ['breaking-bad', 'Breaking Bad', 2008],
   ['chernobyl', 'Chernobyl', 2019],
   ['arcane', 'Arcane', 2021],
+  ['friends', 'Friends', 1994],
+  ['the-studio', 'The Studio', 2025],
+  ['adolescence', 'Adolescence', 2025],
+  ['cape-fear', 'Cape Fear', 2026],
+  ['blade-runner-2099', 'Blade Runner 2099', 2026],
+  ['scrubs-2026', 'Scrubs', 2026],
 ]
 
 const BOOKS = [
@@ -78,6 +100,14 @@ const BOOKS = [
   ['educated', 'Educated', 'Tara Westover'],
   ['the-secret-history', 'The Secret History', 'Donna Tartt'],
   ['lessons-in-chemistry', 'Lessons in Chemistry', 'Bonnie Garmus'],
+  ['1984', '1984', 'George Orwell', '9780451524935'],
+  ['pride-and-prejudice', 'Pride and Prejudice', 'Jane Austen', '9780141439518'],
+  ['the-hobbit', 'The Hobbit', 'J.R.R. Tolkien'],
+  ['harry-potter-stone', "Harry Potter and the Philosopher's Stone", 'J.K. Rowling', '9781408855652'],
+  ['fourth-wing', 'Fourth Wing', 'Rebecca Yarros'],
+  ['the-housemaid', 'The Housemaid', 'Freida McFadden'],
+  ['acotar', 'A Court of Thorns and Roses', 'Sarah J. Maas'],
+  ['let-them-theory', 'The Let Them Theory', 'Mel Robbins', '9781401971373'],
 ]
 
 const ALBUMS = [
@@ -92,6 +122,13 @@ const ALBUMS = [
   ['back-to-black', 'Back to Black', 'Amy Winehouse'],
   ['abbey-road', 'Abbey Road', 'The Beatles'],
   ['miseducation', 'The Miseducation of Lauryn Hill', 'Lauryn Hill'],
+  ['the-art-of-loving', 'The Art of Loving', 'Olivia Dean'],
+  ['hit-me-hard-and-soft', 'HIT ME HARD AND SOFT', 'Billie Eilish'],
+  ['short-n-sweet', "Short n' Sweet", 'Sabrina Carpenter'],
+  ['midwest-princess', 'The Rise and Fall of a Midwest Princess', 'Chappell Roan'],
+  ['guts', 'GUTS', 'Olivia Rodrigo'],
+  ['olivia-rodrigo-2026', 'you seem pretty sad for a girl so in love', 'Olivia Rodrigo'],
+  ['wuthering-heights', 'Wuthering Heights', 'Charli xcx'],
 ]
 
 const PODCASTS = [
@@ -105,6 +142,10 @@ const PODCASTS = [
   ['freakonomics-radio', 'Freakonomics Radio', 'Freakonomics Radio Network'],
   ['hidden-brain', 'Hidden Brain', 'Hidden Brain Media'],
   ['smartless', 'SmartLess', 'SmartLess Media'],
+  ['diary-of-a-ceo', 'The Diary of a CEO with Steven Bartlett', 'DOAC'],
+  ['call-her-daddy', 'Call Her Daddy', 'Alex Cooper'],
+  ['crime-junkie', 'Crime Junkie', 'Audiochuck'],
+  ['conan-needs-a-friend', "Conan O'Brien Needs A Friend", 'Team Coco'],
 ]
 
 function normalize(value) {
@@ -136,6 +177,20 @@ async function download(url) {
   return Buffer.from(await response.arrayBuffer())
 }
 
+/** Network hiccups are common with public APIs; retry each item a few times. */
+async function attempt(run, tries = 3) {
+  let last
+  for (let i = 0; i < tries; i += 1) {
+    try {
+      return await run()
+    } catch (error) {
+      last = error
+      if (i < tries - 1) await new Promise((resolve) => setTimeout(resolve, 400 * (i + 1)))
+    }
+  }
+  throw last
+}
+
 async function tmdb(key, medium, title, year) {
   const endpoint = medium === 'movie' ? 'movie' : 'tv'
   const search = await getJson(
@@ -154,7 +209,8 @@ async function tmdb(key, medium, title, year) {
   return { url: `https://image.tmdb.org/t/p/w342${poster}`, name: candidates[0].title || candidates[0].name }
 }
 
-async function book(title, author) {
+async function book(title, author, isbn) {
+  if (isbn) return { url: `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`, name: title }
   const search = await getJson(
     `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&author=${encodeURIComponent(author)}&limit=8`,
   )
@@ -213,8 +269,8 @@ async function main() {
   for (const [slug, title, year] of TV) {
     jobs.push({ slug: `tv-${slug}`, label: `tv: ${title}`, run: () => tmdb(keys.TMDB_API_KEY, 'tv', title, year) })
   }
-  for (const [slug, title, author] of BOOKS) {
-    jobs.push({ slug: `book-${slug}`, label: `book: ${title}`, run: () => book(title, author) })
+  for (const [slug, title, author, isbn] of BOOKS) {
+    jobs.push({ slug: `book-${slug}`, label: `book: ${title}`, run: () => book(title, author, isbn) })
   }
   for (const [slug, title, artist] of ALBUMS) {
     jobs.push({ slug: `album-${slug}`, label: `album: ${title}`, run: () => itunes(`${title} ${artist}`, 'album', title, artist, true) })
@@ -226,9 +282,11 @@ async function main() {
   let failures = 0
   for (const job of jobs) {
     try {
-      const found = await job.run()
-      const size = await save(job.slug, await download(found.url))
-      console.log(`ok   ${job.slug.padEnd(34)} ${size.padStart(6)}  ${found.name}`)
+      const result = await attempt(async () => {
+        const found = await job.run()
+        return { size: await save(job.slug, await download(found.url)), name: found.name }
+      })
+      console.log(`ok   ${job.slug.padEnd(34)} ${result.size.padStart(6)}  ${result.name}`)
     } catch (error) {
       failures += 1
       console.log(`FAIL ${job.slug.padEnd(34)}        ${error.message}`)

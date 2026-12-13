@@ -30,9 +30,9 @@ text-only proposal.
 
 **Revision 2.4 (as built, 13 December 2026):** The landing hero shows five real
 posters (movie, TV show, book, album, podcast) and advances to the next set at
-08:00 local time. The rotation is date-based from a bundled pool — no cron, no
-runtime catalogue call, no scheduled build. Each category advances
-independently, so the combined five-card set does not repeat for ~164 years.
+08:00 local time. The rotation is date-based from a bundled 101-poster pool —
+no cron, no runtime catalogue call, no scheduled build. Each category advances
+independently, so the combined five-card set does not repeat for ~65 years.
 
 **As built (13 December 2026):** The live MVP at
 <https://vibepick-ivory.vercel.app> implements the product rules in this document
@@ -161,9 +161,9 @@ proposals.
 movie, one TV show, one book, one album and one podcast — from a bundled,
 verified pool. The set advances at **08:00 local time**, computed from the
 visitor's clock, so no cron service or runtime catalogue request is involved.
-Each category advances independently (pool sizes 14/13/12/11/10), which means
-the exact five-card combination does not repeat for roughly 164 years even
-though an individual category recycles every 10–14 days. A tab left open across
+Each category advances independently (pool sizes 30/19/20/18/14), which means
+the exact five-card combination does not repeat for roughly 65 years even
+though an individual category recycles every 14–30 days. A tab left open across
 the boundary swaps in place. The hero remains decorative (`aria-hidden`).
 
 ### 4.1 Choose a mood

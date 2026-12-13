@@ -5,9 +5,9 @@ import { useEffect, useState } from 'react'
 
    The landing page shows five real posters: one movie, one TV show,
    one book, one album and one podcast. Each category has its own pool
-   and advances one title per day. Pool sizes are deliberately coprime
-   (14/13/12/11/10), so the *set* on screen does not repeat for ~164
-   years even though each category recycles every 10-14 days.
+   and advances one title per day. Pool sizes are deliberately mismatched
+   (30/19/20/18/14), so the *set* on screen does not repeat for ~65 years
+   even though each category recycles every 14-30 days.
 
    "Every day at 8 AM" is a date calculation, not a scheduled job:
    the visible day flips at 08:00 local time. That keeps the landing
@@ -51,6 +51,22 @@ const MOVIES = [
   '/hero/rotation/movie-before-sunrise.jpg',
   '/hero/rotation/movie-fury-road.jpg',
   '/hero/rotation/movie-spider-verse.jpg',
+  '/hero/rotation/movie-star-wars.jpg',
+  '/hero/rotation/movie-lion-king.jpg',
+  '/hero/rotation/movie-beauty-and-the-beast.jpg',
+  '/hero/rotation/movie-aladdin.jpg',
+  '/hero/rotation/movie-frozen.jpg',
+  '/hero/rotation/movie-roma.jpg',
+  '/hero/rotation/movie-the-irishman.jpg',
+  '/hero/rotation/movie-coda.jpg',
+  '/hero/rotation/movie-glass-onion.jpg',
+  '/hero/rotation/movie-the-odyssey.jpg',
+  '/hero/rotation/movie-spider-man-brand-new-day.jpg',
+  '/hero/rotation/movie-hunger-games-sunrise.jpg',
+  '/hero/rotation/movie-super-mario-galaxy.jpg',
+  '/hero/rotation/movie-mandalorian-and-grogu.jpg',
+  '/hero/rotation/movie-moana-2026.jpg',
+  '/hero/rotation/movie-project-hail-mary.jpg',
 ]
 
 const TV = [
@@ -67,6 +83,12 @@ const TV = [
   '/hero/rotation/tv-breaking-bad.jpg',
   '/hero/rotation/tv-chernobyl.jpg',
   '/hero/rotation/tv-arcane.jpg',
+  '/hero/rotation/tv-friends.jpg',
+  '/hero/rotation/tv-the-studio.jpg',
+  '/hero/rotation/tv-adolescence.jpg',
+  '/hero/rotation/tv-cape-fear.jpg',
+  '/hero/rotation/tv-blade-runner-2099.jpg',
+  '/hero/rotation/tv-scrubs-2026.jpg',
 ]
 
 const BOOKS = [
@@ -82,6 +104,14 @@ const BOOKS = [
   '/hero/rotation/book-educated.jpg',
   '/hero/rotation/book-the-secret-history.jpg',
   '/hero/rotation/book-lessons-in-chemistry.jpg',
+  '/hero/rotation/book-1984.jpg',
+  '/hero/rotation/book-pride-and-prejudice.jpg',
+  '/hero/rotation/book-the-hobbit.jpg',
+  '/hero/rotation/book-harry-potter-stone.jpg',
+  '/hero/rotation/book-fourth-wing.jpg',
+  '/hero/rotation/book-the-housemaid.jpg',
+  '/hero/rotation/book-acotar.jpg',
+  '/hero/rotation/book-let-them-theory.jpg',
 ]
 
 const ALBUMS = [
@@ -96,6 +126,13 @@ const ALBUMS = [
   '/hero/rotation/album-back-to-black.jpg',
   '/hero/rotation/album-abbey-road.jpg',
   '/hero/rotation/album-miseducation.jpg',
+  '/hero/rotation/album-the-art-of-loving.jpg',
+  '/hero/rotation/album-hit-me-hard-and-soft.jpg',
+  '/hero/rotation/album-short-n-sweet.jpg',
+  '/hero/rotation/album-midwest-princess.jpg',
+  '/hero/rotation/album-guts.jpg',
+  '/hero/rotation/album-olivia-rodrigo-2026.jpg',
+  '/hero/rotation/album-wuthering-heights.jpg',
 ]
 
 const PODCASTS = [
@@ -109,6 +146,10 @@ const PODCASTS = [
   '/hero/rotation/podcast-freakonomics-radio.jpg',
   '/hero/rotation/podcast-hidden-brain.jpg',
   '/hero/rotation/podcast-smartless.jpg',
+  '/hero/rotation/podcast-diary-of-a-ceo.jpg',
+  '/hero/rotation/podcast-call-her-daddy.jpg',
+  '/hero/rotation/podcast-crime-junkie.jpg',
+  '/hero/rotation/podcast-conan-needs-a-friend.jpg',
 ]
 
 const STYLE: Record<HeroSlot, Omit<HeroCard, 'slot' | 'src'>> = {
