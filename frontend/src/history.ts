@@ -50,7 +50,7 @@ export function snapshotCity(city: CityOption | null): CitySnapshot | null {
     country: typeof city.country === 'string' ? city.country : '',
     emoji: typeof city.emoji === 'string' ? city.emoji : '📍',
     label: typeof city.label === 'string' ? city.label : '',
-    temp: Number.isFinite(Number(city.temp)) ? Number(city.temp) : null,
+    temp: city.temp == null || !Number.isFinite(Number(city.temp)) ? null : Number(city.temp),
   }
 }
 

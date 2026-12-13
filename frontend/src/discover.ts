@@ -44,7 +44,9 @@ export async function discoverFromEngine(
       intent: answers.intent,
       mood: answers.mood ?? '',
       custom: answers.mood === 'custom' ? answers.customMood.trim() : '',
-      weather: answers.city?.label ?? '',
+      // Normalized weather key ("rain") when live conditions are known;
+      // the label is a legacy fallback the backend also normalizes.
+      weather: answers.city ? (answers.city.weatherKey || answers.city.label || '') : '',
     })
     // Music resolves to one medium per draw — albums or songs, never
     // mixed, mirroring the curated engine's rule.

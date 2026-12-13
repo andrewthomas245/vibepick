@@ -8,6 +8,7 @@
 
 import { interpretMood } from './interpret.js'
 import { sanitizeCustomMood } from './sanitize.js'
+import { weatherProfile } from './weather.js'
 
 const TMDB_BASE = 'https://api.themoviedb.org/3'
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500'
@@ -156,6 +157,8 @@ async function findKeywords(phrase) {
 export async function discoverMoviesTv(intent, options) {
   const { mood, customMood, weather, exclude } = options
   const type = intent === 'tv' ? 'tv' : 'movie'
+  // Weather is a nudge: its genres add at most +1, never the ×3 mood gate.
+  const weatherGenres = resolveGenreIds(type, weatherProfile(weather).genres)
   let moodKey = MOOD_LABELS[mood] ? mood : 'custom'
   let moodGenres = null   // set per branch; scoring needs it
 
@@ -329,7 +332,7 @@ export async function discoverMoviesTv(intent, options) {
       const keywordBonus = primaryMatch && keywordHits.has(doc.id) ? 1.5 : 0
       const rating = Number.isFinite(doc.vote_average) ? doc.vote_average : 0
       const votes = Number.isFinite(doc.vote_count) ? doc.vote_count : 0
-      const weatherBonus = weather && ids.includes(moodGenres[0]) ? 0.5 : 0
+      const weatherBonus = weatherGenres.some((id) => ids.includes(id)) ? 1 : 0
       const score = primaryMatch * 3 + otherMatch * 1 + keywordBonus + rating * 0.6 +
         Math.log10(Math.max(10, votes)) * 0.4 + weatherBonus + Math.random() * 0.5
       return { doc, score }

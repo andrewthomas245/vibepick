@@ -23,6 +23,7 @@
 import { interpretMood } from './interpret.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { PALETTES } from './engine.js'
+import { weatherProfile } from './weather.js'
 
 const OL_BASE = 'https://openlibrary.org'
 const OL_COVER_BASE = 'https://covers.openlibrary.org/b/id'
@@ -96,7 +97,8 @@ function subjectMatches(docSubjects, wanted) {
 /* --------------------------------------------------------------- discovery */
 
 export async function discoverBooks(options) {
-  const { mood, customMood, exclude } = options
+  const { mood, customMood, weather, exclude } = options
+  const weatherShelves = weatherProfile(weather).bookSubjects
   let moodKey = ['tired', 'happy', 'down', 'curious', 'energetic', 'romantic'].includes(mood) ? mood : 'custom'
   let interpretation = null
 
@@ -164,9 +166,10 @@ export async function discoverBooks(options) {
       const primaryMatch = subjectMatches(doc.subject, gate) ? 3 : 0
       const otherMatch = otherGates.filter((subject) => subjectMatches(doc.subject, subject)).length
       const keywordBonus = bonusKeywords.some((keyword) => subjectMatches(doc.subject, keyword)) ? 1.5 : 0
+      const weatherBonus = weatherShelves.some((subject) => subjectMatches(doc.subject, subject)) ? 1 : 0
       const rating = doc.ratings_count >= 3 && Number.isFinite(doc.ratings_average) ? doc.ratings_average : 0
       const editions = Number.isFinite(doc.edition_count) ? doc.edition_count : 1
-      const score = primaryMatch * 3 + otherMatch * 1 + keywordBonus +
+      const score = primaryMatch * 3 + otherMatch * 1 + keywordBonus + weatherBonus +
         rating * 0.6 + Math.log10(Math.max(1, editions)) * 0.3 + Math.random() * 0.5
       return { doc, score }
     })

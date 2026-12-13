@@ -32,10 +32,13 @@ server, and the Vercel service calls the same exported handler.
    - `LLM_API_KEY` (Groq free key from <https://console.groq.com>)
 
    Optional overrides: `LLM_BASE_URL`, `LLM_MODEL` (see
-   `backend/.env.example`).
+   `backend/.env.example`). City search and weather use Open-Meteo and
+   need no key.
 3. Deploy. You get `https://<project>.vercel.app`.
 4. Acceptance test: open `/api/health` (expect `tmdb: true`, the model
-   name), then run one full quiz end to end on the live URL.
+   name), `/api/cities?q=tokyo`, and
+   `/api/weather?lat=35.68&lon=139.65`; then run one full quiz end to end
+   on the live URL.
 
 Every `git push` to main that touches code redeploys the whole thing —
 frontend and API together. Documentation-only commits are skipped (next

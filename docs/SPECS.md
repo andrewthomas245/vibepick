@@ -22,6 +22,12 @@ came from. Sections 3, 4, 5, 7.4, 7.6, and 7.7 reflect this. Later mentions of
 a "Make Top Pick" action in the architecture sections describe this same
 promotion rule, not a separate control.
 
+**Revision 2.3 (as built, 13 December 2026):** City search is worldwide via
+Open-Meteo geocoding with a bundled fallback; the picked city's weather is live
+(Open-Meteo) and applies a capped +1 nudge in every discovery source, below the
+mood gate. Section 4.4 records the behaviour; **P-10** describes the superseded
+text-only proposal.
+
 **As built (13 December 2026):** The live MVP at
 <https://vibepick-ivory.vercel.app> implements the product rules in this document
 with a React + TypeScript frontend, a single Node.js service, and
@@ -176,9 +182,17 @@ request without a format with `422`.
 ### 4.4 Optionally add a location
 
 Location is optional. When provided, it may add context to the mood. It must
-never block the core flow. The production MVP recommendation is to treat the
-location as optional city text only; see **P-10** before implementing weather or
-geolocation.
+never block the core flow.
+
+**As built (13 December 2026):** city search runs against Open-Meteo geocoding
+(worldwide, keyless) with a bundled fallback list, and the selected city's live
+conditions come from Open-Meteo's forecast. Weather applies a capped **+1** nudge
+to each source's scorer — below the mood's primary-genre/gate weight of ×3 — so
+it can reorder plausible picks but never override the mood. No precise browser
+geolocation is requested. If geocoding or weather fails, the flow continues with
+the city name alone.
+
+See **P-10** for the original text-only proposal this supersedes.
 
 ### 4.5 Receive five recommendations
 

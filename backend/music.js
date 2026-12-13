@@ -30,6 +30,7 @@
 import { llmChat, llmConfigured } from './llm.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { PALETTES } from './engine.js'
+import { weatherProfile } from './weather.js'
 
 const ITUNES_BASE = 'https://itunes.apple.com/search'
 const NOMINATION_COUNT = 14
@@ -143,7 +144,7 @@ const MOOD_TEXT = {
  * and card-copy calls never run, which is what keeps a custom music
  * find down to a single LLM round-trip.
  */
-async function nominateMusic(format, presetMoodKey, customMood, avoidTitles) {
+async function nominateMusic(format, presetMoodKey, customMood, avoidTitles, weatherPhrase = '') {
   const custom = !presetMoodKey
   const moodText = custom
     ? `<user_mood>${sanitizeCustomMood(customMood) || 'their own words'}</user_mood>`
@@ -162,6 +163,7 @@ async function nominateMusic(format, presetMoodKey, customMood, avoidTitles) {
 
   const prompt =
     `A user described their evening as ${moodText} and asked VibePick for ${entityWord}.\n\n` +
+    (weatherPhrase ? `The evening is ${weatherPhrase} — let that colour the choice without overriding the mood.\n\n` : '') +
     `This is one combined task:\n` +
     intentSteps +
     `${custom ? '3' : '1'}. Nominate ${NOMINATION_COUNT} releases that fit this mood perfectly. Hard rules:\n` +
@@ -225,7 +227,8 @@ async function nominateMusic(format, presetMoodKey, customMood, avoidTitles) {
 /* --------------------------------------------------------------- discovery */
 
 export async function discoverMusic(format, options) {
-  const { mood, customMood, exclude } = options
+  const { mood, customMood, weather, exclude } = options
+  const weatherInfo = weatherProfile(weather)
   if (format !== 'album' && format !== 'song') return { picks: [], moodKey: 'custom', interpretation: null }
   if (!llmConfigured()) return { picks: [], moodKey: 'custom', interpretation: null }
 
@@ -252,7 +255,7 @@ export async function discoverMusic(format, options) {
     const result = await nominateMusic(format, presetMoodKey, customMood, [
       ...avoidTitles,
       ...(round === 0 ? [] : unverifiedTitles.map((entry) => `${entry} (could not be verified — do not nominate similar titles)`)),
-    ])
+    ], weatherInfo.phrase)
     if (!result || !result.nominations.length) break
     if (presetMoodKey) moodKey = presetMoodKey
     else if (result.moodKey) moodKey = result.moodKey
@@ -293,7 +296,8 @@ export async function discoverMusic(format, options) {
   const scored = verified.map(({ doc, id, nomination }) => {
     const genre = String(doc.primaryGenreName || '').toLowerCase()
     const primaryMatch = genreWant.some((token) => genre.includes(token)) ? 3 : 0
-    const score = primaryMatch + Math.random() * 0.5
+    const weatherBonus = weatherInfo.musicGenres.some((token) => genre.includes(token)) ? 1 : 0
+    const score = primaryMatch + weatherBonus + Math.random() * 0.5
     return { doc, id, nomination, score }
   }).sort((a, b) => b.score - a.score)
 

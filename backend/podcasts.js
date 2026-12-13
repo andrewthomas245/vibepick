@@ -19,6 +19,7 @@
 import { interpretMood } from './interpret.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { PALETTES } from './engine.js'
+import { weatherProfile } from './weather.js'
 
 const ITUNES_BASE = 'https://itunes.apple.com/search'
 const POOL_LIMIT = 50
@@ -93,7 +94,8 @@ function genreMatchScore(doc, term) {
 /* --------------------------------------------------------------- discovery */
 
 export async function discoverPodcasts(options) {
-  const { mood, customMood, exclude } = options
+  const { mood, customMood, weather, exclude } = options
+  const weatherGenres = weatherProfile(weather).podcastGenres
   let moodKey = ['tired', 'happy', 'down', 'curious', 'energetic', 'romantic'].includes(mood) ? mood : 'custom'
   let interpretation = null
   let gateTerms = null
@@ -154,8 +156,10 @@ export async function discoverPodcasts(options) {
   const scored = candidates
     .map(({ doc, term }) => {
       const episodes = Number(doc.trackCount) || 0
+      const weatherBonus = weatherGenres.some((genre) => genreMatchScore(doc, genre)) ? 1 : 0
       const score =
         (term === primaryTerm ? 3 : 1) * genreMatchScore(doc, term) +
+        weatherBonus +
         Math.log10(Math.max(10, episodes)) * 0.4 +
         Math.random() * 0.5
       return { doc, score }

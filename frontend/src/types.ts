@@ -18,7 +18,14 @@ export interface CityOption {
   country: string
   emoji: string
   label: string
-  temp: number
+  temp: number | null
+  /** Coordinates from geocoding, used to fetch live weather. */
+  lat?: number
+  lon?: number
+  /** Region/state from geocoding, shown to disambiguate same-name cities. */
+  admin1?: string
+  /** Normalized weather key ("rain") sent to the discovery engine. */
+  weatherKey?: string
 }
 
 export type MusicFormat = 'album' | 'song' | 'any'

@@ -27,7 +27,8 @@ export default function ContextChips({ answers, picks }: ContextChipsProps) {
     <div className="context-chips">
       {answers.city && (
         <span className="chip">
-          {answers.city.emoji} {answers.city.city} · {answers.city.temp}°
+          {answers.city.emoji} {answers.city.city}
+          {answers.city.temp != null && answers.city.label ? ` · ${answers.city.temp}°` : ''}
         </span>
       )}
       {answers.mood && (

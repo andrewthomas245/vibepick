@@ -38,6 +38,13 @@ Music is the one inverted funnel: the LLM nominates canonical releases, iTunes
 strictly verifies artist + title + artwork, then the scorer ranks what survived.
 A failed generation falls back honestly and **never consumes a session**.
 
+**City and weather are optional context.** Search runs on Open-Meteo geocoding
+(worldwide, keyless) with a bundled fallback list, so any city can be found.
+The chosen city's live conditions come from Open-Meteo and add a capped +1
+nudge to every source's scorer — enough to favour a cozy mystery on a rainy
+night, never enough to outvote the mood. If weather is unavailable, picks are
+made on mood alone.
+
 Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 
 ## Stack (as built)
@@ -48,6 +55,7 @@ Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITH
 | Backend | One Node.js service (`backend/server.js`), no framework |
 | LLM | Groq `openai/gpt-oss-120b` through any OpenAI-compatible endpoint |
 | Catalogue | TMDB (movies/TV), Open Library (books), iTunes (podcasts; music verification) |
+| Location | Open-Meteo geocoding + forecast (keyless), bundled city fallback |
 | State | Browser `localStorage` — no accounts, no database |
 | Hosting | One Vercel project with two services and an `/api` rewrite |
 
@@ -123,6 +131,9 @@ and the split-backend-later path: [`docs/DEPLOY.md`](docs/DEPLOY.md).
   artwork, why/blurb, saved date, Back, and Remove. A favorite that was rank 1
   keeps its **Top pick** badge, and the detail view links to the discovery it
   came from so you can see the other four picks from that draw.
+- **City is optional.** Search any city; when one is picked, live weather nudges
+  the five picks within the mood (capped +1), and the discovery stores the
+  city/weather it was made in.
 - **Albums and individual songs never mix** in one discovery.
 - **No ratings floor** — only vote-count/signal floors.
 - History and favorites are independent: deleting a discovery keeps its

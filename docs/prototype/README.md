@@ -14,7 +14,8 @@
 > - favorites open a detail view with Back and Remove; a favorite that was rank 1
 >   keeps the **Top pick** badge and links back to its discovery in History;
 > - the prototype's "Use my location" demo button is not in the live app — the
->   city is chosen from the list or typed.
+>   city is chosen from search (worldwide, via Open-Meteo) or quick chips, and
+>   its weather is live rather than pre-set.
 >
 > Everything below still describes the static prototype accurately.
 

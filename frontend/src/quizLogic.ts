@@ -47,7 +47,9 @@ export function musicFormatLabel(format: MusicFormat | string | null): string {
 /** "Ho Chi Minh City · 24° Rainy" for the review summary. */
 export function citySummary(answers: QuizAnswers): string {
   const { city } = answers
-  return city ? `${city.city} · ${city.temp}° ${city.label}` : ''
+  if (!city) return ''
+  const weather = city.temp != null && city.label ? ` · ${city.temp}° ${city.label}` : ''
+  return `${city.city}${weather}`
 }
 
 /** "Music · Albums" for the review summary. */

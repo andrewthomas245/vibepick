@@ -20,7 +20,7 @@ mood input (preset or free text)
 candidate pool (~20 titles, TMDB discover: genre OR-set, ≥50 votes,
                 artwork required, random popularity page 1-4)
    ▼
-deterministic scoring (mood fit ×3 dominates; jitter ×0.5)
+deterministic scoring (mood fit ×3 dominates; weather ≤1; jitter ×0.5)
    ▼
 top five, rank 1 first ──► LLM card copy (why-line + blurb)
                             (no key: templates + real overview)
@@ -145,7 +145,8 @@ score = 3   × primaryGenreMatch      has the mood's #1 genre
       + 0.6 × vote_average           crowd quality — a nudge, not a gate
       + 0.4 × log10(vote_count)      popularity, log-scaled so
                                      blockbusters can't steamroll gems
-      + 0.5 × weatherBonus           city weather matches the primary genre
+      + 1   × weatherBonus             live weather matches one of the
+                                     condition's genres (never the mood gate)
       + 0.5 × random                 jitter — shuffles near-ties across draws
 ```
 
@@ -160,8 +161,15 @@ Design notes:
 - **No ratings floor.** Deliberate: obscure picks are allowed if they fit
   the mood. The only quality gate is the vote count, so the rating signal
   is meaningful at all.
-- **Weather is a whisper, not a rule.** Rainy Tokyo + cozy genre = 0.5
-  points. It never overrides mood fit.
+- **Weather is a whisper, not a rule.** The picked city's live condition
+  (Open-Meteo) maps to a short genre list — rain favours mystery/drama/romance,
+  clear favours comedy/adventure, storm favours thriller, and so on. Matching
+  adds at most 1 point, a third of the mood gate; it reorders plausible picks
+  and can never override the mood. The same capped nudge exists for books
+  (subject shelves), podcasts (genre categories) and music (genre tokens +
+  a weather line in the nomination prompt).
+- **No city means no nudge.** Failed geocoding or weather simply leaves the
+  weather term at zero; picks are made on mood alone.
 - **Jitter is capped at 0.5** — same weight as weather, one-sixth of a
   primary-genre match. Two equal candidates trade places between draws;
   a genuinely stronger match never loses to randomness.
@@ -269,6 +277,7 @@ score = 3   × primary shelf match
       + 0.6 × rating        only when ≥ 3 readers rated — sparse and
                             soft, a nudge never a gate
       + 0.3 × log10(edition_count)   popularity proxy
+      + 1   × weather shelf match    live weather's book shelf
       + 0.5 × jitter
 ```
 
@@ -306,8 +315,9 @@ draw-again exclusions apply as usual.
 **Usability filter:** artwork, named creator, ≥ 10 episodes (a real
 show, not a one-off upload), and clean-only content for the low-effort
 moods. Scoring: term tokens matched against the show's genre names
-(primary term ×3), `log10(episodes) × 0.4` as the popularity signal,
-jitter ×0.5. One show per creator keeps the five spread out.
+(primary term ×3), a +1 weather-category match, `log10(episodes) × 0.4`
+as the popularity signal, jitter ×0.5. One show per creator keeps the
+five spread out.
 
 **Card data:** iTunes exposes no ratings and no descriptions — the
 rating chip is hidden (`rating: 0`), `meta` shows the real episode
@@ -337,8 +347,10 @@ funnel inverts:
    verify five.
 3. **The scorer judges** — verified candidates are ranked by
    deterministic mood-genre fit (the interpreted primary genre maps
-   into iTunes genre tokens) + interpreted-keyword bonus + jitter,
+   into iTunes genre tokens) + a +1 weather-genre match + jitter,
    one record per artist, exclusions applied. Rank 1 first, as ever.
+   The weather phrase is also handed to the nomination prompt so the
+   model leans the right way, but the scorer still decides.
 
 The LLM widens the funnel; it never decides the five. Because the
 nominations carry their card copy, verified picks reach the results

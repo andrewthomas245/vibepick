@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CityOption } from '../../types'
-import { CITIES, QUICK_CITY_IDS, findCity } from '../../data/catalog'
+import { QUICK_CITY_IDS, findCity } from '../../data/catalog'
+import { mergeCityResults, searchLocalCities, searchRemoteCities } from '../../citySearch'
 import { cn } from '../../utils'
 
 interface CityStepProps {
@@ -10,20 +11,36 @@ interface CityStepProps {
   onNext: () => void
 }
 
+interface WeatherInfo {
+  temp: number
+  label: string
+  emoji: string
+  key: string
+}
+
+/** Live conditions, cached per rounded coordinate for the session. */
+const weatherCache = new Map<string, WeatherInfo>()
+
 export default function CityStep({ city, onPickCity, onClearCity, onNext }: CityStepProps) {
   // The picked city's name stays in the input; this step remounts on every
   // visit, so seed the text from the current answer.
   const [query, setQuery] = useState(city?.city ?? '')
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  const [remoteResult, setRemoteResult] = useState<{ query: string; cities: CityOption[] }>({ query: '', cities: [] })
+  const [weatherState, setWeatherState] = useState<'idle' | 'loading' | 'ok' | 'error'>(
+    city ? (city.temp != null ? 'ok' : city.lat != null ? 'loading' : 'error') : 'idle',
+  )
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const selectedRef = useRef<string>(city?.id ?? '')
+  const weatherAbortRef = useRef<AbortController | null>(null)
 
-  const queryLower = query.trim().toLowerCase()
-  const matches = CITIES.filter((candidate) => {
-    if (!queryLower) return true
-    return `${candidate.city} ${candidate.country}`.toLowerCase().includes(queryLower)
-  }).slice(0, 6)
+  const localMatches = searchLocalCities(query, 6)
+  const normalizedQuery = query.trim().toLowerCase()
+  const remote = remoteResult.query === normalizedQuery ? remoteResult.cities : []
+  const matches = query.trim() ? mergeCityResults(localMatches, remote, 8, query) : []
+  const searching = open && normalizedQuery.length >= 2 && remoteResult.query !== normalizedQuery
 
   // Keep the highlighted index inside the current match list (clamped at
   // render time — no effect needed). -1 means "nothing highlighted yet".
@@ -47,12 +64,57 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
     })
   }
 
+  /** Fetch live weather for a city and feed it back through onPickCity. */
+  const applyWeather = async (base: CityOption) => {
+    if (base.lat == null || base.lon == null) {
+      setWeatherState('error')
+      return
+    }
+    const cacheKey = `${base.lat.toFixed(3)},${base.lon.toFixed(3)}`
+    const cached = weatherCache.get(cacheKey)
+    if (cached) {
+      weatherAbortRef.current?.abort()
+      if (selectedRef.current !== base.id) return
+      onPickCity({ ...base, ...cached, weatherKey: cached.key })
+      setWeatherState('ok')
+      return
+    }
+    setWeatherState('loading')
+    weatherAbortRef.current?.abort()
+    const controller = new AbortController()
+    weatherAbortRef.current = controller
+    try {
+      const response = await fetch(`/api/weather?lat=${base.lat}&lon=${base.lon}`, { signal: controller.signal })
+      const data = (await response.json()) as Partial<WeatherInfo> & { ok?: boolean }
+      if (!response.ok || data.ok !== true ||
+          typeof data.temp !== 'number' || typeof data.label !== 'string') {
+        throw new Error('weather unavailable')
+      }
+      const info: WeatherInfo = {
+        temp: Math.round(data.temp),
+        label: data.label,
+        emoji: typeof data.emoji === 'string' && data.emoji ? data.emoji : '📍',
+        key: typeof data.key === 'string' ? data.key : '',
+      }
+      weatherCache.set(cacheKey, info)
+      if (controller.signal.aborted || selectedRef.current !== base.id) return
+      onPickCity({ ...base, ...info, weatherKey: info.key })
+      setWeatherState('ok')
+    } catch {
+      if (controller.signal.aborted || selectedRef.current !== base.id) return
+      setWeatherState('error')
+    }
+  }
+
   const pick = (picked: CityOption | undefined) => {
     if (!picked) return
+    selectedRef.current = picked.id
     onPickCity(picked)
     setQuery(picked.city)
     closeSuggestions()
     inputRef.current?.blur()
+    setWeatherState(picked.temp != null ? 'ok' : 'loading')
+    void applyWeather(picked)
   }
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -79,6 +141,33 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
     if (event.key === 'Escape') closeSuggestions()
   }
 
+  // Debounced worldwide search behind the bundled instant matches.
+  useEffect(() => {
+    const q = query.trim()
+    if (!open || q.length < 2) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      void searchRemoteCities(q, controller.signal).then((results) => {
+        if (controller.signal.aborted) return
+        setRemoteResult({ query: q.toLowerCase(), cities: results })
+      })
+    }, 220)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [query, open])
+
+  // Re-checking the weather when returning to this step with a city that
+  // was picked before live weather resolved (or that has no coords yet).
+  useEffect(() => {
+    if (!city || city.temp != null || city.lat == null || city.lon == null) return
+    selectedRef.current = city.id
+    const timer = window.setTimeout(() => { void applyWeather(city) }, 0)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [city?.id])
+
   // Close the suggestion list when clicking outside the search field.
   useEffect(() => {
     if (!open) return
@@ -88,6 +177,13 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
+
+  // Leaving the step cancels an in-flight weather check, so a late
+  // response can never overwrite a different city picked afterwards.
+  useEffect(() => () => weatherAbortRef.current?.abort(), [])
+
+  const showEmpty = open && query.trim().length > 0 && matches.length === 0 && !searching
+  const showHint = open && query.trim().length === 0
 
   return (
     <section className="quiz-step" aria-labelledby="locationTitle">
@@ -110,7 +206,7 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
             id="cityInput"
             type="text"
             autoComplete="off"
-            placeholder="Search a city (optional)…"
+            placeholder="Search any city (optional)…"
             aria-label="Search for your city"
             role="combobox"
             aria-autocomplete="list"
@@ -127,8 +223,12 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
           />
         </div>
         <div className="suggestions" id="suggestions" role="listbox" aria-label="City suggestions" hidden={!open}>
-          {matches.length === 0 ? (
+          {showHint ? (
+            <div className="suggestion-empty">Start typing a city — or try one below.</div>
+          ) : showEmpty ? (
             <div className="suggestion-empty">No match. Location is optional — you can skip it.</div>
+          ) : matches.length === 0 && searching ? (
+            <div className="suggestion-empty">Searching cities…</div>
           ) : (
             matches.map((candidate, index) => (
               <button
@@ -142,10 +242,9 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
               >
                 <span className="suggestion-main">
                   <strong>{candidate.city}</strong>
-                  <span className="suggestion-country">{candidate.country}</span>
-                </span>
-                <span className="suggestion-weather" aria-hidden="true">
-                  {candidate.emoji} {candidate.temp}°
+                  <span className="suggestion-country">
+                    {candidate.admin1 ? `${candidate.admin1} · ` : ''}{candidate.country}
+                  </span>
                 </span>
               </button>
             ))
@@ -169,9 +268,17 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
       <div className="weather-slot" aria-live="polite">
         {city && (
           <div className="weather-card">
-            <span className="weather-emoji" aria-hidden="true">{city.emoji}</span>
+            <span className="weather-emoji" aria-hidden="true">
+              {weatherState === 'loading' ? '⏳' : weatherState === 'ok' ? city.emoji : '📍'}
+            </span>
             <div className="weather-copy">
-              <strong>{city.temp}° · {city.label}</strong>
+              {weatherState === 'loading' ? (
+                <strong>Checking the weather…</strong>
+              ) : weatherState === 'ok' && city.temp != null ? (
+                <strong>{city.temp}° · {city.label}</strong>
+              ) : (
+                <strong>Weather unavailable</strong>
+              )}
               <span>{city.city}, {city.country}</span>
             </div>
             <button
@@ -180,6 +287,8 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
               onClick={() => {
                 onClearCity()
                 setQuery('')
+                setWeatherState('idle')
+                selectedRef.current = ''
                 closeSuggestions()
               }}
             >

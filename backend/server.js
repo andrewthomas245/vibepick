@@ -3,8 +3,9 @@
 
    Keeps third-party credentials out of the frontend bundle. All
    endpoints are GET and answer JSON:
-     /api/discover, /api/interpret, /api/health,
-     /api/tmdb/search, /api/music/search, /api/podcast/search
+     /api/discover, /api/interpret, /api/health, /api/cities,
+     /api/weather, /api/tmdb/search, /api/music/search,
+     /api/podcast/search
    (see the route handlers below for their parameters)
      GET /api/health
      GET /api/tmdb/search?type=movie|tv&title=...
@@ -28,6 +29,7 @@ import { generateCardCopy } from './why.js'
 import { interpretMood } from './interpret.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { llmConfigured } from './llm.js'
+import { normalizeWeather, describeWeatherCode } from './weather.js'
 
 const PORT = Number(process.env.PORT || 8787)
 
@@ -197,6 +199,98 @@ async function tmdbSearch(type, title) {
   return result
 }
 
+/* ------------------------------------------------------- city + weather */
+
+const GEO_BASE = 'https://geocoding-api.open-meteo.com/v1/search'
+const FORECAST_BASE = 'https://api.open-meteo.com/v1/forecast'
+const CITY_TTL = 24 * 60 * 60 * 1000
+const WEATHER_TTL = 30 * 60 * 1000
+
+const cityCache = new Map()
+const weatherCache = new Map()
+
+/**
+ * Open-Meteo geocoding — keyless, worldwide, and the same provider used
+ * for the forecast below. Results are proxied through this service so
+ * the browser has one origin, and cached per query for a day.
+ */
+async function searchCities(query) {
+  const q = String(query || '').trim().slice(0, 80)
+  if (q.length < 2) return []
+  const cacheKey = q.toLowerCase()
+  const cached = cityCache.get(cacheKey)
+  if (cached && Date.now() - cached.at < CITY_TTL) return cached.cities
+
+  let cities = []
+  try {
+    const url = new URL(GEO_BASE)
+    url.searchParams.set('name', q)
+    url.searchParams.set('count', '8')
+    url.searchParams.set('language', 'en')
+    url.searchParams.set('format', 'json')
+    const response = await fetch(url, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
+    })
+    if (response.ok) {
+      const data = await response.json()
+      cities = (Array.isArray(data.results) ? data.results : [])
+        .filter((result) =>
+          result && typeof result.name === 'string' &&
+          Number.isFinite(Number(result.latitude)) && Number.isFinite(Number(result.longitude)) &&
+          // GeoNames feature codes: PPL* are real populated places; skip
+          // airports, heliports, hotels and other landmarks.
+          (typeof result.feature_code !== 'string' || result.feature_code.startsWith('PPL')))
+        .slice(0, 8)
+        .map((result) => ({
+          id: `geo-${result.id}`,
+          city: result.name,
+          country: typeof result.country === 'string' ? result.country : '',
+          admin1: typeof result.admin1 === 'string' ? result.admin1 : '',
+          lat: Number(result.latitude),
+          lon: Number(result.longitude),
+        }))
+    }
+  } catch { cities = [] }
+
+  if (cityCache.size > 300) cityCache.clear()
+  cityCache.set(cacheKey, { at: Date.now(), cities })
+  return cities
+}
+
+/** Current conditions for a coordinate pair, cached for 30 minutes. */
+async function currentWeather(lat, lon) {
+  const cacheKey = `${lat.toFixed(2)},${lon.toFixed(2)}`
+  const cached = weatherCache.get(cacheKey)
+  if (cached && Date.now() - cached.at < WEATHER_TTL) return cached.data
+
+  let data = { ok: false }
+  try {
+    const url = new URL(FORECAST_BASE)
+    url.searchParams.set('latitude', String(lat))
+    url.searchParams.set('longitude', String(lon))
+    url.searchParams.set('current', 'temperature_2m,weather_code')
+    url.searchParams.set('timezone', 'auto')
+    const response = await fetch(url, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
+    })
+    if (response.ok) {
+      const body = await response.json()
+      const temp = Number(body?.current?.temperature_2m)
+      const code = Number(body?.current?.weather_code)
+      if (Number.isFinite(temp) && Number.isFinite(code)) {
+        const { key, label, emoji } = describeWeatherCode(code, temp)
+        data = { ok: true, temp: Math.round(temp), code, key, label, emoji }
+      }
+    }
+  } catch { data = { ok: false } }
+
+  if (weatherCache.size > 500) weatherCache.clear()
+  weatherCache.set(cacheKey, { at: Date.now(), data })
+  return data
+}
+
 /* ------------------------------------------------------------------ server */
 
 function sendJson(res, status, body) {
@@ -235,7 +329,8 @@ export async function handleApi(req, res) {
       const options = {
         mood: url.searchParams.get('mood') || '',
         customMood,
-        weather: url.searchParams.get('weather') || '',
+        // Accepts the profile key ("rain") or a legacy label ("Rainy").
+        weather: normalizeWeather(url.searchParams.get('weather') || ''),
         exclude,
       }
       const { picks, moodKey, interpretation } = intent === 'book'
@@ -265,6 +360,26 @@ export async function handleApi(req, res) {
     } catch (error) {
       sendJson(res, 200, { source: 'fallback', error: String(error.message || error) })
     }
+    return
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/cities') {
+    const query = (url.searchParams.get('q') || '').trim()
+    const cities = await searchCities(query)
+    sendJson(res, 200, { ok: true, cities })
+    return
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/weather') {
+    const lat = Number(url.searchParams.get('lat'))
+    const lon = Number(url.searchParams.get('lon'))
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
+        Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      sendJson(res, 400, { ok: false, error: 'Invalid coordinates' })
+      return
+    }
+    const weather = await currentWeather(lat, lon)
+    sendJson(res, 200, weather.ok ? weather : { ok: false })
     return
   }
 
