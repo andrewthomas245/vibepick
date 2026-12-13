@@ -49,8 +49,9 @@ made on mood alone.
 album, podcast — advance to the next set at 08:00 local time from a bundled
 101-poster pool (30 movies, 19 TV shows, 20 books, 18 albums, 14 podcasts). It
 is a date calculation, not a cron job: no runtime catalogue call, no scheduled
-build, no cold start. Each category advances independently, so the five-card
-combination does not repeat for ~65 years. Add or replace pool titles with
+build, no cold start. Each category rotates through a seeded shuffle that
+reseeds when its pool wraps, so the cards look randomly varied while the same
+day always shows the same five. Add or replace pool titles with
 `node scripts/fetch-hero-posters.mjs`.
 
 Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).

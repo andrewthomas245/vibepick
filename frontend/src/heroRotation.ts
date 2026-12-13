@@ -4,10 +4,10 @@ import { useEffect, useState } from 'react'
    VibePick — daily hero rotation
 
    The landing page shows five real posters: one movie, one TV show,
-   one book, one album and one podcast. Each category has its own pool
-   and advances one title per day. Pool sizes are deliberately mismatched
-   (30/19/20/18/14), so the *set* on screen does not repeat for ~65 years
-   even though each category recycles every 14-30 days.
+   one book, one album and one podcast. Each category has its own pool.
+   A seeded shuffle decides the order, so the cards look randomly varied
+   day to day while staying deterministic and stable all day. The order
+   reshuffles whenever a pool wraps; today keeps the launch set.
 
    "Every day at 8 AM" is a date calculation, not a scheduled job:
    the visible day flips at 08:00 local time. That keeps the landing
@@ -189,19 +189,64 @@ export function nextHeroRotation(now: Date = new Date()): Date {
   return next
 }
 
-function pick(pool: readonly string[], day: number): string {
-  const index = ((day % pool.length) + pool.length) % pool.length
-  return pool[index]
+function pick(slot: HeroSlot, day: number): string {
+  const pool = POOLS[slot]
+  const cycle = Math.floor(day / pool.length)
+  const position = ((day % pool.length) + pool.length) % pool.length
+  let order = seededShuffle(pool, `${slot}:${cycle}`)
+  // Keep the launch day exactly as designed; later days are shuffled.
+  if (cycle === 0) {
+    const anchor = order.indexOf(pool[0])
+    if (anchor > 0) order = [...order.slice(anchor), ...order.slice(0, anchor)]
+  }
+  return order[position]
+}
+
+/** FNV-1a: a tiny stable hash, so every browser gets the same order. */
+function hash(value: string): number {
+  let result = 2166136261
+  for (let i = 0; i < value.length; i += 1) {
+    result ^= value.charCodeAt(i)
+    result = Math.imul(result, 16777619)
+  }
+  return result >>> 0
+}
+
+/** Mulberry32: deterministic PRNG with enough spread for a poster pool. */
+function random(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let value = Math.imul(state ^ (state >>> 15), state | 1)
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function seededShuffle(pool: readonly string[], seedText: string): string[] {
+  const order = [...pool]
+  const next = random(hash(seedText))
+  for (let i = order.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(next() * (i + 1))
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  return order
 }
 
 function card(slot: HeroSlot, day: number): HeroCard {
-  return { slot, src: pick(POOLS[slot], day), ...STYLE[slot] }
+  return { slot, src: pick(slot, day), ...STYLE[slot] }
 }
+
+let cachedDay: number | null = null
+let cachedCards: HeroCard[] = []
 
 /** The five cards that belong on screen at `now` (defaults to right now). */
 export function heroCardsFor(now: Date = new Date()): HeroCard[] {
   const day = heroRotationDay(now)
-  return [card('movie', day), card('tv', day), card('book', day), card('album', day), card('podcast', day)]
+  if (cachedDay === day) return cachedCards
+  cachedCards = [card('movie', day), card('tv', day), card('book', day), card('album', day), card('podcast', day)]
+  cachedDay = day
+  return cachedCards
 }
 
 /**
