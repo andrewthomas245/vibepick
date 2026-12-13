@@ -7,6 +7,7 @@ export type Screen =
   | 'form'
   | 'results'
   | 'favorites'
+  | 'favoriteDetail'
   | 'history'
   | 'historyDetail'
   | 'limit'

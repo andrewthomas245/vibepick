@@ -13,16 +13,22 @@ interface TopPickCardProps {
   count: number
   /** History detail variant: "Saved pick" kicker instead of "Tonight's pick". */
   history?: boolean
+  /** Favorite detail variant: no rank badge, no rotate, saved-on framing. */
+  favorite?: boolean
   onToggleFav: (id: string) => void
-  onRotate: () => void
+  onRotate?: () => void
 }
 
-export default function TopPickCard({ item, saved, animate, count, history, onToggleFav, onRotate }: TopPickCardProps) {
+export default function TopPickCard({ item, saved, animate, count, history, favorite, onToggleFav, onRotate }: TopPickCardProps) {
   const media = mediaFor(item.medium)
-  const kicker = history ? 'Saved pick · from this discovery' : `Tonight’s pick · top of ${count}`
+  const kicker = favorite
+    ? `Saved favorite · ${media.label}`
+    : history
+      ? 'Saved pick · from this discovery'
+      : `Tonight’s pick · top of ${count}`
 
   return (
-    <article className={cn('top-pick', animate && 'is-new')}>
+    <article className={cn('top-pick', animate && 'is-new', favorite && 'is-favorite')}>
       <div
         className={cn('pick-poster', isSquareArtwork(item.medium) && 'is-square')}
         style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}
@@ -30,7 +36,7 @@ export default function TopPickCard({ item, saved, animate, count, history, onTo
         <span className="poster-emoji" aria-hidden="true">{item.emoji}</span>
         <CoverArt item={item} />
         <span className="poster-medium">{media.icon} {media.label}</span>
-        <span className="poster-flag">Top pick</span>
+        {!favorite && <span className="poster-flag">Top pick</span>}
         {item.rating > 0 && <span className="poster-rating">★ {item.rating.toFixed(1)}</span>}
       </div>
       <div className="pick-info">
@@ -53,22 +59,32 @@ export default function TopPickCard({ item, saved, animate, count, history, onTo
             onClick={() => onToggleFav(item.id)}
           >
             <HeartIcon />
-            <span className="fav-label">{saved ? 'Saved to favorites' : 'Add to favorites'}</span>
+            <span className="fav-label">
+              {favorite ? 'Remove from favorites' : saved ? 'Saved to favorites' : 'Add to favorites'}
+            </span>
           </button>
-          <button
-            type="button"
-            className="btn primary"
-            aria-label="Rotate top pick"
-            title="Pick a different top pick from these five — free, uses no session"
-            onClick={onRotate}
-          >
-            ↻ Rotate
-          </button>
+          {!favorite && onRotate && (
+            <button
+              type="button"
+              className="btn primary"
+              aria-label="Rotate top pick"
+              title="Pick a different top pick from these five — free, uses no session"
+              onClick={onRotate}
+            >
+              ↻ Rotate
+            </button>
+          )}
         </div>
         <div className="pick-trust">
           <span className="trust-item verified">✓ Verified on {media.source}</span>
-          <span className="trust-item">🔒 Top-ranked match</span>
-          <span className="trust-item">↻ Rotate is free</span>
+          {favorite ? (
+            <span className="trust-item">♡ Saved for later</span>
+          ) : (
+            <>
+              <span className="trust-item">🔒 Top-ranked match</span>
+              <span className="trust-item">↻ Rotate is free</span>
+            </>
+          )}
         </div>
       </div>
     </article>

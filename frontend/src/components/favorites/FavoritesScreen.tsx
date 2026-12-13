@@ -12,6 +12,7 @@ interface FavoritesScreenProps {
   filter: FavFilter
   onFilter: (filter: FavFilter) => void
   onBack: () => void
+  onOpen: (id: string) => void
   onRemove: (id: string) => void
   onClearAll: () => void
   onStart: () => void
@@ -32,6 +33,7 @@ export default function FavoritesScreen({
   filter,
   onFilter,
   onBack,
+  onOpen,
   onRemove,
   onClearAll,
   onStart,
@@ -127,6 +129,13 @@ export default function FavoritesScreen({
               <div className="fav-grid">
                 {items.map((item) => (
                   <article className="fav-card" key={item.id}>
+                    <button
+                      type="button"
+                      className="fav-open"
+                      aria-label={`View ${item.title}`}
+                      title={`View ${item.title}`}
+                      onClick={() => onOpen(item.id)}
+                    />
                     <div
                       className={cn('fav-poster', isSquareArtwork(item.medium) && 'is-square')}
                       style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}

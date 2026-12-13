@@ -1667,6 +1667,7 @@
     }
 
     .also-card {
+      position: relative;
       display: grid;
       grid-template-columns: 74px minmax(0, 1fr);
       gap: 13px;
@@ -1676,6 +1677,33 @@
       background: rgba(255, 255, 255, 0.033);
       transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
     }
+
+    /* The card itself promotes to the top pick. The transparent overlay is
+       the single keyboard/click target; content above it lets clicks through
+       except for the Save button, which stays independently interactive. */
+    .also-open {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      padding: 0;
+      border: 0;
+      border-radius: inherit;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .also-open:focus-visible {
+      outline: 2px solid rgba(255, 180, 94, 0.65);
+      outline-offset: 3px;
+    }
+
+    .also-card > :not(.also-open) {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .also-card .fav-mini { pointer-events: auto; }
 
     .also-card:hover {
       border-color: var(--line-strong);
@@ -2032,6 +2060,7 @@
     }
 
     .fav-card {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -2043,6 +2072,32 @@
     }
 
     .fav-card:hover { border-color: var(--line-strong); background: rgba(255, 255, 255, 0.05); }
+
+    /* Same overlay pattern as the also-cards: the card opens the detail,
+       while the remove button stays independently clickable above it. */
+    .fav-open {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      padding: 0;
+      border: 0;
+      border-radius: inherit;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .fav-open:focus-visible {
+      outline: 2px solid rgba(255, 180, 94, 0.55);
+      outline-offset: -3px;
+    }
+
+    .fav-card > :not(.fav-open) {
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .fav-card .fav-remove { pointer-events: auto; }
 
     .fav-poster {
       flex: none;

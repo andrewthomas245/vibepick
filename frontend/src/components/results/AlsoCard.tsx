@@ -16,7 +16,16 @@ export default function AlsoCard({ item, saved, onMakeTop, onToggleFav }: AlsoCa
   const media = mediaFor(item.medium)
 
   return (
-    <article className="also-card">
+    <article className="also-card is-clickable">
+      {/* The whole card is the promotion control; the Save button sits above
+          the overlay so saving never reorders the shortlist. */}
+      <button
+        type="button"
+        className="also-open"
+        aria-label={`Make ${item.title} the top pick`}
+        title="Make this the top pick"
+        onClick={() => onMakeTop(item.id)}
+      />
       <div
         className={cn('also-poster', isSquareArtwork(item.medium) && 'is-square')}
         style={{ ['--p1' as string]: item.p1, ['--p2' as string]: item.p2 }}
@@ -38,9 +47,6 @@ export default function AlsoCard({ item, saved, onMakeTop, onToggleFav }: AlsoCa
         </div>
         <p className="also-why">{item.why}</p>
         <div className="also-actions">
-          <button type="button" className="mini-btn" onClick={() => onMakeTop(item.id)}>
-            ↑ Make top pick
-          </button>
           <button
             type="button"
             className={cn('mini-btn', 'fav-mini', saved && 'is-saved')}

@@ -19,6 +19,7 @@ import FormScreen from './components/FormScreen'
 import ResultsScreen from './components/results/ResultsScreen'
 import FavoritesScreen from './components/favorites/FavoritesScreen'
 import type { FavFilter } from './components/favorites/FavoritesScreen'
+import FavoriteDetailScreen from './components/favorites/FavoriteDetailScreen'
 import HistoryScreen from './components/history/HistoryScreen'
 import HistoryDetailScreen from './components/history/HistoryDetailScreen'
 import LimitScreen from './components/limit/LimitScreen'
@@ -55,6 +56,7 @@ export default function App() {
   // Favorites navigation: where the ✕/Back returns to.
   const [favReturn, setFavReturn] = useState<Screen>('landing')
   const [favFilter, setFavFilter] = useState<FavFilter>('all')
+  const [favoriteOpenId, setFavoriteOpenId] = useState<string | null>(null)
 
   const [toastState, setToastState] = useState<{ message: string; action?: ToastAction } | null>(null)
   const toastTimerRef = useRef<number | null>(null)
@@ -151,9 +153,19 @@ export default function App() {
   /** Favorites opens over the current screen; Back returns to it. */
   const openFavorites = () => {
     if (screen === 'favorites') return
+    if (screen === 'favoriteDetail') {
+      goScreen('favorites')
+      return
+    }
     setFavReturn(screen)
     setFavFilter('all')
     goScreen('favorites')
+  }
+
+  const openFavoriteEntry = (id: string) => {
+    if (!saved.some((item) => item.id === id)) return
+    setFavoriteOpenId(id)
+    goScreen('favoriteDetail')
   }
 
   const clearFavorites = () => {
@@ -371,6 +383,7 @@ export default function App() {
   const ui = { toast, announce }
   const isSaved = (id: string) => saved.some((item) => item.id === id)
   const openRecord = history.find((item) => item.id === historyOpenId) || null
+  const openFavorite = saved.find((item) => item.id === favoriteOpenId) || null
 
   return (
     <UIContext.Provider value={ui}>
@@ -409,15 +422,26 @@ export default function App() {
             onAdjustVibe={() => goScreen('form')}
           />
         )}
-        {screen === 'favorites' && (
+        {(screen === 'favorites' || (screen === 'favoriteDetail' && !openFavorite)) && (
           <FavoritesScreen
             saved={saved}
             filter={favFilter}
             onFilter={setFavFilter}
             onBack={() => goScreen(favReturn)}
+            onOpen={openFavoriteEntry}
             onRemove={toggleFavorite}
             onClearAll={clearFavorites}
             onStart={startQuiz}
+          />
+        )}
+        {screen === 'favoriteDetail' && openFavorite && (
+          <FavoriteDetailScreen
+            item={openFavorite}
+            onBack={() => goScreen('favorites')}
+            onRemove={(id) => {
+              toggleFavorite(id)
+              goScreen('favorites')
+            }}
           />
         )}
         {(screen === 'history' || (screen === 'historyDetail' && !openRecord)) && (
