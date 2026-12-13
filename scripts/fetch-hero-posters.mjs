@@ -4,10 +4,14 @@
  * frontend/public/hero/rotation/. Run it when you add or replace pool items:
  *
  *   node scripts/fetch-hero-posters.mjs
+ *   node scripts/fetch-hero-posters.mjs --force   (re-download everything)
  *
  * Keys come from backend/.env (TMDB_API_KEY only). Books and audio art
  * come from Open Library and iTunes, both keyless. The script is a build-
  * time helper: the site itself never calls these APIs for the hero.
+ *
+ * Existing files are kept, so adding a new pool item only downloads that
+ * item. Use --force when you want fresh artwork for titles already saved.
  *
  * Keep these lists in sync with frontend/src/heroRotation.ts.
  */
@@ -261,6 +265,7 @@ async function main() {
   await mkdir(OUT_DIR, { recursive: true })
   const keys = await env()
   if (!keys.TMDB_API_KEY) throw new Error('TMDB_API_KEY missing from backend/.env')
+  const force = process.argv.includes('--force')
 
   const jobs = []
   for (const [slug, title, year] of MOVIES) {
@@ -281,6 +286,14 @@ async function main() {
 
   let failures = 0
   for (const job of jobs) {
+    const existing = path.join(OUT_DIR, `${job.slug}.jpg`)
+    if (!force && existsSync(existing)) {
+      const { size } = await stat(existing)
+      if (size >= 12_000) {
+        console.log(`ok   ${job.slug.padEnd(34)} ${(size / 1024).toFixed(0).padStart(5)}KB  already present`)
+        continue
+      }
+    }
     try {
       const result = await attempt(async () => {
         const found = await job.run()
