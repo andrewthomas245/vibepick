@@ -63,6 +63,9 @@ Keep this at the **project** level: a top-level `ignoreCommand` in
 `vercel.json` is invalid while `services` is configured, and a
 per-service `ignoreCommand` is not applied by the services build.
 
+A skipped build leaves the current production deployment and alias
+untouched.
+
 ## What changes between environments
 
 | | Local (`npm run dev`) | Vercel |
