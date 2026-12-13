@@ -42,17 +42,26 @@ together.
 
 ## Skipping docs-only builds
 
-Both services declare an `ignoreCommand` in `vercel.json`:
+The project's **Ignored Build Step** skips a deploy when only documentation
+changed:
 
 ```
 git diff --quiet HEAD^ HEAD -- ':(top)frontend' ':(top)backend' ':(top)vercel.json'
 ```
 
-Exit `0` means "no code changed" and Vercel skips the build; exit `1`
+Exit `0` means "no code changed", so Vercel skips the build; exit `1`
 continues. A commit that touches only `docs/`, `README.md`, or other
-non-code files therefore does not produce a new deployment. The command
-must live **inside each service** — a top-level `ignoreCommand` is
-invalid when `services` is used.
+non-code files therefore does not produce a new deployment.
+
+Set it once per project (Project Settings → Git → Ignored Build Step, or):
+
+```powershell
+vercel project update vibepick --ignore-command "git diff --quiet HEAD^ HEAD -- ':(top)frontend' ':(top)backend' ':(top)vercel.json'"
+```
+
+Keep this at the **project** level: a top-level `ignoreCommand` in
+`vercel.json` is invalid while `services` is configured, and a
+per-service `ignoreCommand` is not applied by the services build.
 
 ## What changes between environments
 

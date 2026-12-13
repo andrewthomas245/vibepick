@@ -2,13 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "frontend": {
-      "root": "frontend/",
-      "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ':(top)frontend' ':(top)backend' ':(top)vercel.json'"
+      "root": "frontend/"
     },
     "backend": {
       "root": "backend/",
       "entrypoint": "server.js",
-      "ignoreCommand": "git diff --quiet HEAD^ HEAD -- ':(top)frontend' ':(top)backend' ':(top)vercel.json'",
       "functions": {
         "server.js": {
           "maxDuration": 30
