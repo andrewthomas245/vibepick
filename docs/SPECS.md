@@ -1525,6 +1525,10 @@ Rules:
 
 ### 15.3 Location and weather (PROPOSED)
 
+> **As built (13 December 2026):** the live MVP already implements city search
+> and live weather — see 4.4 and Revision 2.3. The points below remain the
+> longer-term architecture notes (e.g. no coordinates are sent to the LLM).
+
 - Location is optional city text in the MVP.
 - Do not request browser geolocation.
 - Do not send coordinates to the LLM.

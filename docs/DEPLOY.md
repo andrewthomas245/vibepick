@@ -91,7 +91,7 @@ deployed SHA (`VERCEL_GIT_PREVIOUS_SHA`) if you need range semantics.
 | API routing | Vite dev proxy → `localhost:8787` | Serverless function, same domain |
 | Keys | `backend/.env` (gitignored) | Project env vars |
 | Prototype "Reset limit" button | Visible (dev build) | Absent — stripped from the bundle |
-| Caches (interpretation, verify, draw-again memo) | Live forever | Reset when the function idles |
+| Caches (interpretation, verify, draw-again memo, city search, weather) | Live forever | Reset when the function idles |
 | Sessions / history / favorites | Browser localStorage | Same, per browser+domain |
 
 The cache reset is the only behavioral difference: after a quiet
