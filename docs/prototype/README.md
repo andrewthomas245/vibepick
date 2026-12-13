@@ -12,7 +12,9 @@
 > - the **Top pick** badge stays on the immutable rank-1 pick and follows that
 >   item into the shortlist, instead of marking whatever card is featured;
 > - favorites open a detail view with Back and Remove; a favorite that was rank 1
->   keeps the **Top pick** badge and links back to its discovery in History.
+>   keeps the **Top pick** badge and links back to its discovery in History;
+> - the prototype's "Use my location" demo button is not in the live app — the
+>   city is chosen from the list or typed.
 >
 > Everything below still describes the static prototype accurately.
 

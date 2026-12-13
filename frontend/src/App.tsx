@@ -391,8 +391,8 @@ export default function App() {
   const resetSessions = () => {
     resetSessionsForTesting()
     setSessionTick((tick) => tick + 1)
-    toast('Prototype only · daily sessions reset to 5 of 5')
-    announce('Prototype sessions reset. Five of five sessions are available.')
+    toast('Dev only · daily sessions reset to 5 of 5')
+    announce('Sessions reset for development. Five of five sessions are available.')
   }
 
   const ui = { toast, announce }

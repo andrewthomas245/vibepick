@@ -520,20 +520,6 @@
 
     .linklike.is-danger { color: var(--rose); }
 
-    .spinner {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.18);
-      border-top-color: var(--amber);
-      animation: spin 0.7s linear infinite;
-    }
-
-    .btn.primary .spinner {
-      border-color: rgba(0, 0, 0, 0.2);
-      border-top-color: #1a1008;
-    }
-
     /* ---------------------------------------------------------------- landing */
 
     .landing-screen { padding-top: clamp(26px, 5vh, 56px); }
@@ -1161,35 +1147,6 @@
       align-items: center;
       gap: 10px;
       margin-top: 12px;
-    }
-
-    .geo-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 7px 12px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: transparent;
-      color: var(--muted);
-      font-size: 0.75rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: color 0.18s ease, border-color 0.18s ease;
-    }
-
-    .geo-btn:hover:not(:disabled) { color: var(--ink); border-color: var(--line-strong); }
-    .geo-btn:disabled { cursor: wait; opacity: 0.7; }
-    .geo-btn svg { width: 14px; height: 14px; color: var(--amber); }
-
-    .mini-note {
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: rgba(167, 139, 250, 0.12);
-      color: #c8bbf9;
-      font-size: 0.55rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
     }
 
     .optional-note { color: var(--faint); font-size: 0.7rem; }

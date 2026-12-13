@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DAILY_SESSION_LIMIT, formatResetShort, msUntilReset, sessionsRemaining } from '../sessions'
 import { cn } from '../utils'
 
-/** Prototype-only controls (session reset) exist for local runs;
+/** Developer-only controls (session reset) exist for local runs;
     `vite build` statically removes this entire block from the bundle. */
 const SHOW_DEV_TOOLS = import.meta.env.DEV
 
@@ -78,7 +78,7 @@ export default function TopBar({ onHome, onHistory, onFavorites, onResetSessions
                 aria-haspopup="dialog"
                 aria-expanded={devOpen}
                 aria-controls="devPopover"
-                title="Prototype only: reset the daily session limit"
+                title="Developer only: reset the daily session limit"
                 onClick={() => setDevOpen((open) => !open)}
               >
                 <span className="dev-reset-icon" aria-hidden="true">↺</span>
@@ -87,17 +87,17 @@ export default function TopBar({ onHome, onHistory, onFavorites, onResetSessions
               {devOpen && (
                 <div className="dev-popover" id="devPopover" role="dialog" aria-labelledby="devPopoverTitle">
                   <div className="dev-popover-head">
-                    <span className="dev-popover-kicker" id="devPopoverTitle">Prototype tools</span>
+                    <span className="dev-popover-kicker" id="devPopoverTitle">Developer tools</span>
                     <button
                       type="button"
                       className="dev-popover-close"
-                      aria-label="Close prototype tools"
+                      aria-label="Close developer tools"
                       onClick={() => setDevOpen(false)}
                     >
                       <span aria-hidden="true">✕</span>
                     </button>
                   </div>
-                  <p>These controls exist only in this prototype and are not part of the product flow.</p>
+                  <p>These controls are local-development only and are not part of the product flow.</p>
                   <button
                     type="button"
                     className="btn ghost sm dev-reset-btn"

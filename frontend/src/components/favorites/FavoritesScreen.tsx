@@ -81,7 +81,7 @@ export default function FavoritesScreen({
         </button>
         <span className="eyebrow">Saved for later</span>
         <h1 data-screen-title tabIndex={-1}>Your favorites</h1>
-        <p>Everything you've saved in this prototype, grouped by what it is.</p>
+        <p>Everything you've saved, grouped by what it is.</p>
       </div>
 
       <div className="fav-toolbar">

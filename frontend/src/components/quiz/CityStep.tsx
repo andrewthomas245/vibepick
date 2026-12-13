@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CityOption } from '../../types'
 import { CITIES, QUICK_CITY_IDS, findCity } from '../../data/catalog'
-import { reduceMotion } from '../../quizLogic'
-import { useUI } from '../../ui-context'
 import { cn } from '../../utils'
 
 interface CityStepProps {
@@ -13,16 +11,13 @@ interface CityStepProps {
 }
 
 export default function CityStep({ city, onPickCity, onClearCity, onNext }: CityStepProps) {
-  const { toast, announce } = useUI()
-  // The prototype keeps the picked city's name in the input; this step
-  // remounts on every visit, so seed the text from the current answer.
+  // The picked city's name stays in the input; this step remounts on every
+  // visit, so seed the text from the current answer.
   const [query, setQuery] = useState(city?.city ?? '')
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
-  const [locating, setLocating] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const geoTimerRef = useRef<number | null>(null)
 
   const queryLower = query.trim().toLowerCase()
   const matches = CITIES.filter((candidate) => {
@@ -84,20 +79,7 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
     if (event.key === 'Escape') closeSuggestions()
   }
 
-  const useMyLocation = () => {
-    if (locating) return
-    setLocating(true)
-    geoTimerRef.current = window.setTimeout(() => {
-      geoTimerRef.current = null
-      setLocating(false)
-      pick(CITIES[0])
-      toast('Demo location: Ho Chi Minh City')
-      announce('Location set to Ho Chi Minh City.')
-    }, reduceMotion() ? 120 : 900)
-  }
-
-  // Close the suggestion list when clicking outside the search field,
-  // like the prototype's global handler.
+  // Close the suggestion list when clicking outside the search field.
   useEffect(() => {
     if (!open) return
     const onPointerDown = (event: PointerEvent) => {
@@ -106,11 +88,6 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [open])
-
-  // Never leave a pending demo-geolocation timer behind.
-  useEffect(() => () => {
-    if (geoTimerRef.current !== null) window.clearTimeout(geoTimerRef.current)
-  }, [])
 
   return (
     <section className="quiz-step" aria-labelledby="locationTitle">
@@ -186,23 +163,6 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
       </div>
 
       <div className="location-actions">
-        <button type="button" className="geo-btn" disabled={locating} onClick={useMyLocation}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="6.5" />
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-            <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
-          </svg>
-          {locating ? (
-            <>
-              <span className="spinner" aria-hidden="true" /> Locating…
-            </>
-          ) : (
-            <>
-              Use my location
-              <span className="mini-note">demo</span>
-            </>
-          )}
-        </button>
         <span className="optional-note">No precise location needed.</span>
       </div>
 

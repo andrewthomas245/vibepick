@@ -2,9 +2,9 @@ export default function Footer() {
   return (
     <footer className="site-footer">
       <p>
-        <strong>Concept prototype.</strong> Catalog entries are mock data and nothing is fetched. The
-        production build verifies every title against TMDB, Open Library, MusicBrainz &amp; Podcast
-        Index and ranks the top pick server-side.
+        <strong>Verified picks.</strong> Every title is checked against TMDB, Open Library or
+        iTunes before it reaches your shortlist, and the top pick is always rank 1 of the five —
+        never a random draw.
       </p>
     </footer>
   )
