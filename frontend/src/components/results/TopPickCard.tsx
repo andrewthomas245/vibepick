@@ -15,17 +15,33 @@ interface TopPickCardProps {
   history?: boolean
   /** Favorite detail variant: no rank badge, no rotate, saved-on framing. */
   favorite?: boolean
+  /**
+   * True when this card holds the shortlist's rank-1 pick. The Top pick badge
+   * and top-ranked framing belong to that pick wherever it is displayed, so
+   * they are suppressed once a different card has been promoted into this slot.
+   */
+  rankOne?: boolean
   onToggleFav: (id: string) => void
   onRotate?: () => void
 }
 
-export default function TopPickCard({ item, saved, animate, count, history, favorite, onToggleFav, onRotate }: TopPickCardProps) {
+export default function TopPickCard({
+  item,
+  saved,
+  animate,
+  count,
+  history,
+  favorite,
+  rankOne = true,
+  onToggleFav,
+  onRotate,
+}: TopPickCardProps) {
   const media = mediaFor(item.medium)
   const kicker = favorite
     ? `Saved favorite · ${media.label}`
     : history
-      ? 'Saved pick · from this discovery'
-      : `Tonight’s pick · top of ${count}`
+      ? rankOne ? 'Saved pick · from this discovery' : 'Your pick · from this discovery'
+      : rankOne ? `Tonight’s pick · top of ${count}` : `Your pick · one of ${count}`
 
   return (
     <article className={cn('top-pick', animate && 'is-new', favorite && 'is-favorite')}>
@@ -36,7 +52,7 @@ export default function TopPickCard({ item, saved, animate, count, history, favo
         <span className="poster-emoji" aria-hidden="true">{item.emoji}</span>
         <CoverArt item={item} />
         <span className="poster-medium">{media.icon} {media.label}</span>
-        {!favorite && <span className="poster-flag">Top pick</span>}
+        {!favorite && rankOne && <span className="poster-flag">Top pick</span>}
         {item.rating > 0 && <span className="poster-rating">★ {item.rating.toFixed(1)}</span>}
       </div>
       <div className="pick-info">
@@ -67,8 +83,8 @@ export default function TopPickCard({ item, saved, animate, count, history, favo
             <button
               type="button"
               className="btn primary"
-              aria-label="Rotate top pick"
-              title="Pick a different top pick from these five — free, uses no session"
+              aria-label="Rotate — feature another pick"
+              title="Feature another card from these five — free, uses no session"
               onClick={onRotate}
             >
               ↻ Rotate
@@ -81,7 +97,7 @@ export default function TopPickCard({ item, saved, animate, count, history, favo
             <span className="trust-item">♡ Saved for later</span>
           ) : (
             <>
-              <span className="trust-item">🔒 Top-ranked match</span>
+              {rankOne && <span className="trust-item">🔒 Top-ranked match</span>}
               <span className="trust-item">↻ Rotate is free</span>
             </>
           )}

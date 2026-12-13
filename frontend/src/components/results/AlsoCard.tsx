@@ -8,15 +8,17 @@ import { cn } from '../../utils'
 interface AlsoCardProps {
   item: CatalogItem
   saved: boolean
+  /** This is the shortlist's rank-1 pick, so it carries the Top pick badge. */
+  isTopPick?: boolean
   onMakeTop: (id: string) => void
   onToggleFav: (id: string) => void
 }
 
-export default function AlsoCard({ item, saved, onMakeTop, onToggleFav }: AlsoCardProps) {
+export default function AlsoCard({ item, saved, isTopPick, onMakeTop, onToggleFav }: AlsoCardProps) {
   const media = mediaFor(item.medium)
 
   return (
-    <article className="also-card is-clickable">
+    <article className={cn('also-card', 'is-clickable', isTopPick && 'is-top-pick')}>
       {/* The whole card is the promotion control; the Save button sits above
           the overlay so saving never reorders the shortlist. */}
       <button
@@ -37,6 +39,7 @@ export default function AlsoCard({ item, saved, onMakeTop, onToggleFav }: AlsoCa
       <div className="also-body">
         <div className="also-title-row">
           <div className="also-heading">
+            {isTopPick && <span className="also-top-flag">Top pick</span>}
             <h3 className="also-title">{item.title}</h3>
             <p className="also-meta">
               {item.year > 0 ? `${item.year} · ` : ''}{media.label} · {item.meta}

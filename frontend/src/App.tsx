@@ -236,8 +236,8 @@ export default function App() {
     const others = record.picks.filter((pick) => pick.id !== historyTopId)
     const next = others[randomInt(others.length)]
     setHistoryTopId(next.id)
-    toast('Top pick rotated · no session used')
-    announce(`Top pick rotated. New pick: ${next.title}. No session used.`)
+    toast('Rotated · no session used')
+    announce(`Rotated. Now showing ${next.title}. No session used.`)
   }
 
   const makeHistoryTop = (id: string) => {
@@ -246,7 +246,7 @@ export default function App() {
     const item = record.picks.find((pick) => pick.id === id)
     if (!item || item.id === historyTopId) return
     setHistoryTopId(id)
-    announce(`${item.title} is now your top pick.`)
+    announce(`${item.title} is now featured at the top.`)
     document
       .querySelector('.history-detail-screen')
       ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
@@ -335,8 +335,8 @@ export default function App() {
     const next = others[randomInt(others.length)]
     setTopId(next.id)
     setResultsAnimate(true)
-    toast('Top pick rotated · no session used')
-    announce(`Top pick rotated. New pick: ${next.title}. No session used.`)
+    toast('Rotated · no session used')
+    announce(`Rotated. Now showing ${next.title}. No session used.`)
   }
 
   const makeTop = (id: string) => {
@@ -344,7 +344,7 @@ export default function App() {
     if (!item || item.id === topId) return
     setTopId(id)
     setResultsAnimate(true)
-    announce(`${item.title} is now your top pick.`)
+    announce(`${item.title} is now featured at the top.`)
     document
       .querySelector('.results-screen')
       ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })

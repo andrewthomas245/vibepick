@@ -1737,6 +1737,27 @@
 
     .also-heading { min-width: 0; }
 
+    /* Rank-1 marker: the Top pick badge follows the picked item even after a
+       different card has been promoted into the featured slot. */
+    .also-card.is-top-pick {
+      border-color: rgba(255, 180, 94, 0.4);
+      background: rgba(255, 180, 94, 0.05);
+    }
+
+    .also-top-flag {
+      display: inline-block;
+      margin-bottom: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--amber), var(--peach));
+      color: #201307;
+      font-size: 0.52rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      line-height: 1.2;
+      text-transform: uppercase;
+    }
+
     .also-title {
       margin: 0 0 3px;
       font-size: 0.95rem;

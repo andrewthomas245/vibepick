@@ -109,10 +109,12 @@ both. Full setup, environment variables, and the split-backend-later path:
   failed generation costs none.
 - **Free:** rotate, make top pick, save/remove favorites, browse History, replay
   a discovery, delete a history record.
-- **Top pick** is rank 1 of the current set; rotate only moves the current view.
-- **Promote by tapping.** Clicking an alternative card makes it the top pick
-  (free, no session). Only the card currently in the top slot carries the
-  **Top pick** badge; Save is a separate control.
+- **Top pick** is rank 1 of the shortlist — the one VibePick picked. Rotate and
+  promote only change which card is featured.
+- **Promote by tapping.** Clicking an alternative card features it at the top
+  (free, no session). The **Top pick** badge stays on the rank-1 item wherever
+  it appears — featured or in the shortlist — so promoting another card never
+  moves the badge off the pick we chose. Save is a separate control.
 - **Favorites open on click.** A saved item expands into a detail view with its
   artwork, why/blurb, saved date, Back, and Remove.
 - **Albums and individual songs never mix** in one discovery.

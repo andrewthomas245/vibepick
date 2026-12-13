@@ -38,6 +38,9 @@ export default function ResultsScreen({
 }: ResultsScreenProps) {
   const top = topItem(picks, topId)
   const others = top ? picks.filter((item) => item.id !== top.id) : picks
+  // Rank 1 of the shortlist. Promotion/rotate only changes which pick is
+  // featured, so the Top pick badge stays on this item wherever it renders.
+  const rankOneId = picks[0]?.id
   const out = sessionsRemaining() === 0
   const resetIn = formatResetShort(msUntilReset())
 
@@ -59,6 +62,7 @@ export default function ResultsScreen({
                 saved={isSaved(top.id)}
                 animate={animate}
                 count={picks.length || 5}
+                rankOne={top.id === rankOneId}
                 onToggleFav={onToggleFav}
                 onRotate={onRotate}
               />
@@ -75,6 +79,7 @@ export default function ResultsScreen({
                 key={item.id}
                 item={item}
                 saved={isSaved(item.id)}
+                isTopPick={item.id === rankOneId}
                 onMakeTop={onMakeTop}
                 onToggleFav={onToggleFav}
               />
@@ -121,7 +126,11 @@ export default function ResultsScreen({
               </button>
             </div>
           </section>
-          <p className="fair-note results-fair-note">The model ranks all five. Your best match leads.</p>
+          <p className="fair-note results-fair-note">
+            {top && top.id !== rankOneId
+              ? 'The model ranks all five. The Top pick badge marks rank 1.'
+              : 'The model ranks all five. Your best match leads.'}
+          </p>
         </div>
       )}
     </section>

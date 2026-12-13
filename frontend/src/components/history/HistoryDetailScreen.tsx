@@ -30,6 +30,9 @@ export default function HistoryDetailScreen({
 
   const top = record.picks.find((pick) => pick.id === topId) || record.picks[0]
   const others = record.picks.filter((pick) => pick.id !== top.id)
+  // The saved discovery's rank-1 pick never changes when another card is
+  // promoted, so the Top pick badge follows it through the layout.
+  const rankOneId = record.picks[0]?.id
 
   // Rotate/make-top replay the same subtle pop as the results screen.
   // The screen-open frame is skipped (screenIn already covers it), and
@@ -69,6 +72,7 @@ export default function HistoryDetailScreen({
           animate={animate}
           count={record.picks.length}
           history
+          rankOne={top.id === rankOneId}
           onToggleFav={onToggleFav}
           onRotate={onRotate}
         />
@@ -84,6 +88,7 @@ export default function HistoryDetailScreen({
             key={item.id}
             item={item}
             saved={isSaved(item.id)}
+            isTopPick={item.id === rankOneId}
             onMakeTop={onMakeTop}
             onToggleFav={onToggleFav}
           />
