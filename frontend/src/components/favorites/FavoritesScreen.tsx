@@ -145,6 +145,7 @@ export default function FavoritesScreen({
                       <CoverArt item={item} />
                     </div>
                     <div className="fav-body">
+                      {item.topPick && <span className="fav-top-flag">Top pick</span>}
                       <h3 className="fav-title">{item.title}</h3>
                       <p className="fav-meta">
                         {item.year} · {MEDIA[medium].label} · {item.meta}

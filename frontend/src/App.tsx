@@ -42,6 +42,9 @@ export default function App() {
   const [topId, setTopId] = useState<string | null>(null)
   const [finding, setFinding] = useState(false)
   const [resultsAnimate, setResultsAnimate] = useState(false)
+  // The history record behind the current results, so favorites saved here
+  // can link back to the other four picks.
+  const [resultsRecordId, setResultsRecordId] = useState<string | null>(null)
 
   const [saved, setSaved] = useState<SavedItem[]>(() => loadSaved())
   // Bumped after every session consume/reset so pill + hints re-read storage.
@@ -52,6 +55,8 @@ export default function App() {
   const [historyReturn, setHistoryReturn] = useState<Screen>('landing')
   const [historyOpenId, setHistoryOpenId] = useState<string | null>(null)
   const [historyTopId, setHistoryTopId] = useState<string | null>(null)
+  // Where the history-detail Back button returns; favorites can open a record.
+  const [historyDetailReturn, setHistoryDetailReturn] = useState<Screen>('history')
 
   // Favorites navigation: where the ✕/Back returns to.
   const [favReturn, setFavReturn] = useState<Screen>('landing')
@@ -181,7 +186,7 @@ export default function App() {
     goScreen('history')
   }
 
-  const openHistoryEntry = (id: string, pickId?: string) => {
+  const openHistoryEntry = (id: string, pickId?: string, returnTo: Screen = 'history') => {
     const record = history.find((item) => item.id === id)
     if (!record) {
       toast('That discovery is no longer in your history.')
@@ -190,6 +195,7 @@ export default function App() {
     const chosen = pickId && record.picks.some((pick) => pick.id === pickId) ? pickId : null
     setHistoryOpenId(id)
     setHistoryTopId(chosen || record.topId || record.picks[0].id)
+    setHistoryDetailReturn(returnTo)
     goScreen('historyDetail')
   }
 
@@ -313,6 +319,7 @@ export default function App() {
           city: snapshotCity(currentAnswers.city),
         }, fresh[0].id)
         setHistory((current) => [record, ...current])
+        setResultsRecordId(record.id)
         announce(`Five picks ready. Your top pick is ${fresh[0].title}. ${sessionSummary()}`)
         if (sessionsRemaining() === 0) {
           toast(`That was your last session today — resets in ${formatResetShort(msUntilReset())}.`)
@@ -350,7 +357,7 @@ export default function App() {
       ?.scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' })
   }
 
-  const toggleFavorite = (id: string) => {
+  const toggleFavorite = (id: string, historyId?: string | null) => {
     const index = saved.findIndex((item) => item.id === id)
     if (index >= 0) {
       const title = saved[index].title
@@ -362,13 +369,21 @@ export default function App() {
     // Picks opened from History live only in the saved record (engine
     // results are generated at runtime, not part of the static catalog),
     // so fall back to searching the history snapshots too.
-    const historyItem = history.reduce<CatalogItem | undefined>(
-      (found, record) => found ?? record.picks.find((pick) => pick.id === id),
-      undefined,
-    )
+    const sourceRecord =
+      history.find((record) => record.id === historyId) ??
+      history.find((record) => record.picks.some((pick) => pick.id === id))
+    const historyItem = sourceRecord?.picks.find((pick) => pick.id === id)
     const item = picks.find((pick) => pick.id === id) ?? BY_ID.get(id) ?? historyItem
     if (!item) return
-    setSaved((current) => [{ ...(item as CatalogItem), savedAt: Date.now() }, ...current])
+    // Remember whether this was rank 1 (the Top pick badge) and which
+    // discovery it came from, so Favorites can link back to the other four.
+    const topPick = sourceRecord ? sourceRecord.picks[0]?.id === id : false
+    setSaved((current) => [{
+      ...(item as CatalogItem),
+      savedAt: Date.now(),
+      topPick,
+      ...(sourceRecord ? { historyId: sourceRecord.id } : {}),
+    }, ...current])
     toast(`Saved “${item.title}” to favorites`)
     announce(`${item.title} saved to favorites.`)
   }
@@ -415,7 +430,7 @@ export default function App() {
             finding={finding}
             animate={resultsAnimate}
             isSaved={isSaved}
-            onToggleFav={toggleFavorite}
+            onToggleFav={(id) => toggleFavorite(id, resultsRecordId)}
             onRotate={rotate}
             onMakeTop={makeTop}
             onDrawAgain={startFind}
@@ -437,6 +452,12 @@ export default function App() {
         {screen === 'favoriteDetail' && openFavorite && (
           <FavoriteDetailScreen
             item={openFavorite}
+            sourceRecordId={
+              openFavorite.historyId && history.some((record) => record.id === openFavorite.historyId)
+                ? openFavorite.historyId
+                : undefined
+            }
+            onOpenSource={(recordId) => openHistoryEntry(recordId, openFavorite.id, 'favoriteDetail')}
             onBack={() => goScreen('favorites')}
             onRemove={(id) => {
               toggleFavorite(id)
@@ -459,10 +480,11 @@ export default function App() {
             record={openRecord}
             topId={historyTopId || openRecord.topId}
             isSaved={isSaved}
-            onToggleFav={toggleFavorite}
+            onToggleFav={(id) => toggleFavorite(id, openRecord.id)}
             onRotate={rotateHistoryPick}
             onMakeTop={makeHistoryTop}
-            onBack={() => goScreen('history')}
+            onBack={() => goScreen(historyDetailReturn)}
+            backLabel={historyDetailReturn === 'favoriteDetail' ? 'Back to Favorites' : undefined}
           />
         )}
         {screen === 'limit' && (

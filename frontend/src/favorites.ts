@@ -6,7 +6,13 @@ import type { CatalogItem } from './data/catalog-items'
 
 const FAV_KEY = 'vibepick-proto-favorites-v2'
 
-export type SavedItem = CatalogItem & { savedAt: number }
+export type SavedItem = CatalogItem & {
+  savedAt: number
+  /** True when the item was rank 1 of its discovery, so it keeps the Top pick badge. */
+  topPick?: boolean
+  /** The discovery record it was saved from, for "see the other four". */
+  historyId?: string
+}
 
 export function loadSaved(): SavedItem[] {
   try {

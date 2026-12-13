@@ -5,12 +5,21 @@ import TopPickCard from '../results/TopPickCard'
 
 interface FavoriteDetailScreenProps {
   item: SavedItem
+  /** The discovery this item came from, when it still exists in History. */
+  sourceRecordId?: string
+  onOpenSource?: (recordId: string) => void
   onBack: () => void
   /** Removes the favorite; the parent returns to the list. */
   onRemove: (id: string) => void
 }
 
-export default function FavoriteDetailScreen({ item, onBack, onRemove }: FavoriteDetailScreenProps) {
+export default function FavoriteDetailScreen({
+  item,
+  sourceRecordId,
+  onOpenSource,
+  onBack,
+  onRemove,
+}: FavoriteDetailScreenProps) {
   const media = mediaFor(item.medium)
   const savedDate = new Date(item.savedAt)
   const savedOn = Number.isNaN(savedDate.getTime()) ? '' : historyDateParts(savedDate.toISOString()).date
@@ -23,6 +32,7 @@ export default function FavoriteDetailScreen({ item, onBack, onRemove }: Favorit
         </button>
         <div className="context-chips">
           <span className="chip">{media.icon} {media.label}</span>
+          {item.topPick && <span className="chip chip-top-pick">★ Top pick</span>}
           <span className="chip chip-verified">♡ Saved for later</span>
         </div>
         {savedOn && <span className="history-detail-when">Saved on {savedOn}</span>}
@@ -34,8 +44,23 @@ export default function FavoriteDetailScreen({ item, onBack, onRemove }: Favorit
         animate={false}
         count={1}
         favorite
+        rankOne={!!item.topPick}
         onToggleFav={onRemove}
       />
+
+      {sourceRecordId && onOpenSource && (
+        <div className="fav-source">
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => onOpenSource(sourceRecordId)}
+          >
+            View the other four from this discovery
+            <span className="arrow" aria-hidden="true">→</span>
+          </button>
+          <p>Opens the original five picks in History, with this one featured.</p>
+        </div>
+      )}
 
       <p className="fair-note results-fair-note">
         Favorites are independent of History — removing this never touches your discoveries.

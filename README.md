@@ -10,8 +10,8 @@ costs one of the day's five discoveries.
 ## Status
 
 **Live MVP, built and verified end to end.** The core loop — mood + activity →
-five verified picks → rotate / make top pick → save favorites → replay History —
-ships on Vercel. Accounts and shareable result links are not built yet.
+five verified picks → rotate / feature another pick → save favorites → replay
+History — ships on Vercel. Accounts and shareable result links are not built yet.
 
 | Area | State |
 | --- | --- |
@@ -99,24 +99,30 @@ both ways from the same commit.
 ## Deployment
 
 One Vercel project, two services (`frontend` + `backend`), with `/api/*` routed
-to the backend and everything else to the frontend. Push to `main` redeploys
-both. Full setup, environment variables, and the split-backend-later path:
-[`docs/DEPLOY.md`](docs/DEPLOY.md).
+to the backend and everything else to the frontend. A push to `main` that touches
+code redeploys both; commits that only change documentation are skipped by the
+project's Ignored Build Step. Full setup, environment variables, the skip rule,
+and the split-backend-later path: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Product rules quick reference
 
 - **Five discoveries per local day.** One successful discovery costs one;
   failed generation costs none.
-- **Free:** rotate, make top pick, save/remove favorites, browse History, replay
-  a discovery, delete a history record.
+- **Free:** rotate, feature another pick, save/remove favorites, browse History,
+  replay a discovery, delete a history record.
 - **Top pick** is rank 1 of the shortlist — the one VibePick picked. Rotate and
   promote only change which card is featured.
 - **Promote by tapping.** Clicking an alternative card features it at the top
   (free, no session). The **Top pick** badge stays on the rank-1 item wherever
   it appears — featured or in the shortlist — so promoting another card never
   moves the badge off the pick we chose. Save is a separate control.
+- **History opens on click.** Choosing a discovery opens the history-style detail
+  view; tapping one of its cards features that pick, and the badge still tracks
+  rank 1.
 - **Favorites open on click.** A saved item expands into a detail view with its
-  artwork, why/blurb, saved date, Back, and Remove.
+  artwork, why/blurb, saved date, Back, and Remove. A favorite that was rank 1
+  keeps its **Top pick** badge, and the detail view links to the discovery it
+  came from so you can see the other four picks from that draw.
 - **Albums and individual songs never mix** in one discovery.
 - **No ratings floor** — only vote-count/signal floors.
 - History and favorites are independent: deleting a discovery keeps its
@@ -140,6 +146,9 @@ is stripped from production builds.
   deployed stack differs from the longer-term architecture sections).
 - [`docs/ALGORITHM.md`](docs/ALGORITHM.md) — how a mood becomes five ranked
   picks, including per-source appendices.
-- [`docs/DEPLOY.md`](docs/DEPLOY.md) — Vercel services setup and local runs.
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — Vercel services setup, the docs-only build
+  skip, and local runs.
 - [`docs/prototype/`](docs/prototype/) — the static single-file prototype that
-  remains the behavioural reference for the UI and interaction rules.
+  remains the behavioural reference for the UI and interaction rules, with a
+  short list of where the live app now differs (tap-to-promote, Top pick badge
+  stickiness, favorites detail, saved-pick badges and history links).

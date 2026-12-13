@@ -10,6 +10,18 @@ specification.
 architecture, the free-tier and cost-management strategy, and the incremental
 Agile phase plan.
 
+**Revision 2.2 (as built, 13 December 2026):** Interaction update from the live
+build. The separate **Make Top Pick** button is gone — tapping any alternative
+card features it at the top, free and without a session. The **Top pick** badge
+is bound to the immutable rank-1 pick and follows it wherever it renders (the
+featured card or the shortlist); it never moves to a promoted card. History
+records open a detail view, favorites open a detail view, and the results
+footnote/kicker wording separates "featured" from "rank 1". A saved favorite
+keeps the Top pick badge when it was rank 1 and links back to the discovery it
+came from. Sections 3, 4, 5, 7.4, 7.6, and 7.7 reflect this. Later mentions of
+a "Make Top Pick" action in the architecture sections describe this same
+promotion rule, not a separate control.
+
 **As built (13 December 2026):** The live MVP at
 <https://vibepick-ivory.vercel.app> implements the product rules in this document
 with a React + TypeScript frontend, a single Node.js service, and
@@ -80,7 +92,7 @@ proposals.
 | **R-03** | The LLM ranks the five recommendations. **Rank 1 is the initial top pick.** |
 | **R-04** | The other four recommendations are **alternatives**. |
 | **R-05** | **Rotate** randomly promotes one of the four alternatives. It is free, calls no LLM, and consumes no discovery. |
-| **R-06** | **Make Top Pick** lets the user promote a chosen alternative. It is free and consumes no discovery. |
+| **R-06** | The user can **promote a chosen alternative** by tapping its card. It is free and consumes no discovery. |
 | **R-07** | **Draw Again** generates an entirely new discovery and consumes **one** daily discovery. |
 | **R-08** | **History** restores the original five recommendations and their saved **initial top pick**. |
 | **R-09** | Rotations and promotions during History replay are **view-only**. They do not rewrite the stored discovery. |
@@ -112,11 +124,12 @@ proposals.
 | **Candidate pool** | The deduplicated set of real items retrieved from catalogue APIs before the LLM sees anything. |
 | **Recommendation** | One of the five items returned to the user. |
 | **Initial top pick** | The recommendation with **rank 1** when the discovery is created. Immutable. History restores this. |
-| **Current top pick** | The recommendation currently displayed in the main card. It changes with Rotate or Make Top Pick. |
-| **Promoted top pick** | Optional persisted record of an explicit Make Top Pick action. It is separate from the initial top pick. |
-| **Alternative** | One of the other four recommendations, listed beside the current top pick. |
-| **Rotate** | Promote a random alternative to current top pick. Free; no new discovery. |
-| **Make Top Pick** | Promote a specific alternative to current top pick. Free; no new discovery. |
+| **Featured card** | The recommendation currently displayed in the main card. It changes with Rotate or by promoting a card. |
+| **Top pick badge** | Marks the immutable rank-1 pick. It stays with that item wherever it renders — featured card or shortlist — and never moves to a promoted card. |
+| **Promoted top pick** | Optional persisted record of an explicit promotion. It is separate from the initial top pick. |
+| **Alternative** | One of the other four recommendations, listed beside the featured card. |
+| **Rotate** | Feature a random alternative in the main card. Free; no new discovery. |
+| **Promote** | Feature a specific alternative in the main card by tapping its card. Free; no new discovery. |
 | **Draw Again** | Generate a completely new discovery. Costs one daily discovery. |
 | **Replay** | Open a saved discovery from History. Free; no new discovery. |
 | **Activity** | What the user wants to explore: movie, TV show, book, music, podcast, or Surprise Me. |
@@ -175,9 +188,9 @@ The backend returns exactly five recommendations. The client shows:
   reason, and a short description.
 - Four **alternative** cards with the same core information.
 
-All five are part of the discovery. The current top pick is simply the one
+All five are part of the discovery. The featured card is simply the one
 currently in the main card, not a separate result and not a different kind of
-item.
+item. Rank 1 keeps the **Top pick** badge whichever card is featured.
 
 ### 4.6 Daily discovery quota
 
@@ -185,8 +198,8 @@ Each **new** discovery uses one of five daily discoveries.
 
 Free actions that do **not** use quota:
 
-- Rotating the top pick.
-- Promoting an alternative with **Make Top Pick**.
+- Rotating the featured card.
+- Promoting an alternative by tapping its card.
 - Saving or removing favorites.
 - Browsing History.
 - Replaying a past discovery.
@@ -207,19 +220,22 @@ The counter resets automatically when the local date changes.
 
 | Action | What happens | Uses a discovery? | New LLM call? | Persistence |
 | --- | --- | --- | --- | --- |
-| **Rotate** | Chooses one of the four alternatives at random and promotes it | No | No | Client view only |
-| **Make Top Pick** | Promotes a specific alternative the user clicked | No | No | Client view; optional promoted-pick record pending **P-08** |
+| **Rotate** | Chooses one of the four alternatives at random and features it | No | No | Client view only |
+| **Promote (tap)** | Features the specific alternative the user tapped | No | No | Client view; optional promoted-pick record pending **P-08** |
 | **Draw Again** | Generates a completely new set of five | Yes, one | Yes | New discovery |
 | **Save favorite** | Saves any of the five, independently | No | No | Favorite record |
 | **Replay History** | Shows the stored five and their stored initial top pick | No | No | No rewrite |
 
 Rules:
 
-- The five recommendations belong to one discovery. Rotating changes which one
-  is displayed in the main card; it does not replace, regenerate, or reorder the
-  stored set.
+- The five recommendations belong to one discovery. Rotating or promoting changes
+  which one is shown in the main card; it does not replace, regenerate, or reorder
+  the stored set.
 - Rotate always draws from the **other four**, so each Rotate action changes the
-  current top pick.
+  featured card.
+- The **Top pick** badge belongs to the rank-1 recommendation. It does not follow
+  the featured card: promoting another pick leaves the badge on rank 1, which
+  moves into the shortlist with its badge intact.
 - Rotate never costs a discovery, even when the daily quota is exhausted.
 - Rotate never triggers another LLM request. The ranking already happened.
 - **Draw Again** is the only action that asks for new content.
@@ -232,21 +248,21 @@ Rules:
 Three different things are easy to confuse:
 
 1. **Initial top pick** — the item at rank 1 when the discovery is created. It is
-   immutable and is what History restores by default.
-2. **Current top pick** — whatever the user is viewing after Rotate or Make Top
-   Pick. It is client-side state.
-3. **Promoted top pick** — if **P-08** is approved, an explicit Make Top Pick
-   choice may be persisted separately for analytics or future UI. It does not
-   change the History default, which remains the initial top pick.
+   immutable, carries the **Top pick** badge, and is what History restores by
+   default.
+2. **Featured card** — whatever the user is viewing in the main card after Rotate
+   or a promotion. It is client-side state and does not affect the badge.
+3. **Promoted top pick** — if **P-08** is approved, an explicit promotion may be
+   persisted separately for analytics or future UI. It does not change the
+   History default, which remains the initial top pick.
 
 ### 5.2 Rotate behaviour
 
-- Choose uniformly at random from the four items that are not the current top
-  pick.
-- Never select the current top pick.
+- Choose uniformly at random from the four items that are not the featured card.
+- Never select the featured card.
 - Do not call the backend.
 - Do not consume quota.
-- If fewer than two items exist, keep the current top pick and do not error.
+- If fewer than two items exist, keep the featured card and do not error.
 - Do not track longer rotation history in the MVP. A user can rotate back to an
   item they saw earlier; this is allowed by the current definition. See **P-07**
   if the product wants a "recently shown" avoidance rule.
@@ -405,12 +421,19 @@ This is a simulation of the production pipeline, not a recommendation model.
 
 The results screen separates the set into:
 
-- One **top pick** card with a **Rotate** button.
-- Four **alternative** cards, each with **Make Top Pick** and **Save**.
+- One **featured** card with a **Rotate** button.
+- Four **alternative** cards. Tapping anywhere on a card features it; **Save**
+  stays a separate control.
 
 Rotate picks a random alternative, animates the new card into place, and shows a
-"no session used" confirmation. **Make Top Pick** promotes a chosen alternative
-directly. Both are instantaneous and local.
+"no session used" confirmation. Tapping an alternative features it directly.
+Both are instantaneous and local.
+
+The **Top pick** badge marks rank 1 only. While rank 1 is featured, the card
+carries the badge, the "Tonight's pick · top of 5" kicker, and the top-ranked
+trust row. Once another pick is promoted, the featured card reads "Your pick ·
+one of 5" with no badge or rank chip, and rank 1 returns to the shortlist with
+its own **Top pick** badge.
 
 **Draw Again** re-runs the whole find animation, builds a fresh five, and
 consumes one session.
@@ -419,8 +442,9 @@ The shortlist is returned in build order: mood-matched picks first, so the first
 item is the best match for the chosen mood.
 
 > **Ranking rule:** the initial top pick is **rank 1** of the five —
-> `state.topId = state.picks[0].id`. It is never a random draw. Rotate can still
-> move the current top pick to any of the other four for free.
+> `state.topId = state.picks[0].id`. It is never a random draw. Rotate and
+> promotion can feature any of the other four for free, but the badge stays on
+> rank 1.
 
 ### 7.5 Daily quota
 
@@ -451,15 +475,18 @@ preserves:
 Replaying a History entry displays the original five recommendations and the
 initial top pick. It does not generate a new set and does not consume quota.
 Rotating or promoting inside a replayed discovery is free and only changes the
-view.
+view; the **Top pick** badge still tracks rank 1, not the featured card.
 
-The History list marks the stored initial top pick on its mini poster with a
-**Top pick** badge. It does not show a recommendation count.
+The History list marks each discovery's stored initial top pick on its mini
+poster with a **Top pick** badge. It does not show a recommendation count.
 
 Clicking a specific mini poster is an explicit shortcut that opens the discovery
 with that pick featured. This is a view-only override; it does not rewrite the
 stored initial top pick. Opening the discovery normally restores the stored
 initial top pick.
+
+The history detail screen mirrors the results layout — one featured card, four
+alternatives, badges bound to rank 1 — with **Back to History** above it.
 
 Deleting a record uses an Undo toast. **Clear all** keeps its in-button
 confirmation.
@@ -472,6 +499,17 @@ Favorites are independent of History:
 - Saving and removing favorites never uses quota.
 - Deleting a discovery does not delete its saved favorites.
 - Older saved data remains readable when fields are missing.
+- Clicking a favorite opens a detail view with its artwork, why/blurb, saved
+  date, **Back**, and **Remove**. It shows no Rotate action.
+- A favorite that was rank 1 of its discovery keeps the **Top pick** badge in
+  the list and the detail view. Rank-1 status is captured when the favorite is
+  saved, so promoting a different card later does not add the badge.
+- The detail view links to the discovery it came from — "View the other four
+  from this discovery" — which opens the History record with that pick featured.
+  The link is hidden if that record was deleted; the favorite itself remains.
+- Each favorite stores `savedAt`, an optional `topPick` flag, and an optional
+  `historyId`. Older favorites without those fields still load, with no badge
+  and no history link.
 
 ### 7.8 Prototype-only testing control
 
@@ -702,7 +740,7 @@ Responsibilities:
 - Collect mood, activity, music format, optional location, and timezone.
 - Send the answers to the backend through an HTTP REST API.
 - Display the top pick and the four alternatives.
-- Handle Rotate locally; handle Make Top Pick locally unless the optional
+- Handle Rotate locally; handle promotion locally unless the optional
   **P-08** promotion record is approved.
 - Provide Favorites and History views.
 - Show quota, loading, error, and empty states.
@@ -729,8 +767,8 @@ Routes are **PROPOSED**; the exact router is an implementation detail.
 ### 9.2 Client state
 
 - The server is the source of truth for discoveries, favorites, and quota.
-- The current top pick is client-side presentation state.
-- Rotate never calls the backend. Make Top Pick does not call the backend unless
+- The featured card is client-side presentation state.
+- Rotate never calls the backend. Promotion does not call the backend unless
   the optional **P-08** promotion record is approved.
 - Rotations are not persisted across a full page reload. A reload shows the
   initial top pick from the saved discovery. If **P-08** is approved, the
@@ -1632,9 +1670,9 @@ grants permission to redistribute catalogue metadata or images.
 - Preserve the five-successful-discoveries-per-day limit.
 - Avoid unnecessary LLM calls. Use one LLM call on the normal path and at most
   two calls including repair.
-- Keep Rotate and Make Top Pick as frontend presentation operations. They must
-  not call the LLM or create a new discovery. If **P-08** is approved, Make Top
-  Pick may send a small persistence request for the promoted choice; that request
+- Keep Rotate and promotion as frontend presentation operations. They must
+  not call the LLM or create a new discovery. If **P-08** is approved, the
+  promotion may send a small persistence request for the promoted choice; that request
   must not invoke ranking, retrieve candidates, or consume quota.
 - Cache catalogue responses only where provider terms permit. On Vercel
   Functions, in-memory caching is best-effort and per-instance.
@@ -1770,8 +1808,8 @@ until the product owner accepts it. An **OPEN** item needs a decision. A
 | **P-04** | What content preferences and safety filters apply? | A public product needs a defensible default and cannot rely on provider metadata being complete. | Provider safe filters where available; exclude adult content; general-audience default; no maturity controls in the MVP; add reporting post-MVP. | **PROPOSED** | May exclude relevant edgy content; filters vary by provider. Legal/privacy review required. |
 | **P-05** | What language and region behaviour is required? | Affects catalogue queries, metadata quality, UI scope, and evaluation. | English UI and English catalogue results by default; accept custom moods in any language; store optional locale; full i18n post-MVP. | **PROPOSED** | Non-English users receive English results. Regional availability is not promised. |
 | **P-06** | How does Surprise Me choose its media combination? | The product promises a flexible 2–5 type mix, but "random" needs a concrete distribution and slot rule. | Weighted choice of 2–5 distinct types (20/40/25/15), then allocate five slots with at least one per chosen type and a cap of three. | **PROPOSED** | Random plans can produce uneven sets; that is intentional. A fixed plan would be more predictable but less surprising. |
-| **P-07** | Should Rotate avoid showing the same top pick repeatedly? | The current rule only excludes the current top pick. Over several rotations, earlier picks can return. | Keep uniform random selection from the other four; no longer memory in the MVP. | **PROPOSED** | Simple and consistent with "random". An "avoid last two" rule is a small post-MVP enhancement. |
-| **P-08** | Should the final promoted top pick be stored separately from the initial top pick? | The current model stores only the initial rank-1 pick. User promotion is lost, which limits analytics and future "your pick" features. | Store immutable `initial_top_pick_catalog_id`; optionally store `promoted_top_pick_catalog_id` and `promoted_at` on explicit Make Top Pick only. Do not persist Rotate. History still opens with the initial top pick. | **PROPOSED** | Adds a write and an endpoint if persisted. Avoids rewriting History semantics. Analytics value versus extra complexity. |
+| **P-07** | Should Rotate avoid showing the same pick repeatedly? | The current rule only excludes the featured card. Over several rotations, earlier picks can return. | Keep uniform random selection from the other four; no longer memory in the MVP. | **PROPOSED** | Simple and consistent with "random". An "avoid last two" rule is a small post-MVP enhancement. |
+| **P-08** | Should the final promoted top pick be stored separately from the initial top pick? | The current model stores only the initial rank-1 pick. User promotion is lost, which limits analytics and future "your pick" features. | Store immutable `initial_top_pick_catalog_id`; optionally store `promoted_top_pick_catalog_id` and `promoted_at` on explicit promotion only. Do not persist Rotate. History still opens with the initial top pick. | **PROPOSED** | Adds a write and an endpoint if persisted. Avoids rewriting History semantics. Analytics value versus extra complexity. |
 | **P-09** | Does "podcast" mean a show or an episode? | The prototype recommends episodes, while the activity label and some wording say "podcasts". This changes identity, freshness, and UI copy. | Recommend **episodes**; keep the activity label "Listen to a podcast"; store feed ID + episode ID and display both the show title and the episode title. | **PROPOSED** | Episodes go stale faster; shows are more evergreen but less specific. Verify Podcast Index metadata. |
 | **P-10** | Is location used for weather, and how? | Location adds context but brings geocoding, privacy, third-party API, and failure-handling scope. | MVP: optional city text passed to the ranking prompt as context only. No browser geolocation, coordinates, or weather API. Weather post-MVP. | **PROPOSED** | Location adds little signal without weather; the differentiated weather experience is delayed. Verify Open-Meteo terms if added. |
 | **P-11** | How long is History retained? | Retention affects privacy, storage, and user expectations. The prototype keeps records indefinitely. | Keep until the user deletes it for the MVP; publish a retention policy before launch; add automatic expiry post-MVP if needed. | **OPEN** | Indefinite retention is simple but may create privacy obligations. A 12-month default is a possible policy but needs approval. |
@@ -1899,7 +1937,7 @@ states. It is intentionally narrow, not a demo with mock data.
 - Optional city text; no weather or geolocation requirement (**P-10**).
 - Exactly five recommendations per successful discovery.
 - Initial top pick = rank 1; four alternatives.
-- Rotate and Make Top Pick, free and client-side (Make Top Pick persistence only
+- Rotate and promotion, free and client-side (promotion persistence only
   if **P-08** is approved).
 - Draw Again, consuming one discovery.
 - Daily limit of five successful discoveries.
@@ -2050,7 +2088,7 @@ states. It is intentionally narrow, not a demo with mock data.
 - The first five successful discoveries of a local day succeed.
 - The sixth returns `429 QUOTA_EXHAUSTED` with a correct `resetAt`.
 - A failed generation does not increment the counter.
-- Rotate, Make Top Pick, History replay, Favorites, and History deletion do not
+- Rotate, promotion, History replay, Favorites, and History deletion do not
   increment the counter.
 - A retry with the same idempotency key returns the original discovery and does
   not increment the counter.
@@ -2059,19 +2097,20 @@ states. It is intentionally narrow, not a demo with mock data.
 - With zero quota, the client shows the limit screen and keeps History and
   replay available.
 
-### 19.3 Rotate and Make Top Pick
+### 19.3 Rotate and promotion
 
-- Rotate selects one of the four non-current items and changes the current top
-  pick.
+- Rotate selects one of the four non-featured items and changes the featured card.
 - Rotate makes no network request and consumes no quota.
 - Rotate with fewer than two items is a no-op, not an error.
-- Make Top Pick sets the current top pick to the chosen alternative.
-- Make Top Pick makes no network request and consumes no quota, unless **P-08**
+- Promotion features the alternative the user tapped.
+- Promotion makes no network request and consumes no quota, unless **P-08**
   is approved and a persistence call is made.
+- The **Top pick** badge stays on rank 1 through both actions; it is never
+  transferred to the featured card.
 - A full reload of a discovery shows the initial top pick, not the last rotation.
   A persisted promoted pick (if **P-08** is approved) does not change this
   default.
-- In History replay, Rotate and Make Top Pick change only the view and do not
+- In History replay, Rotate and promotion change only the view and do not
   rewrite the stored discovery.
 
 ### 19.4 History
@@ -2138,7 +2177,7 @@ states. It is intentionally narrow, not a demo with mock data.
 - The total generation budget fits within the Vercel function duration limit, or
   the API returns a clear timeout error.
 - Request-size, response-size, memory, and package-size limits are respected.
-- Rotate and Make Top Pick do not call the LLM.
+- Rotate and promotion do not call the LLM.
 - LLM token usage and estimated cost per discovery are recorded.
 - Vercel, Neon, DeepSeek, and catalogue usage are monitored with alerts before
   free-tier limits are exhausted.
@@ -2166,7 +2205,7 @@ states. It is intentionally narrow, not a demo with mock data.
 | LLM returns the wrong media plan | Reject and repair or fallback | Python validation |
 | Catalogue API unavailable | Retry with backoff; use a fresh cache if available; otherwise return a clear error | Catalogue adapter |
 | LLM API unavailable | Retry once; optionally fall back to deterministic ranking; otherwise return a clear error | Ranking service |
-| Rotate with fewer than two items | Keep the current top pick; do not error | React |
+| Rotate with fewer than two items | Keep the featured card; do not error | React |
 | History replay | Show the stored original five and the initial top pick; do not generate a new set or consume quota | FastAPI + PostgreSQL; React History |
 | History record deleted while open in another tab | Show a clear "no longer available" state | React + API |
 | Favorite persistence | Favorites remain when a discovery is deleted; saving uses no quota | PostgreSQL; React Favorites |
@@ -2262,8 +2301,8 @@ user to rotate again for free.
   what order?*
 - **Python** answers: *are these five real, allowed, unique, and rule-compliant?*
 - **PostgreSQL** answers: *what did this user discover, and when?*
-- **React** answers: *which one is the current top pick, and how do we show the
-  other four clearly?*
+- **React** answers: *which pick is featured, and how do we show the other four
+  clearly?*
 
 If the LLM returns an ID that was not in the TMDB pool, validation rejects the
 response. The model cannot smuggle in a title that the catalogue did not supply.
@@ -2310,7 +2349,7 @@ Scope:
 - Music format selection.
 - Five recommendation cards.
 - Initial Top Pick.
-- Rotate and Make Top Pick.
+- Rotate and promotion.
 - Draw Again.
 - Favorites.
 - History and replay.
@@ -2423,7 +2462,7 @@ Acceptance criteria:
 - Data persists correctly.
 - Daily quota is enforced by the backend.
 - History and favorites behave consistently.
-- Rotate and Make Top Pick remain free.
+- Rotate and promotion remain free.
 - Idempotency prevents double-charging.
 
 **Gate:** Do not start Phase 5 until Phase 4 is accepted.

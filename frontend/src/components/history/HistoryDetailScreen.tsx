@@ -13,6 +13,8 @@ interface HistoryDetailScreenProps {
   onRotate: () => void
   onMakeTop: (id: string) => void
   onBack: () => void
+  /** Back-button label; defaults to the History list. */
+  backLabel?: string
 }
 
 export default function HistoryDetailScreen({
@@ -23,6 +25,7 @@ export default function HistoryDetailScreen({
   onRotate,
   onMakeTop,
   onBack,
+  backLabel = 'Back to History',
 }: HistoryDetailScreenProps) {
   const when = historyDateParts(record.createdAt)
   const mood = historyMoodMeta(record)
@@ -51,7 +54,7 @@ export default function HistoryDetailScreen({
     <section className="screen history-detail-screen" aria-label="A previous discovery">
       <div className="history-detail-top">
         <button type="button" className="btn ghost sm back-link" onClick={onBack}>
-          <span aria-hidden="true">←</span> Back to History
+          <span aria-hidden="true">←</span> {backLabel}
         </button>
         <div className="context-chips">
           <span className="chip">{mood.emoji} {mood.label}</span>

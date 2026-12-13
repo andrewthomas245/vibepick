@@ -37,8 +37,9 @@ server, and the Vercel service calls the same exported handler.
 4. Acceptance test: open `/api/health` (expect `tmdb: true`, the model
    name), then run one full quiz end to end on the live URL.
 
-Every `git push` to main redeploys the whole thing — frontend and API
-together.
+Every `git push` to main that touches code redeploys the whole thing —
+frontend and API together. Documentation-only commits are skipped (next
+section).
 
 ## Skipping docs-only builds
 
@@ -63,8 +64,22 @@ Keep this at the **project** level: a top-level `ignoreCommand` in
 `vercel.json` is invalid while `services` is configured, and a
 per-service `ignoreCommand` is not applied by the services build.
 
+Confirm the setting with `vercel project inspect vibepick`, or in a
+docs-only deployment's build log:
+
+```
+Running "git diff --quiet HEAD^ HEAD -- ..."
+The deployment was canceled because the Ignored Build Step command returned exit code 0.
+```
+
 A skipped build leaves the current production deployment and alias
-untouched.
+untouched. Production keeps serving the last built commit.
+
+The command compares `HEAD` with `HEAD^`, so it inspects the newest
+commit only. Normal one-commit pushes are exact. If you ever push
+several commits at once, only the last commit's diff is checked — end a
+mixed push with a code commit, or replace `HEAD^` with the previous
+deployed SHA (`VERCEL_GIT_PREVIOUS_SHA`) if you need range semantics.
 
 ## What changes between environments
 

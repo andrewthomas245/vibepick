@@ -52,7 +52,7 @@ export default function TopPickCard({
         <span className="poster-emoji" aria-hidden="true">{item.emoji}</span>
         <CoverArt item={item} />
         <span className="poster-medium">{media.icon} {media.label}</span>
-        {!favorite && rankOne && <span className="poster-flag">Top pick</span>}
+        {rankOne && <span className="poster-flag">Top pick</span>}
         {item.rating > 0 && <span className="poster-rating">★ {item.rating.toFixed(1)}</span>}
       </div>
       <div className="pick-info">

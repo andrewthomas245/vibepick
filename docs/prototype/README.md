@@ -5,7 +5,18 @@
 > **The single authoritative specification is [`SPECS.md`](SPECS.md).**
 > This README contains as-built notes for the static prototype only.
 
-This document describes the shipped interaction model, mock catalogue,
+> **The live app has moved past this prototype (13 December 2026).** In the
+> deployed build at <https://vibepick-ivory.vercel.app>:
+> - tapping an alternative card features it — there is no separate **Make top
+>   pick** button;
+> - the **Top pick** badge stays on the immutable rank-1 pick and follows that
+>   item into the shortlist, instead of marking whatever card is featured;
+> - favorites open a detail view with Back and Remove; a favorite that was rank 1
+>   keeps the **Top pick** badge and links back to its discovery in History.
+>
+> Everything below still describes the static prototype accurately.
+
+This document describes the prototype's interaction model, mock catalogue,
 recommendation rules, persistence, and known limits of the static prototype. The
 earlier wheel-based React + FastAPI build has been archived outside the
 repository and is no longer part of it.

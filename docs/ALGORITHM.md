@@ -171,7 +171,8 @@ Design notes:
 Sort descending, apply exclusions and dedupe, take five. **Rank 1 is the
 highest score and becomes the top pick — never a random draw** (spec:
 "top-ranked match"). The rest fill the shortlist in rank order. Rotate and
-make-top merely reorder the same five, cost nothing, and consume no session.
+tapping a card only change which pick is featured: they cost nothing, consume
+no session, and never move the rank-1 badge.
 
 If fewer than five solid candidates survive (rare, ultra-narrow moods),
 the entire draw falls back to the curated catalog and **consumes no
@@ -193,8 +194,7 @@ animation, 8.2 crowd rating") and the real API overview as the blurb.
 | Action | Cost |
 |---|---|
 | First find / draw again | 1 session |
-| Rotate top pick | free |
-| Make-top from shortlist | free |
+| Rotate / feature another pick | free |
 | Failed generation | **0 sessions** |
 
 Five sessions per day, client-side, with the prototype's exact storage keys.
