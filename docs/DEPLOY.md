@@ -40,6 +40,20 @@ server, and the Vercel service calls the same exported handler.
 Every `git push` to main redeploys the whole thing — frontend and API
 together.
 
+## Skipping docs-only builds
+
+Both services declare an `ignoreCommand` in `vercel.json`:
+
+```
+git diff --quiet HEAD^ HEAD -- ':(top)frontend' ':(top)backend' ':(top)vercel.json'
+```
+
+Exit `0` means "no code changed" and Vercel skips the build; exit `1`
+continues. A commit that touches only `docs/`, `README.md`, or other
+non-code files therefore does not produce a new deployment. The command
+must live **inside each service** — a top-level `ignoreCommand` is
+invalid when `services` is used.
+
 ## What changes between environments
 
 | | Local (`npm run dev`) | Vercel |

@@ -110,6 +110,11 @@ both. Full setup, environment variables, and the split-backend-later path:
 - **Free:** rotate, make top pick, save/remove favorites, browse History, replay
   a discovery, delete a history record.
 - **Top pick** is rank 1 of the current set; rotate only moves the current view.
+- **Promote by tapping.** Clicking an alternative card makes it the top pick
+  (free, no session). Only the card currently in the top slot carries the
+  **Top pick** badge; Save is a separate control.
+- **Favorites open on click.** A saved item expands into a detail view with its
+  artwork, why/blurb, saved date, Back, and Remove.
 - **Albums and individual songs never mix** in one discovery.
 - **No ratings floor** — only vote-count/signal floors.
 - History and favorites are independent: deleting a discovery keeps its
