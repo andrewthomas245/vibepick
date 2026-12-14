@@ -3450,6 +3450,9 @@
       /* Phones centre the saved-discovery vibe details. */
       .history-detail-meta { justify-content: center; }
 
+      /* Let the long "other four" button shrink instead of overflowing. */
+      .fav-source .btn { flex: 0 1 auto; max-width: 100%; }
+
       .topbar-inner { padding: 10px 10px; gap: 6px; }
 
       .logo { gap: 7px; }
