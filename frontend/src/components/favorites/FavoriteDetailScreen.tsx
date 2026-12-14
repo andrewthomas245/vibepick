@@ -1,5 +1,5 @@
 import type { SavedItem } from '../../favorites'
-import { historyDateCompact } from '../../history'
+import { historyDateCompact, historyDateParts } from '../../history'
 import TopPickCard from '../results/TopPickCard'
 
 interface FavoriteDetailScreenProps {
@@ -23,7 +23,9 @@ export default function FavoriteDetailScreen({
   onRemove,
 }: FavoriteDetailScreenProps) {
   const savedDate = new Date(item.savedAt)
-  const savedOn = Number.isNaN(savedDate.getTime()) ? '' : historyDateCompact(savedDate.toISOString())
+  const savedIso = Number.isNaN(savedDate.getTime()) ? '' : savedDate.toISOString()
+  const savedOn = savedIso ? historyDateCompact(savedIso) : ''
+  const savedTime = savedIso ? historyDateParts(savedIso).time : ''
 
   return (
     <section className="screen history-detail-screen favorite-detail-screen" aria-label="A saved favorite">
@@ -32,7 +34,12 @@ export default function FavoriteDetailScreen({
           <button type="button" className="btn ghost sm back-link" onClick={onBack}>
             <span aria-hidden="true">←</span> Back to Favorites
           </button>
-          {savedOn && <span className="history-detail-when">Saved {savedOn}</span>}
+          {savedOn && (
+            <span className="history-detail-when">
+              <span className="history-when-label">Saved </span>
+              {savedOn}{savedTime ? ` · ${savedTime}` : ''}
+            </span>
+          )}
         </div>
       </div>
 
