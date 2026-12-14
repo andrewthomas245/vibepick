@@ -98,6 +98,22 @@
       padding-top: env(safe-area-inset-top);
     }
 
+    /* On phones / standalone iOS the blurred backdrop can soften text and
+       smear content behind the status bar near the Dynamic Island. Use an
+       opaque header there so the bar stays crisp edge to edge. */
+    @media (max-width: 760px), (hover: none) and (pointer: coarse) {
+      .topbar {
+        background: linear-gradient(
+          to bottom,
+          #09080d 0%,
+          rgba(9, 8, 13, 0.97) 70%,
+          rgba(9, 8, 13, 0.92) 100%
+        );
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+    }
+
     .topbar-inner {
       display: flex;
       flex-wrap: nowrap;
