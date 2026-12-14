@@ -2569,26 +2569,16 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px 16px;
-    }
-
-    .history-meta-line {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
       gap: 4px 0;
-      min-width: 0;
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.78rem;
-      line-height: 1.45;
     }
 
     .history-meta-item {
       display: inline-flex;
       align-items: center;
       min-width: 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.45;
     }
 
     .history-meta-dot {
@@ -2597,12 +2587,13 @@
       opacity: 0.55;
     }
 
-    .history-meta-line > .history-meta-item:last-child .history-meta-dot { display: none; }
+    .history-detail-meta > .history-meta-item:last-of-type .history-meta-dot { display: none; }
 
     .history-meta-top { color: var(--amber); }
 
     .history-detail-status {
       flex: none;
+      margin-left: auto;
       padding: 4px 9px;
       font-size: 0.66rem;
     }
@@ -3354,6 +3345,15 @@
 
       .fav-pill .fav-label-text { display: none; }
 
+      /* Keep the saved-discovery meta tidy on phones: no orphan separator
+         dots, and the verified badge follows the vibe details, right-aligned. */
+      .history-detail-meta {
+        align-items: center;
+        gap: 4px 10px;
+      }
+
+      .history-meta-dot { display: none; }
+
       .history-day-title { font-size: 1.05rem; }
 
       .history-card { padding: 16px; }
@@ -3447,6 +3447,12 @@
       }
 
       .limit-actions .btn { width: 100%; }
+    }
+
+    /* Narrow phones: dropping the "Discovered" label keeps the Back button
+       and date together on one line. */
+    @media (max-width: 419px) {
+      .history-when-label { display: none; }
     }
 
     @media (max-width: 480px) {

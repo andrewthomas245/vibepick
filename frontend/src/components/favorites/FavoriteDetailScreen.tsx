@@ -37,15 +37,13 @@ export default function FavoriteDetailScreen({
           {savedOn && <span className="history-detail-when">Saved {savedOn}</span>}
         </div>
         <div className="history-detail-meta">
-          <p className="history-meta-line">
-            <span className="history-meta-item">
-              {media.icon} {media.label}
-              {item.topPick && <span className="history-meta-dot" aria-hidden="true">·</span>}
-            </span>
-            {item.topPick && (
-              <span className="history-meta-item history-meta-top">★ Top pick</span>
-            )}
-          </p>
+          <span className="history-meta-item">
+            {media.icon} {media.label}
+            {item.topPick && <span className="history-meta-dot" aria-hidden="true">·</span>}
+          </span>
+          {item.topPick && (
+            <span className="history-meta-item history-meta-top">★ Top pick</span>
+          )}
           <span className="chip chip-verified history-detail-status">♡ Saved for later</span>
         </div>
       </div>

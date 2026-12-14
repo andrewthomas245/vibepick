@@ -62,23 +62,22 @@ export default function HistoryDetailScreen({
             <span aria-hidden="true">←</span> {backLabel}
           </button>
           <span className="history-detail-when">
-            Discovered {whenShort}{when.time ? ` · ${when.time}` : ''}
+            <span className="history-when-label">Discovered </span>
+            {whenShort}{when.time ? ` · ${when.time}` : ''}
           </span>
         </div>
         <div className="history-detail-meta">
-          <p className="history-meta-line">
-            <span className="history-meta-item">
-              {mood.emoji} {mood.label}
-              <span className="history-meta-dot" aria-hidden="true">·</span>
-            </span>
-            <span className="history-meta-item">
-              {intent.emoji} {intent.label}
-              {record.city && <span className="history-meta-dot" aria-hidden="true">·</span>}
-            </span>
-            {record.city && (
-              <span className="history-meta-item">{historyCityLabel(record.city)}</span>
-            )}
-          </p>
+          <span className="history-meta-item">
+            {mood.emoji} {mood.label}
+            <span className="history-meta-dot" aria-hidden="true">·</span>
+          </span>
+          <span className="history-meta-item">
+            {intent.emoji} {intent.label}
+            {record.city && <span className="history-meta-dot" aria-hidden="true">·</span>}
+          </span>
+          {record.city && (
+            <span className="history-meta-item">{historyCityLabel(record.city)}</span>
+          )}
           <span className="chip chip-verified history-detail-status">✓ {record.picks.length} verified</span>
         </div>
       </div>
