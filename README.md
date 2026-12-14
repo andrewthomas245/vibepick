@@ -64,10 +64,10 @@ Only one preview plays at a time. It stops on navigation, rotate or a new draw �
 except when the very same item stays featured, as when a saved favourite opens
 its original five. A top-bar **Autoplay** switch (off by default, persisted in
 `localStorage`) starts the featured song's preview automatically after a find,
-a rotate/feature action, or promoting a song to the top pick (songs only —
-albums and podcasts have no clip). The setup quiz offers Continue on the mood
-and format steps when returning through "Adjust the vibe", so an existing
-choice does not need to be re-selected. Spotify's own preview URLs were retired
+a rotate/feature action, promoting a song to the top pick, or opening a saved
+favourite song (songs only — albums and podcasts have no clip). The setup quiz
+offers Continue on the mood and format steps when returning through "Adjust the
+vibe", so an existing choice does not need to be re-selected. Spotify's own preview URLs were retired
 for new apps in November 2024, so the audio is Apple's. Apple links resolve to the exact
 track/album/show through the keyless iTunes API, falling back to an Apple
 search page. Spotify resolves to the exact item when `SPOTIFY_CLIENT_ID` and

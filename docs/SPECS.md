@@ -58,8 +58,8 @@ the app is not installed.
 **Revision 2.6 (as built, 14 December 2026):** Editing a vibe no longer requires
 re-selecting an existing answer. A first run keeps the original flow: Continue
 on the location step, while preset moods, music formats and activities
-auto-advance. When editing (Adjust the vibe or a Review pencil), preset moods
-and activities wait for Continue and never auto-advance. A top-bar **Autoplay**
+auto-advance. When editing (Adjust the vibe or a Review pencil), preset moods,
+music formats and activities wait for Continue and never auto-advance. A top-bar **Autoplay**
 switch (off by default, persisted in `localStorage`) starts the featured song's
 Apple preview after a find, a rotate, a promotion to top pick or opening a
 saved favourite song. Starting a new preview stops the previous one; drawing
