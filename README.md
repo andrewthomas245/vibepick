@@ -119,13 +119,35 @@ cd backend
 npm install
 npm run dev
 
-# 3. Frontend (terminal 2) — Vite dev server on :5173, /api proxied to :8787
+# 3. Frontend (terminal 2) — Vite dev server, /api proxied to :8787
 cd frontend
 npm install
 npm run dev
 ```
 
-Checks before committing:
+Open the URL Vite prints. It normally uses `http://localhost:5173`, but if that
+port is already taken by another project Vite moves to the next free port (for
+example `http://localhost:5199`) — don't assume 5173 is this app. To pin a port:
+
+```powershell
+npm run dev -- --port 5199 --strictPort
+```
+
+Check the backend is healthy and proxying keys correctly:
+
+```powershell
+Invoke-WebRequest http://localhost:8787/api/health -UseBasicParsing
+# {"ok":true,"tmdb":true,"llm":true,"llmModel":"..."}
+```
+
+`npm start` in `backend/` runs the same code as a normal always-on server; on
+Vercel the exported handler is used instead, so the backend stays deployable
+both ways from the same commit.
+
+### Checks before committing
+
+There is no automated browser test suite; run the static checks and a quick
+manual pass on the local URL.
 
 ```powershell
 cd frontend
@@ -134,17 +156,51 @@ npm run lint
 npm run build
 ```
 
-`npm start` in `backend/` runs the same code as a normal always-on server; on
-Vercel the exported handler is used instead, so the backend stays deployable
-both ways from the same commit.
+Manual smoke pass:
+
+1. **Fresh find:** location Continue → preset mood auto-advances → picking
+   auto-advances → **Find my 5 picks** consumes one session and shows results.
+2. **Edit flow:** **Adjust the vibe** → location shows Continue; preset mood and
+   picking show Continue and do **not** auto-advance; custom mood keeps its
+   textarea + Continue and waits.
+3. **Autoplay:** toggle the top-bar switch on; a featured song starts playing
+   after a find, rotate, make-top-pick or opening a saved favorite song. Rotating
+   stops the old clip before playing the new one; turning autoplay off leaves
+   rotations silent. Albums/podcasts have no clip.
+4. **Layouts/state:** top bar stays on one row at narrow widths; Favorites,
+   History, Draw again and Rotate behave as expected.
+5. **Reset local state:** use the dev-only **Reset limit** control or clear the
+   localStorage keys below. The control is stripped from production builds.
 
 ## Deployment
 
 One Vercel project, two services (`frontend` + `backend`), with `/api/*` routed
-to the backend and everything else to the frontend. A push to `main` that touches
-code redeploys both; commits that only change documentation are skipped by the
-project's Ignored Build Step. Full setup, environment variables, the skip rule,
-and the split-backend-later path: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+to the backend and everything else to the frontend.
+
+```powershell
+git add -A
+git commit -m "Describe the change"
+git push origin main
+```
+
+A push to `main` that touches `frontend/`, `backend/` or `vercel.json`
+automatically builds and deploys both services. Commits that only change
+documentation are skipped by the project's Ignored Build Step, leaving the
+current production deployment in place.
+
+Verify a deploy:
+
+```powershell
+vercel ls --environment production   # use `vercel.cmd` on Windows if .ps1 scripts are blocked
+Invoke-WebRequest https://vibepick-ivory.vercel.app/api/health -UseBasicParsing
+# The live index.html should reference the new frontend asset hashes.
+```
+
+`vercel ls --environment production` (or `vercel.cmd` on Windows) should show the
+newest production deployment as **Ready**, and
+<https://vibepick-ivory.vercel.app> should serve the updated build. Full setup,
+environment variables, the docs-only skip rule, and the split-backend-later
+path: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Product rules quick reference
 
@@ -180,6 +236,7 @@ Browser storage keys (also used by the static prototype):
 | `vibepick-proto-sessions-v1` | Local day and discoveries used (max five) |
 | `vibepick-proto-history-v1` | Discovery records, newest first, including `topId` |
 | `vibepick-proto-favorites-v2` | Saved items across all six media types |
+| `vibepick-autoplay-v1` | Music preview autoplay preference (`1` when on) |
 
 The dev-only **Reset limit** control is gated behind `import.meta.env.DEV` and
 is stripped from production builds.

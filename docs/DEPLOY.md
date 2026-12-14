@@ -122,12 +122,54 @@ refactor needed:
 
 The backend stays deployable both ways from the same commit.
 
-## Local development (unchanged)
+## Local run, test and deploy flow
 
 ```powershell
-# backend (terminal 1)  — :8787, hot reload + .env
+# backend (terminal 1) — :8787, hot reload + backend/.env
 cd backend ; npm run dev
 
-# frontend (terminal 2) — :5173, vite proxy forwards /api to :8787
+# frontend (terminal 2) — Vite dev server, /api proxy forwards to :8787
 cd frontend ; npm run dev
 ```
+
+Use the URL Vite prints. It normally starts on `http://localhost:5173`, but
+moves to the next free port when another project already owns 5173 (for example
+`http://localhost:5199`); check the terminal output rather than assuming the
+port. Pin one with:
+
+```powershell
+cd frontend ; npm run dev -- --port 5199 --strictPort
+```
+
+Before committing:
+
+```powershell
+cd frontend
+npm run typecheck
+npm run lint
+npm run build
+```
+
+Then run a quick manual smoke pass on the local URL (details in the README):
+fresh quiz auto-advance, edit/Adjust-the-vibe Continue flow, autoplay on
+find/rotate/make-top/favorite and stop-on-rotate, plus History/Favorites and the
+single-row top bar at narrow widths. Use the dev-only **Reset limit** button or
+clear localStorage keys to reset sessions/state locally.
+
+Deploying:
+
+```powershell
+git push origin main
+```
+
+Vercel deploys **production** automatically when the commit changes
+`frontend/`, `backend/` or `vercel.json` (docs-only commits are skipped). Confirm
+the deployment and live result:
+
+```powershell
+vercel.cmd ls --environment production   # Ready; use vercel.cmd on Windows if .ps1 is blocked
+Invoke-WebRequest https://vibepick-ivory.vercel.app/api/health -UseBasicParsing
+```
+
+Also check that `https://vibepick-ivory.vercel.app` serves the new frontend
+asset hashes, not an older cached bundle.
