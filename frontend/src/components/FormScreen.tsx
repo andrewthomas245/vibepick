@@ -21,13 +21,25 @@ interface FormScreenProps {
   onAnswers: (patch: Partial<QuizAnswers>) => void
   step: number
   onStep: (step: number) => void
+  /** Revising an existing vibe: require Continue instead of auto-advancing. */
+  editing: boolean
+  onStartEditing: () => void
   /** Step 0 back, or the ✕ button — both leave the quiz. */
   onExit: () => void
   /** The Find button — wired to results in the next chunk. */
   onFind: () => void
 }
 
-export default function FormScreen({ answers, onAnswers, step, onStep, onExit, onFind }: FormScreenProps) {
+export default function FormScreen({
+  answers,
+  onAnswers,
+  step,
+  onStep,
+  editing,
+  onStartEditing,
+  onExit,
+  onFind,
+}: FormScreenProps) {
   const { announce } = useUI()
   const cardRef = useRef<HTMLDivElement>(null)
   const advanceTimerRef = useRef<number | null>(null)
@@ -53,10 +65,11 @@ export default function FormScreen({ answers, onAnswers, step, onStep, onExit, o
     )
   }
 
-  /** Presets and formats auto-advance after a short beat (R-22-style gating
-   *  stays manual). Skipped entirely under prefers-reduced-motion. */
+  /** Presets and formats auto-advance after a short beat on a first run.
+   *  When revising an existing vibe the user controls the pace with Continue. */
   const scheduleAdvance = (target: number) => {
     clearAdvance()
+    if (editing) return
     advanceTimerRef.current = window.setTimeout(() => {
       advanceTimerRef.current = null
       goToStep(target)
@@ -84,6 +97,11 @@ export default function FormScreen({ answers, onAnswers, step, onStep, onExit, o
   const handleNext = () => {
     if (step === 0) goToStep(1)
     else if (step === 1 && moodIsValid(answers)) goToStep(2)
+    else if (
+      step === 2 &&
+      answers.intent &&
+      (answers.intent !== 'music' || Boolean(answers.musicFormat))
+    ) goToStep(3)
   }
 
   const handleSelectMood = (id: string) => {
@@ -156,6 +174,7 @@ export default function FormScreen({ answers, onAnswers, step, onStep, onExit, o
           {step === 1 && (
             <MoodStep
               answers={answers}
+              editing={editing}
               onSelectMood={handleSelectMood}
               onCustomMoodChange={(text) => onAnswers({ customMood: text })}
               onNext={handleNext}
@@ -165,14 +184,19 @@ export default function FormScreen({ answers, onAnswers, step, onStep, onExit, o
             <IntentStep
               intent={answers.intent}
               musicFormat={answers.musicFormat}
+              editing={editing}
               onSelectIntent={handleSelectIntent}
               onSelectMusicFormat={handleSelectMusicFormat}
+              onNext={handleNext}
             />
           )}
           {step === 3 && (
             <ReviewStep
               answers={answers}
-              onEditStep={goToStep}
+              onEditStep={(target) => {
+                onStartEditing()
+                goToStep(target)
+              }}
               onFind={onFind}
             />
           )}

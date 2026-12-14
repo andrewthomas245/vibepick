@@ -9,12 +9,14 @@ const CUSTOM_MOOD_MAX = 80
 
 interface MoodStepProps {
   answers: QuizAnswers
+  /** Revising an existing vibe: preset moods wait for Continue. */
+  editing: boolean
   onSelectMood: (id: string) => void
   onCustomMoodChange: (text: string) => void
   onNext: () => void
 }
 
-export default function MoodStep({ answers, onSelectMood, onCustomMoodChange, onNext }: MoodStepProps) {
+export default function MoodStep({ answers, editing, onSelectMood, onCustomMoodChange, onNext }: MoodStepProps) {
   const customRef = useRef<HTMLTextAreaElement>(null)
   const prevMood = useRef(answers.mood)
 
@@ -80,6 +82,14 @@ export default function MoodStep({ answers, onSelectMood, onCustomMoodChange, on
           <span className="mood-sub">Tell us in your own words</span>
         </button>
       </div>
+
+      {editing && answers.mood !== 'custom' && moodIsValid(answers) && (
+        <div className="quiz-actions">
+          <button type="button" className="btn primary" onClick={onNext}>
+            Continue <span className="arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      )}
 
       {answers.mood === 'custom' && (
         <div className="custom-mood">

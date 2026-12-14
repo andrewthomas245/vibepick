@@ -8,6 +8,8 @@ interface FavoriteDetailScreenProps {
   /** The discovery this item came from, when it still exists in History. */
   sourceRecordId?: string
   onOpenSource?: (recordId: string) => void
+  /** Start a saved song's preview automatically when its card opens. */
+  autoplay: boolean
   onBack: () => void
   /** Removes the favorite; the parent returns to the list. */
   onRemove: (id: string) => void
@@ -17,6 +19,7 @@ export default function FavoriteDetailScreen({
   item,
   sourceRecordId,
   onOpenSource,
+  autoplay,
   onBack,
   onRemove,
 }: FavoriteDetailScreenProps) {
@@ -45,6 +48,7 @@ export default function FavoriteDetailScreen({
         count={1}
         favorite
         rankOne={!!item.topPick}
+        autoplay={autoplay}
         onToggleFav={onRemove}
       />
 

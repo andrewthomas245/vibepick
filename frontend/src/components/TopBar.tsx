@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { DAILY_SESSION_LIMIT, formatResetShort, msUntilReset, sessionsRemaining } from '../sessions'
+import { MusicIcon } from './icons'
 import { cn } from '../utils'
 
 /** Developer-only controls (session reset) exist for local runs;
@@ -11,11 +12,22 @@ interface TopBarProps {
   onHistory: () => void
   onFavorites: () => void
   onResetSessions: () => void
+  autoplay: boolean
+  onToggleAutoplay: () => void
   favCount: number
   historyCount: number
 }
 
-export default function TopBar({ onHome, onHistory, onFavorites, onResetSessions, favCount, historyCount }: TopBarProps) {
+export default function TopBar({
+  onHome,
+  onHistory,
+  onFavorites,
+  onResetSessions,
+  autoplay,
+  onToggleAutoplay,
+  favCount,
+  historyCount,
+}: TopBarProps) {
   const [devOpen, setDevOpen] = useState(false)
   const devToolsRef = useRef<HTMLDivElement>(null)
   const devTriggerRef = useRef<HTMLButtonElement>(null)
@@ -69,6 +81,23 @@ export default function TopBar({ onHome, onHistory, onFavorites, onResetSessions
               <span className="session-pill-word"> sessions</span>
             </span>
           </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoplay}
+            aria-label="Autoplay music previews"
+            className={cn('autoplay-pill', autoplay && 'is-on')}
+            title={autoplay
+              ? 'Autoplay is on — music previews play automatically after a find, rotate, or making a song the top pick.'
+              : 'Autoplay is off — turn on to play music previews automatically.'}
+            onClick={onToggleAutoplay}
+          >
+            <span className="autoplay-icon" aria-hidden="true"><MusicIcon /></span>
+            <span className="autoplay-label">Autoplay</span>
+            <span className="autoplay-track" aria-hidden="true">
+              <span className="autoplay-thumb" />
+            </span>
+          </button>
           {SHOW_DEV_TOOLS && (
             <div className="dev-tools" ref={devToolsRef}>
               <button

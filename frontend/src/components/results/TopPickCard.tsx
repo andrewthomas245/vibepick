@@ -22,6 +22,8 @@ interface TopPickCardProps {
    * they are suppressed once a different card has been promoted into this slot.
    */
   rankOne?: boolean
+  /** Start this song's preview automatically when the card appears. */
+  autoplay?: boolean
   onToggleFav: (id: string) => void
   onRotate?: () => void
 }
@@ -34,6 +36,7 @@ export default function TopPickCard({
   history,
   favorite,
   rankOne = true,
+  autoplay = false,
   onToggleFav,
   onRotate,
 }: TopPickCardProps) {
@@ -68,7 +71,7 @@ export default function TopPickCard({
         </p>
         <p className="pick-why">“{item.why}”</p>
         <p className="pick-blurb">{item.blurb}</p>
-        <ListenBar item={item} />
+        <ListenBar item={item} autoplay={autoplay} />
         <div className="pick-actions">
           <button
             type="button"

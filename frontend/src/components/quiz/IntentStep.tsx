@@ -4,8 +4,11 @@ import { INTENTS } from '../../data/catalog'
 interface IntentStepProps {
   intent: QuizAnswers['intent']
   musicFormat: MusicFormat | null
+  /** Revising an existing vibe: wait for Continue instead of auto-advancing. */
+  editing: boolean
   onSelectIntent: (id: string) => void
   onSelectMusicFormat: (format: MusicFormat) => void
+  onNext: () => void
 }
 
 const MUSIC_FORMATS: Array<{ id: MusicFormat; icon: string; label: string; sub: string }> = [
@@ -14,7 +17,11 @@ const MUSIC_FORMATS: Array<{ id: MusicFormat; icon: string; label: string; sub: 
   { id: 'any', icon: '🎲', label: 'Surprise me', sub: 'Either format' },
 ]
 
-export default function IntentStep({ intent, musicFormat, onSelectIntent, onSelectMusicFormat }: IntentStepProps) {
+export default function IntentStep({ intent, musicFormat, editing, onSelectIntent, onSelectMusicFormat, onNext }: IntentStepProps) {
+  // A returning edit already has a valid answer, so offer Continue instead of
+  // making the user re-click the selected card just to trigger auto-advance.
+  const canContinue = Boolean(intent) && (intent !== 'music' || Boolean(musicFormat))
+
   return (
     <section className="quiz-step" aria-labelledby="intentTitle">
       <span className="eyebrow">The format</span>
@@ -62,6 +69,14 @@ export default function IntentStep({ intent, musicFormat, onSelectIntent, onSele
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {editing && canContinue && (
+        <div className="quiz-actions">
+          <button type="button" className="btn primary" onClick={onNext}>
+            Continue <span className="arrow" aria-hidden="true">→</span>
+          </button>
         </div>
       )}
     </section>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CatalogItem } from '../../data/catalog-items'
 import { appleSearchUrl, fetchListen, openSpotifyFromClick, spotifyAppUri, spotifySearchUri, spotifySearchUrl, type ListenInfo, type ListenMedium } from '../../listen'
-import { stopPreview, togglePreview, usePreviewPlayer } from '../../previewPlayer'
+import { getSnapshot, playPreview, stopPreview, togglePreview, usePreviewPlayer } from '../../previewPlayer'
 import { AppleMusicIcon, ApplePodcastsIcon, PauseIcon, PlayIcon, SpotifyIcon } from '../icons'
 import { cn } from '../../utils'
 
@@ -56,9 +56,22 @@ function formatTime(seconds: number): string {
 }
 
 /** Featured-card listen row: play/pause + progress + store links. */
-export function ListenBar({ item }: { item: CatalogItem }) {
+export function ListenBar({ item, autoplay = false }: { item: CatalogItem; autoplay?: boolean }) {
   const { supported, info, spotifyUrl, appleUrl, appQuery } = useListenInfo(item)
   const player = usePreviewPlayer()
+  const previewUrl = info?.previewUrl ?? null
+
+  // Autoplay follows the featured card: mount on a new find/rotate/make-top
+  // starts the clip once its Apple preview URL resolves (songs only). The
+  // parent stops any previous clip before swapping cards.
+  useEffect(() => {
+    if (!autoplay || item.medium !== 'song' || !previewUrl) return
+    // Never hijack a clip the listener started themselves (for example an
+    // alternative card's mini preview). The featured clip starts only when
+    // the player is idle - after a find, rotate or promotion.
+    if (getSnapshot().activeId !== null) return
+    playPreview(item.id, previewUrl)
+  }, [autoplay, item.id, item.medium, previewUrl])
 
   if (!supported) return null
 

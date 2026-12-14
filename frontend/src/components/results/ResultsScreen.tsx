@@ -15,6 +15,7 @@ interface ResultsScreenProps {
   topId: string | null
   finding: boolean
   animate: boolean
+  autoplay: boolean
   isSaved: (id: string) => boolean
   onToggleFav: (id: string) => void
   onRotate: () => void
@@ -29,6 +30,7 @@ export default function ResultsScreen({
   topId,
   finding,
   animate,
+  autoplay,
   isSaved,
   onToggleFav,
   onRotate,
@@ -63,6 +65,7 @@ export default function ResultsScreen({
                 animate={animate}
                 count={picks.length || 5}
                 rankOne={top.id === rankOneId}
+                autoplay={autoplay}
                 onToggleFav={onToggleFav}
                 onRotate={onRotate}
               />

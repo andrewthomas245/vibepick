@@ -11,6 +11,7 @@ import { consumeSession, formatResetShort, msUntilReset, resetSessionsForTesting
 import { loadHistory, makeDiscoveryRecord, persistHistory, snapshotCity } from './history'
 import type { HistoryRecord } from './history'
 import { getSnapshot, stopPreview } from './previewPlayer'
+import { setAutoplayEnabled, useAutoplay } from './autoplay'
 import { loadSaved, persistSaved } from './favorites'
 import type { SavedItem } from './favorites'
 import { cn } from './utils'
@@ -26,6 +27,12 @@ import HistoryDetailScreen from './components/history/HistoryDetailScreen'
 import LimitScreen from './components/limit/LimitScreen'
 import Footer from './components/Footer'
 
+/** Keep a preview that belongs to the item becoming featured; stop anything else. */
+function stopPreviewUnless(id: string) {
+  if (getSnapshot().activeId === id) return
+  stopPreview()
+}
+
 const INITIAL_ANSWERS: QuizAnswers = {
   city: null,
   mood: null,
@@ -38,6 +45,10 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('landing')
   const [quizStep, setQuizStep] = useState(0)
   const [answers, setAnswers] = useState<QuizAnswers>(INITIAL_ANSWERS)
+  // True once the user is revising an existing vibe (Adjust the vibe or a
+  // Review edit button). Edits wait for Continue instead of auto-advancing.
+  const [editingVibe, setEditingVibe] = useState(false)
+  const autoplay = useAutoplay()
 
   const [picks, setPicks] = useState<CatalogItem[]>([])
   const [topId, setTopId] = useState<string | null>(null)
@@ -180,6 +191,7 @@ export default function App() {
       goScreen('limit')
       return
     }
+    setEditingVibe(false)
     setQuizStep(0)
     goScreen('form')
   }
@@ -270,6 +282,7 @@ export default function App() {
     if (!record || record.picks.length < 2) return
     const others = record.picks.filter((pick) => pick.id !== historyTopId)
     const next = others[randomInt(others.length)]
+    stopPreviewUnless(next.id)
     setHistoryTopId(next.id)
     toast('Rotated · no session used')
     announce(`Rotated. Now showing ${next.title}. No session used.`)
@@ -280,6 +293,7 @@ export default function App() {
     if (!record) return
     const item = record.picks.find((pick) => pick.id === id)
     if (!item || item.id === historyTopId) return
+    stopPreviewUnless(id)
     setHistoryTopId(id)
     announce(`${item.title} is now featured at the top.`)
     document
@@ -299,6 +313,7 @@ export default function App() {
     const previousPicks = picks
     const currentAnswers = answers
 
+    stopPreview()
     setResultsAnimate(false)
     setFinding(true)
     goScreen('results')
@@ -369,6 +384,7 @@ export default function App() {
     }
     const others = picks.filter((item) => item.id !== topId)
     const next = others[randomInt(others.length)]
+    stopPreviewUnless(next.id)
     setTopId(next.id)
     setResultsAnimate(true)
     toast('Rotated · no session used')
@@ -378,6 +394,7 @@ export default function App() {
   const makeTop = (id: string) => {
     const item = picks.find((pick) => pick.id === id)
     if (!item || item.id === topId) return
+    stopPreviewUnless(id)
     setTopId(id)
     setResultsAnimate(true)
     announce(`${item.title} is now featured at the top.`)
@@ -424,6 +441,13 @@ export default function App() {
     announce('Sessions reset for development. Five of five sessions are available.')
   }
 
+  const toggleAutoplay = () => {
+    const next = !autoplay
+    setAutoplayEnabled(next)
+    toast(next ? 'Autoplay on · music previews play themselves' : 'Autoplay off')
+    announce(next ? 'Autoplay on. Music previews will play automatically.' : 'Autoplay off.')
+  }
+
   const ui = { toast, announce }
   const isSaved = (id: string) => saved.some((item) => item.id === id)
   const openRecord = history.find((item) => item.id === historyOpenId) || null
@@ -436,6 +460,8 @@ export default function App() {
         onHistory={openHistory}
         onFavorites={openFavorites}
         onResetSessions={resetSessions}
+        autoplay={autoplay}
+        onToggleAutoplay={toggleAutoplay}
         favCount={saved.length}
         historyCount={history.length}
       />
@@ -447,6 +473,8 @@ export default function App() {
             onAnswers={patchAnswers}
             step={quizStep}
             onStep={setQuizStep}
+            editing={editingVibe}
+            onStartEditing={() => setEditingVibe(true)}
             onExit={() => goScreen('landing')}
             onFind={startFind}
           />
@@ -458,12 +486,16 @@ export default function App() {
             topId={topId}
             finding={finding}
             animate={resultsAnimate}
+            autoplay={autoplay}
             isSaved={isSaved}
             onToggleFav={(id) => toggleFavorite(id, resultsRecordId)}
             onRotate={rotate}
             onMakeTop={makeTop}
             onDrawAgain={startFind}
-            onAdjustVibe={() => goScreen('form')}
+            onAdjustVibe={() => {
+              setEditingVibe(true)
+              goScreen('form')
+            }}
           />
         )}
         {(screen === 'favorites' || (screen === 'favoriteDetail' && !openFavorite)) && (
@@ -488,6 +520,7 @@ export default function App() {
             }
             onOpenSource={(recordId) => openHistoryEntry(recordId, openFavorite.id, 'favoriteDetail')}
             onBack={() => goScreen('favorites')}
+            autoplay={autoplay}
             onRemove={(id) => {
               toggleFavorite(id)
               goScreen('favorites')

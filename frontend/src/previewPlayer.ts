@@ -83,6 +83,31 @@ export function getSnapshot(): PreviewSnapshot {
   return state
 }
 
+function playError(error: unknown) {
+  return Boolean(error && typeof error === 'object' && 'name' in error && error.name === 'NotAllowedError')
+}
+
+function startClip(id: string, url: string) {
+  const element = ensureAudio()
+  element.pause()
+  element.src = url
+  element.currentTime = 0
+  update({ activeId: id, status: 'loading', progress: 0, duration: 0 })
+
+  element
+    .play()
+    .then(() => {
+      if (state.activeId === id) update({ status: 'playing' })
+    })
+    .catch((error: unknown) => {
+      if (state.activeId !== id) return
+      // An autoplay attempt blocked by the browser is not a broken clip —
+      // drop back to idle so the manual play button still works.
+      if (playError(error)) update({ activeId: null, status: 'idle', progress: 0, duration: 0 })
+      else update({ status: 'error' })
+    })
+}
+
 /**
  * Play / pause / restart the preview for one item.
  * Clicking a different card stops the previous clip and starts this one.
@@ -110,19 +135,18 @@ export function togglePreview(id: string, url: string) {
     return
   }
 
-  element.pause()
-  element.src = url
-  element.currentTime = 0
-  update({ activeId: id, status: 'loading', progress: 0, duration: 0 })
+  startClip(id, url)
+}
 
-  element
-    .play()
-    .then(() => {
-      if (state.activeId === id) update({ status: 'playing' })
-    })
-    .catch(() => {
-      if (state.activeId === id) update({ status: 'error' })
-    })
+/**
+ * Start the preview for a featured item. Unlike togglePreview this never
+ * pauses an already-playing clip — it is for autoplay triggers (find,
+ * rotate, make top pick). A clip that is already playing/loading for the
+ * same item is left alone.
+ */
+export function playPreview(id: string, url: string) {
+  if (state.activeId === id && (state.status === 'playing' || state.status === 'loading')) return
+  startClip(id, url)
 }
 
 /** Stops and rewinds whatever is playing. Safe to call from anywhere. */
