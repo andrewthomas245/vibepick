@@ -1,6 +1,5 @@
 import type { SavedItem } from '../../favorites'
 import { historyDateCompact } from '../../history'
-import { mediaFor } from '../../data/catalog'
 import TopPickCard from '../results/TopPickCard'
 
 interface FavoriteDetailScreenProps {
@@ -23,7 +22,6 @@ export default function FavoriteDetailScreen({
   onBack,
   onRemove,
 }: FavoriteDetailScreenProps) {
-  const media = mediaFor(item.medium)
   const savedDate = new Date(item.savedAt)
   const savedOn = Number.isNaN(savedDate.getTime()) ? '' : historyDateCompact(savedDate.toISOString())
 
@@ -35,16 +33,6 @@ export default function FavoriteDetailScreen({
             <span aria-hidden="true">←</span> Back to Favorites
           </button>
           {savedOn && <span className="history-detail-when">Saved {savedOn}</span>}
-        </div>
-        <div className="history-detail-meta">
-          <span className="history-meta-item">
-            {media.icon} {media.label}
-            {item.topPick && <span className="history-meta-dot" aria-hidden="true">·</span>}
-          </span>
-          {item.topPick && (
-            <span className="history-meta-item history-meta-top">★ Top pick</span>
-          )}
-          <span className="chip chip-verified history-detail-status">♡ Saved for later</span>
         </div>
       </div>
 

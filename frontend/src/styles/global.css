@@ -2589,15 +2589,6 @@
 
     .history-detail-meta > .history-meta-item:last-of-type .history-meta-dot { display: none; }
 
-    .history-meta-top { color: var(--amber); }
-
-    .history-detail-status {
-      flex: none;
-      margin-left: auto;
-      padding: 4px 9px;
-      font-size: 0.66rem;
-    }
-
     .history-toolbar { margin-top: 0; }
 
     .history-total {
@@ -3456,14 +3447,8 @@
     }
 
     @media (max-width: 480px) {
-      /* Phones centre the saved-discovery vibe details, and the verified
-         badge drops onto its own centred line underneath. */
-      .history-detail-meta {
-        justify-content: center;
-        row-gap: 6px;
-      }
-
-      .history-detail-status { margin-left: 0; }
+      /* Phones centre the saved-discovery vibe details. */
+      .history-detail-meta { justify-content: center; }
 
       .topbar-inner { padding: 10px 10px; gap: 6px; }
 
