@@ -5,7 +5,7 @@
    endpoints are GET and answer JSON:
      /api/discover, /api/interpret, /api/health, /api/cities,
      /api/weather, /api/tmdb/search, /api/music/search,
-     /api/podcast/search
+     /api/podcast/search, /api/listen
    (see the route handlers below for their parameters)
      GET /api/health
      GET /api/tmdb/search?type=movie|tv&title=...
@@ -28,6 +28,7 @@ import { discoverSurprise } from './surprise.js'
 import { generateCardCopy } from './why.js'
 import { interpretMood } from './interpret.js'
 import { sanitizeCustomMood } from './sanitize.js'
+import { resolveSpotify } from './spotify.js'
 import { llmConfigured } from './llm.js'
 import { normalizeWeather, describeWeatherCode } from './weather.js'
 
@@ -101,6 +102,11 @@ async function itunesMusic(entity, title, artist) {
           itunesId: typeof match.collectionId === 'number'
             ? match.collectionId
             : (typeof match.trackId === 'number' ? match.trackId : null),
+          // Songs carry a 30-second Apple preview. Albums do not, so the
+          // field is simply null there and the UI never sees a dead button.
+          previewUrl: typeof match.previewUrl === 'string' && match.previewUrl
+            ? match.previewUrl
+            : null,
         }
       }
     }
@@ -449,6 +455,34 @@ export async function handleApi(req, res) {
     }
     const result = await itunesSearch(show)
     sendJson(res, 200, result)
+    return
+  }
+
+  /* One stop for the "listen" row: a 30-second preview (songs only) plus
+     an exact Spotify destination when credentials exist. Podcasts have
+     no short Apple preview - the show's episode audio is the full
+     episode - so they return a link only. */
+  if (req.method === 'GET' && url.pathname === '/api/listen') {
+    const medium = url.searchParams.get('medium') === 'podcast' ? 'podcast' : 'song'
+    const title = (url.searchParams.get('title') || '').trim()
+    const artist = (url.searchParams.get('artist') || '').trim()
+    if (!title) {
+      sendJson(res, 400, { error: 'Missing title parameter' })
+      return
+    }
+
+    let previewUrl = null
+    if (medium === 'song') {
+      const hit = await itunesMusic('song', title, artist)
+      if (hit && hit.found && hit.previewUrl) previewUrl = hit.previewUrl
+    }
+
+    const spotify = await resolveSpotify(medium, title, artist)
+    sendJson(res, 200, {
+      previewUrl,
+      spotifyUrl: spotify.url,
+      exact: spotify.exact,
+    })
     return
   }
 

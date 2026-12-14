@@ -4,6 +4,7 @@ import { ratingText } from '../../shortlist'
 import { HeartIcon } from '../icons'
 import CoverArt from '../CoverArt'
 import { cn } from '../../utils'
+import { ListenMini } from './ListenControls'
 
 interface AlsoCardProps {
   item: CatalogItem
@@ -19,8 +20,9 @@ export default function AlsoCard({ item, saved, isTopPick, onMakeTop, onToggleFa
 
   return (
     <article className={cn('also-card', 'is-clickable', isTopPick && 'is-top-pick')}>
-      {/* The whole card is the promotion control; the Save button sits above
-          the overlay so saving never reorders the shortlist. */}
+      {/* The whole card is the promotion control; Save and the listen
+          controls sit above the overlay so they never reorder the
+          shortlist. */}
       <button
         type="button"
         className="also-open"
@@ -59,6 +61,7 @@ export default function AlsoCard({ item, saved, isTopPick, onMakeTop, onToggleFa
             <HeartIcon />
             <span className="fav-label">{saved ? 'Saved' : 'Save'}</span>
           </button>
+          <ListenMini item={item} />
         </div>
       </div>
     </article>

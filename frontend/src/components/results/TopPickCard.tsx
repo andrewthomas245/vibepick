@@ -4,6 +4,7 @@ import { ratingText } from '../../shortlist'
 import { HeartIcon } from '../icons'
 import CoverArt from '../CoverArt'
 import { cn } from '../../utils'
+import { ListenBar } from './ListenControls'
 
 interface TopPickCardProps {
   item: CatalogItem
@@ -67,6 +68,7 @@ export default function TopPickCard({
         </p>
         <p className="pick-why">“{item.why}”</p>
         <p className="pick-blurb">{item.blurb}</p>
+        <ListenBar item={item} />
         <div className="pick-actions">
           <button
             type="button"

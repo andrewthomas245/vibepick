@@ -35,6 +35,16 @@ no cron, no runtime catalogue call, no scheduled build. Each category rotates
 through a deterministic seeded shuffle that reseeds when its pool wraps, so the
 same day always shows the same set.
 
+**Revision 2.5 (as built, 14 December 2026):** Song cards offer a 30-second
+Apple iTunes preview with play/pause, progress and "Open in Spotify"; podcast
+cards offer "Open in Spotify" only. One preview plays at a time and stops on
+navigation, rotate or a new draw. Spotify's own preview URLs are unavailable to
+new apps (retired 27 November 2024), so the audio source is Apple. Spotify
+links resolve to the exact track/show when optional `SPOTIFY_CLIENT_ID` /
+`SPOTIFY_CLIENT_SECRET` are configured, and to a search deep link otherwise.
+History and favourites resolve on demand, so older saved picks need no data
+migration.
+
 **As built (13 December 2026):** The live MVP at
 <https://vibepick-ivory.vercel.app> implements the product rules in this document
 with a React + TypeScript frontend, a single Node.js service, and

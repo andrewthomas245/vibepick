@@ -318,6 +318,7 @@ export async function discoverMusic(format, options) {
     picks.push({
       id,
       title,
+      artist,
       medium: format === 'song' ? 'song' : 'album',
       year,
       meta: albumTitle ? `${artist} · ${albumTitle}` : (genreLabel ? `${artist} · ${genreLabel}` : artist),

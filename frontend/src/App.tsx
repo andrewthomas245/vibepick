@@ -10,6 +10,7 @@ import { discoverFromEngine } from './discover'
 import { consumeSession, formatResetShort, msUntilReset, resetSessionsForTesting, sessionSummary, sessionsRemaining } from './sessions'
 import { loadHistory, makeDiscoveryRecord, persistHistory, snapshotCity } from './history'
 import type { HistoryRecord } from './history'
+import { getSnapshot, stopPreview } from './previewPlayer'
 import { loadSaved, persistSaved } from './favorites'
 import type { SavedItem } from './favorites'
 import { cn } from './utils'
@@ -143,6 +144,18 @@ export default function App() {
     const title = active?.querySelector<HTMLElement>('[data-screen-title]')
     title?.focus({ preventScroll: true })
   }, [screen, finding])
+
+  // A preview belongs to the screen that started it. Navigation - and a
+  // fresh draw that replaces the shortlist - stops playback so audio never
+  // follows the user somewhere it no longer makes sense.
+  useEffect(() => {
+    stopPreview()
+  }, [screen])
+
+  useEffect(() => {
+    const active = getSnapshot().activeId
+    if (active && !picks.some((pick) => pick.id === active)) stopPreview()
+  }, [picks])
 
   const startQuiz = () => {
     // No sessions means no questions: any route into the quiz lands on the

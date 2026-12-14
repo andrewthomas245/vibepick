@@ -54,6 +54,16 @@ reseeds when its pool wraps, so the cards look randomly varied while the same
 day always shows the same five. Add or replace pool titles with
 `node scripts/fetch-hero-posters.mjs`.
 
+**Songs play, podcasts link out.** Song cards offer a 30-second Apple preview
+with play/pause, progress and "Open in Spotify"; podcast cards link to Spotify
+without a clip, because Apple exposes full episodes rather than short previews.
+Only one preview plays at a time and it stops on navigation, rotate or a new
+draw. Spotify's own preview URLs were retired for new apps in November 2024, so
+the audio is Apple's. "Open in Spotify" resolves to the exact track/show when
+`SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` are set, and falls back to a
+Spotify search deep link otherwise. History and favourites resolve on demand, so
+old saved picks work without a migration.
+
 Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 
 ## Stack (as built)
@@ -65,6 +75,7 @@ Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITH
 | LLM | Groq `openai/gpt-oss-120b` through any OpenAI-compatible endpoint |
 | Catalogue | TMDB (movies/TV), Open Library (books), iTunes (podcasts; music verification) |
 | Location | Open-Meteo geocoding + forecast (keyless), bundled city fallback |
+| Playback | Apple 30-second previews; Spotify deep links (exact with optional keys) |
 | State | Browser `localStorage` — no accounts, no database |
 | Hosting | One Vercel project with two services and an `/api` rewrite |
 
