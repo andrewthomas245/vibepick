@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { CatalogItem } from '../../data/catalog-items'
-import { fetchListen, openSpotifyFromClick, spotifyAppUri, spotifySearchUri, spotifySearchUrl, type ListenInfo, type ListenMedium } from '../../listen'
+import { appleSearchUrl, fetchListen, openSpotifyFromClick, spotifyAppUri, spotifySearchUri, spotifySearchUrl, type ListenInfo, type ListenMedium } from '../../listen'
 import { stopPreview, togglePreview, usePreviewPlayer } from '../../previewPlayer'
-import { PauseIcon, PlayIcon, SpotifyIcon } from '../icons'
+import { AppleMusicIcon, ApplePodcastsIcon, PauseIcon, PlayIcon, SpotifyIcon } from '../icons'
 import { cn } from '../../utils'
 
 /** Songs and albums carry `artist` in the catalog; engine picks do too,
@@ -45,6 +45,7 @@ function useListenInfo(item: CatalogItem) {
     supported,
     info,
     spotifyUrl: info?.spotifyUrl ?? spotifySearchUrl(queryTitle, artist),
+    appleUrl: info?.appleUrl ?? appleSearchUrl(item.medium as ListenMedium, queryTitle, artist),
     appQuery: [queryTitle, artist].filter(Boolean).join(' '),
   }
 }
@@ -54,9 +55,9 @@ function formatTime(seconds: number): string {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`
 }
 
-/** Featured-card listen row: play/pause + progress + Open in Spotify. */
+/** Featured-card listen row: play/pause + progress + store links. */
 export function ListenBar({ item }: { item: CatalogItem }) {
-  const { supported, info, spotifyUrl, appQuery } = useListenInfo(item)
+  const { supported, info, spotifyUrl, appleUrl, appQuery } = useListenInfo(item)
   const player = usePreviewPlayer()
 
   if (!supported) return null
@@ -77,20 +78,22 @@ export function ListenBar({ item }: { item: CatalogItem }) {
   const label = checking
     ? 'Checking preview…'
     : status === 'playing'
-      ? 'Playing preview'
+      ? 'Playing preview from Apple Music'
       : status === 'paused'
         ? 'Preview paused'
         : status === 'error'
           ? 'Preview unavailable'
-          : '30-second preview'
+          : 'Play preview from Apple Music'
 
   const note = item.medium === 'podcast'
-    ? 'Full episodes on Spotify'
+    ? 'Full episodes on Spotify or Apple Podcasts'
     : item.medium === 'album'
-      ? 'Full album on Spotify'
+      ? 'Full album on Spotify or Apple Music'
       : status === 'error'
-        ? 'Preview unavailable — full track on Spotify'
-        : 'Full track on Spotify'
+        ? 'Preview unavailable — full track on Spotify or Apple Music'
+        : 'Full track on Spotify or Apple Music'
+
+  const appleName = item.medium === 'podcast' ? 'Apple Podcasts' : 'Apple Music'
 
   return (
     <div className={cn('listen-bar', playing && 'is-playing', !showPlay && 'is-link-only')}>
@@ -103,7 +106,7 @@ export function ListenBar({ item }: { item: CatalogItem }) {
           aria-pressed={playing}
           aria-label={playing
             ? `Pause the preview of ${item.title}`
-            : `Play a 30-second preview of ${item.title}`}
+            : `Play a 30-second preview of ${item.title} from Apple Music`}
           onClick={() => {
             if (info?.previewUrl) togglePreview(item.id, info.previewUrl)
           }}
@@ -137,27 +140,40 @@ export function ListenBar({ item }: { item: CatalogItem }) {
         </span>
       )}
 
-      <a
-        className="spotify-link"
-        href={spotifyUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={`Open ${item.title} in Spotify`}
-        onClick={(event) => {
-          stopPreview()
-          openSpotifyFromClick(event, spotifyUrl, appUri)
-        }}
-      >
-        <SpotifyIcon />
-        <span>Open in Spotify</span>
-      </a>
+      <div className="listen-links">
+        <a
+          className="spotify-link"
+          href={spotifyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Open ${item.title} in Spotify`}
+          onClick={(event) => {
+            stopPreview()
+            openSpotifyFromClick(event, spotifyUrl, appUri)
+          }}
+        >
+          <SpotifyIcon />
+          <span>Open in Spotify</span>
+        </a>
+        <a
+          className={cn('apple-link', item.medium === 'podcast' && 'apple-podcasts')}
+          href={appleUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Open ${item.title} in ${appleName}`}
+          onClick={stopPreview}
+        >
+          {item.medium === 'podcast' ? <ApplePodcastsIcon /> : <AppleMusicIcon />}
+          <span>Open in {appleName}</span>
+        </a>
+      </div>
     </div>
   )
 }
 
-/** Alternative-card controls: compact preview + Spotify buttons. */
+/** Alternative-card controls: compact preview + store links. */
 export function ListenMini({ item }: { item: CatalogItem }) {
-  const { supported, info, spotifyUrl, appQuery } = useListenInfo(item)
+  const { supported, info, spotifyUrl, appleUrl, appQuery } = useListenInfo(item)
   const player = usePreviewPlayer()
 
   if (!supported) return null
@@ -169,6 +185,7 @@ export function ListenMini({ item }: { item: CatalogItem }) {
   const percent = isActive && player.duration > 0
     ? Math.min(100, (player.progress / player.duration) * 100)
     : 0
+  const appleName = item.medium === 'podcast' ? 'Apple Podcasts' : 'Apple Music'
 
   return (
     <>
@@ -194,21 +211,36 @@ export function ListenMini({ item }: { item: CatalogItem }) {
         </button>
       )}
 
-      <a
-        className="mini-btn listen-mini spotify-mini"
-        href={spotifyUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Open ${item.title} in Spotify`}
-        title={`Open ${item.title} in Spotify`}
-        onClick={(event) => {
-          stopPreview()
-          openSpotifyFromClick(event, spotifyUrl, appUri)
-        }}
-      >
-        <SpotifyIcon />
-        <span>Spotify</span>
-      </a>
+      <span className="mini-links">
+        <a
+          className="mini-btn listen-mini spotify-mini"
+          href={spotifyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${item.title} in Spotify`}
+          title={`Open ${item.title} in Spotify`}
+          onClick={(event) => {
+            stopPreview()
+            openSpotifyFromClick(event, spotifyUrl, appUri)
+          }}
+        >
+          <SpotifyIcon />
+          <span>Spotify</span>
+        </a>
+
+        <a
+          className={cn('mini-btn', 'listen-mini', 'apple-mini', item.medium === 'podcast' && 'apple-mini-podcasts')}
+          href={appleUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${item.title} in ${appleName}`}
+          title={`Open ${item.title} in ${appleName}`}
+          onClick={stopPreview}
+        >
+          {item.medium === 'podcast' ? <ApplePodcastsIcon /> : <AppleMusicIcon />}
+          <span>{item.medium === 'podcast' ? 'Podcasts' : 'Apple Music'}</span>
+        </a>
+      </span>
     </>
   )
 }

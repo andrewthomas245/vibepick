@@ -55,18 +55,22 @@ day always shows the same five. Add or replace pool titles with
 `node scripts/fetch-hero-posters.mjs`.
 
 **Songs play, albums and podcasts link out.** Song cards offer a 30-second
-Apple preview with play/pause, progress and "Open in Spotify"; album and
-podcast cards link to Spotify without a clip, because an album has no single
-preview and Apple exposes full podcast episodes rather than short ones.
-Only one preview plays at a time. It stops on navigation, rotate or a new draw —
-except when the very same item stays featured, as when a saved favourite opens
-its original five. Spotify's own preview URLs were retired for new apps in
-November 2024, so the audio is Apple's. "Open in Spotify" resolves to the exact
-track/show when `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` are set, and
-falls back to a Spotify search deep link otherwise. History and favourites
-resolve on demand, so old saved picks work without a migration. The button hands
-off to the installed Spotify app — universal links on iOS/Android, a `spotify:`
-URI on desktop with a web-player fallback if the app is missing.
+Apple preview with play/pause, progress and store links; album and podcast
+cards link out without a clip, because an album has no single preview and Apple
+exposes full podcast episodes rather than short ones. Every listen row offers
+"Open in Spotify" plus "Open in Apple Music" (songs, albums) or "Open in Apple
+Podcasts" (shows), and the preview label names its Apple Music source. Only one
+preview plays at a time. It stops on navigation, rotate or a new draw — except
+when the very same item stays featured, as when a saved favourite opens its
+original five. Spotify's own preview URLs were retired for new apps in November
+2024, so the audio is Apple's. Apple links resolve to the exact
+track/album/show through the keyless iTunes API, falling back to an Apple search
+page. Spotify resolves to the exact item when `SPOTIFY_CLIENT_ID` and
+`SPOTIFY_CLIENT_SECRET` are set, and to a Spotify search deep link otherwise.
+History and favourites resolve on demand, so old saved picks work without a
+migration. The Spotify button hands off to the installed app — universal links
+on iOS/Android, a `spotify:` URI on desktop with a web-player fallback if the
+app is missing; Apple links open the store page.
 
 Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 
@@ -79,7 +83,7 @@ Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITH
 | LLM | Groq `openai/gpt-oss-120b` through any OpenAI-compatible endpoint |
 | Catalogue | TMDB (movies/TV), Open Library (books), iTunes (podcasts; music verification) |
 | Location | Open-Meteo geocoding + forecast (keyless), bundled city fallback |
-| Playback | Apple 30-second previews; Spotify deep links (exact with optional keys) |
+| Playback | Apple 30-second previews; Spotify and Apple Music/Podcasts links |
 | State | Browser `localStorage` — no accounts, no database |
 | Hosting | One Vercel project with two services and an `/api` rewrite |
 

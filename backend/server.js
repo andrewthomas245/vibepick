@@ -53,6 +53,13 @@ const tmdbCache = new Map()
 
 const ITUNES_BASE = 'https://itunes.apple.com/search'
 
+/** Public Apple destination for an item the API could not match exactly. */
+function appleSearchUrl(medium, title, artist) {
+  const term = medium === 'podcast' ? title : [title, artist].filter(Boolean).join(' ')
+  const host = medium === 'podcast' ? 'podcasts.apple.com/us/search' : 'music.apple.com/us/search'
+  return `https://${host}?term=${encodeURIComponent(term)}`
+}
+
 /**
  * Podcast artwork via Apple's iTunes Search API — free, keyless, and it
  * covers the same directory Podcast Index seeded from. (Podcast Index
@@ -107,6 +114,11 @@ async function itunesMusic(entity, title, artist) {
           previewUrl: typeof match.previewUrl === 'string' && match.previewUrl
             ? match.previewUrl
             : null,
+          // The Apple destination: a song's own track page, or the album.
+          appleUrl: (entity === 'album'
+            ? (typeof match.collectionViewUrl === 'string' ? match.collectionViewUrl : null)
+            : (typeof match.trackViewUrl === 'string' ? match.trackViewUrl : null))
+            || (typeof match.collectionViewUrl === 'string' ? match.collectionViewUrl : null),
         }
       }
     }
@@ -144,6 +156,7 @@ async function itunesSearch(show) {
           artwork: match.artworkUrl600,
           itunesId: typeof match.collectionId === 'number' ? match.collectionId : null,
           creator: typeof match.artistName === 'string' ? match.artistName : null,
+          appleUrl: typeof match.collectionViewUrl === 'string' ? match.collectionViewUrl : null,
         }
       }
     }
@@ -459,9 +472,9 @@ export async function handleApi(req, res) {
   }
 
   /* One stop for the "listen" row: a 30-second preview (songs only) plus
-     an exact Spotify destination when credentials exist. Albums and
-     podcasts return a link only - an album has no single clip, and a
-     podcast's "preview" URL is the whole episode. */
+     exact Spotify and Apple destinations. Albums and podcasts return links
+     only - an album has no single clip, and a podcast's "preview" URL is
+     the whole episode. */
   if (req.method === 'GET' && url.pathname === '/api/listen') {
     const requested = url.searchParams.get('medium')
     const medium = requested === 'podcast' ? 'podcast' : requested === 'album' ? 'album' : 'song'
@@ -473,9 +486,20 @@ export async function handleApi(req, res) {
     }
 
     let previewUrl = null
+    let appleUrl = null
     if (medium === 'song') {
       const hit = await itunesMusic('song', title, artist)
-      if (hit && hit.found && hit.previewUrl) previewUrl = hit.previewUrl
+      if (hit && hit.found) {
+        previewUrl = hit.previewUrl || null
+        appleUrl = hit.appleUrl || null
+      }
+    } else if (medium === 'album') {
+      const hit = await itunesMusic('album', title, artist)
+      if (hit && hit.found) appleUrl = hit.appleUrl || null
+    } else {
+      // Podcast picks are shows; the frontend sends the show name as title.
+      const hit = await itunesSearch(title)
+      if (hit && hit.found) appleUrl = hit.appleUrl || null
     }
 
     const spotify = await resolveSpotify(medium, title, artist)
@@ -483,6 +507,8 @@ export async function handleApi(req, res) {
       previewUrl,
       spotifyUrl: spotify.url,
       exact: spotify.exact,
+      // Exact track/album/show page when Apple matched, else its search page.
+      appleUrl: appleUrl || appleSearchUrl(medium, title, artist),
     })
     return
   }

@@ -1,15 +1,16 @@
 /* =====================================================================
-   VibePick - "listen" resolution (preview + Spotify destination)
+   VibePick - "listen" resolution (preview + store destinations)
 
    One request per item per session, cached by medium/title/artist:
      GET /api/listen?medium=song|album|podcast&title=...&artist=...
 
-   Songs get Apple's 30-second preview and a Spotify link. Albums and
-   podcasts get the link only: an album has no single clip, and Apple
-   exposes full episodes rather than short podcast clips.
+   Songs get Apple's 30-second preview plus Spotify and Apple Music
+   links. Albums and podcasts get links only: an album has no single
+   clip, and Apple exposes full episodes rather than short podcast clips.
 
-   The Spotify link starts as a public search deep link and is upgraded
-   to the exact item when the backend has Spotify credentials.
+   Store links start as public search pages and are upgraded to the exact
+   item when the backend can match it (Apple always; Spotify when
+   credentials are configured).
    ===================================================================== */
 
 export type ListenMedium = 'song' | 'album' | 'podcast'
@@ -21,6 +22,8 @@ export interface ListenInfo {
   spotifyUrl: string
   /** True when spotifyUrl points at the exact track/show. */
   exact: boolean
+  /** Exact Apple Music / Apple Podcasts page, or that store's search page. */
+  appleUrl: string
 }
 
 const cache = new Map<string, Promise<ListenInfo>>()
@@ -28,6 +31,17 @@ const cache = new Map<string, Promise<ListenInfo>>()
 export function spotifySearchUrl(title: string, artist?: string | null): string {
   const query = [title, artist].filter(Boolean).join(' ')
   return `https://open.spotify.com/search/${encodeURIComponent(query)}`
+}
+
+/** Apple Music (songs, albums) or Apple Podcasts (shows) search page. */
+export function appleSearchUrl(
+  medium: ListenMedium,
+  title: string,
+  artist?: string | null,
+): string {
+  const term = medium === 'podcast' ? title : [title, artist].filter(Boolean).join(' ')
+  const host = medium === 'podcast' ? 'podcasts.apple.com/us/search' : 'music.apple.com/us/search'
+  return `https://${host}?term=${encodeURIComponent(term)}`
 }
 
 /* ---------------------------------------------------------------- app links */
@@ -125,6 +139,7 @@ export function fetchListen(
   if (hit) return hit
 
   const fallback = spotifySearchUrl(title, medium === 'song' ? artist : null)
+  const appleFallback = appleSearchUrl(medium, title, artist)
 
   const request = (async (): Promise<ListenInfo> => {
     const controller = new AbortController()
@@ -139,18 +154,20 @@ export function fetchListen(
         previewUrl?: unknown
         spotifyUrl?: unknown
         exact?: unknown
+        appleUrl?: unknown
       }
 
       return {
         previewUrl: typeof data.previewUrl === 'string' && data.previewUrl ? data.previewUrl : null,
         spotifyUrl: typeof data.spotifyUrl === 'string' && data.spotifyUrl ? data.spotifyUrl : fallback,
         exact: data.exact === true,
+        appleUrl: typeof data.appleUrl === 'string' && data.appleUrl ? data.appleUrl : appleFallback,
       }
     } catch {
       // Transient failure or timeout: don't poison the session cache, so a
-      // later visit can try again. The Spotify link still works via search.
+      // later visit can try again. The store links still work via search.
       cache.delete(key)
-      return { previewUrl: null, spotifyUrl: fallback, exact: false }
+      return { previewUrl: null, spotifyUrl: fallback, exact: false, appleUrl: appleFallback }
     } finally {
       window.clearTimeout(timer)
     }

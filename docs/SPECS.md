@@ -36,14 +36,18 @@ through a deterministic seeded shuffle that reseeds when its pool wraps, so the
 same day always shows the same set.
 
 **Revision 2.5 (as built, 14 December 2026):** Song cards offer a 30-second
-Apple iTunes preview with play/pause, progress and "Open in Spotify"; album and
-podcast cards offer "Open in Spotify" only (no clip). One preview plays at a
-time and stops on navigation, rotate or a new draw - except when the same item
-stays featured, as when a saved favourite opens its original five. Spotify's own
-preview URLs are unavailable to new apps (retired 27 November 2024), so the
-audio source is Apple. Spotify links resolve to the exact track/album/show when
-optional `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` are configured, and to a
-search deep link otherwise.
+Apple iTunes preview with play/pause, progress and store links; album and
+podcast cards offer store links only (no clip). Each listen row carries "Open in
+Spotify" plus "Open in Apple Music" (songs, albums) or "Open in Apple Podcasts"
+(shows), and the preview label names Apple Music as its source. One preview
+plays at a time and stops on navigation, rotate or a new draw - except when the
+same item stays featured, as when a saved favourite opens its original five.
+Spotify's own preview URLs are unavailable to new apps (retired 27 November
+2024), so the audio source is Apple. Apple links resolve to the exact
+track/album/show through the keyless iTunes API, falling back to an Apple search
+page. Spotify links resolve to the exact track/album/show when optional
+`SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` are configured, and to a search
+deep link otherwise.
 History and favourites resolve on demand, so older saved picks need no data
 migration. The button hands off to the installed Spotify app: universal links
 on iOS/Android, and a `spotify:` URI on desktop with a web-player fallback when
