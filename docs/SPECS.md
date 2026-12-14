@@ -37,11 +37,12 @@ same day always shows the same set.
 
 **Revision 2.5 (as built, 14 December 2026):** Song cards offer a 30-second
 Apple iTunes preview with play/pause, progress and store links; album and
-podcast cards offer store links only (no clip). Each listen row carries "Open in
-Spotify" plus "Open in Apple Music" (songs, albums) or "Open in Apple Podcasts"
-(shows), and the preview label names Apple Music as its source. One preview
-plays at a time and stops on navigation, rotate or a new draw - except when the
-same item stays featured, as when a saved favourite opens its original five.
+podcast cards offer store links only (no clip). Each listen row leads with "Open
+in Apple Music" (songs, albums) or "Open in Apple Podcasts" (shows), followed
+by "Open in Spotify"; the preview label names Apple Music as its source. One
+preview plays at a time and stops on navigation, rotate or a new draw - except
+when the same item stays featured, as when a saved favourite opens its original
+five.
 Spotify's own preview URLs are unavailable to new apps (retired 27 November
 2024), so the audio source is Apple. Apple links resolve to the exact
 track/album/show through the keyless iTunes API, falling back to an Apple search

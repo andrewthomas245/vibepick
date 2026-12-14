@@ -142,6 +142,17 @@ export function ListenBar({ item }: { item: CatalogItem }) {
 
       <div className="listen-links">
         <a
+          className={cn('apple-link', item.medium === 'podcast' && 'apple-podcasts')}
+          href={appleUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={`Open ${item.title} in ${appleName}`}
+          onClick={stopPreview}
+        >
+          {item.medium === 'podcast' ? <ApplePodcastsIcon /> : <AppleMusicIcon />}
+          <span>Open in {appleName}</span>
+        </a>
+        <a
           className="spotify-link"
           href={spotifyUrl}
           target="_blank"
@@ -154,17 +165,6 @@ export function ListenBar({ item }: { item: CatalogItem }) {
         >
           <SpotifyIcon />
           <span>Open in Spotify</span>
-        </a>
-        <a
-          className={cn('apple-link', item.medium === 'podcast' && 'apple-podcasts')}
-          href={appleUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={`Open ${item.title} in ${appleName}`}
-          onClick={stopPreview}
-        >
-          {item.medium === 'podcast' ? <ApplePodcastsIcon /> : <AppleMusicIcon />}
-          <span>Open in {appleName}</span>
         </a>
       </div>
     </div>
@@ -213,6 +213,19 @@ export function ListenMini({ item }: { item: CatalogItem }) {
 
       <span className="mini-links">
         <a
+          className={cn('mini-btn', 'listen-mini', 'apple-mini', item.medium === 'podcast' && 'apple-mini-podcasts')}
+          href={appleUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${item.title} in ${appleName}`}
+          title={`Open ${item.title} in ${appleName}`}
+          onClick={stopPreview}
+        >
+          {item.medium === 'podcast' ? <ApplePodcastsIcon /> : <AppleMusicIcon />}
+          <span>{item.medium === 'podcast' ? 'Podcasts' : 'Apple Music'}</span>
+        </a>
+
+        <a
           className="mini-btn listen-mini spotify-mini"
           href={spotifyUrl}
           target="_blank"
@@ -226,19 +239,6 @@ export function ListenMini({ item }: { item: CatalogItem }) {
         >
           <SpotifyIcon />
           <span>Spotify</span>
-        </a>
-
-        <a
-          className={cn('mini-btn', 'listen-mini', 'apple-mini', item.medium === 'podcast' && 'apple-mini-podcasts')}
-          href={appleUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open ${item.title} in ${appleName}`}
-          title={`Open ${item.title} in ${appleName}`}
-          onClick={stopPreview}
-        >
-          {item.medium === 'podcast' ? <ApplePodcastsIcon /> : <AppleMusicIcon />}
-          <span>{item.medium === 'podcast' ? 'Podcasts' : 'Apple Music'}</span>
         </a>
       </span>
     </>
