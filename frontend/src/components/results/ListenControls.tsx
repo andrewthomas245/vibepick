@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { CatalogItem } from '../../data/catalog-items'
-import { fetchListen, openSpotifyFromClick, spotifyAppUri, spotifySearchUri, spotifySearchUrl, type ListenInfo } from '../../listen'
+import { fetchListen, openSpotifyFromClick, spotifyAppUri, spotifySearchUri, spotifySearchUrl, type ListenInfo, type ListenMedium } from '../../listen'
 import { stopPreview, togglePreview, usePreviewPlayer } from '../../previewPlayer'
 import { PauseIcon, PlayIcon, SpotifyIcon } from '../icons'
 import { cn } from '../../utils'
 
-/** Songs carry `artist` in the catalog; engine picks do too (added with this
- *  feature), but older saved picks may not - their meta starts with it. */
-function songArtist(item: CatalogItem): string | null {
-  if (item.medium !== 'song') return null
+/** Songs and albums carry `artist` in the catalog; engine picks do too,
+ *  but older saved picks may not - their meta starts with it. */
+function musicArtist(item: CatalogItem): string | null {
+  if (item.medium !== 'song' && item.medium !== 'album') return null
   const explicit = (item as { artist?: string }).artist
   if (typeof explicit === 'string' && explicit.trim()) return explicit.trim()
   const fromMeta = item.meta.split('·')[0]?.trim()
@@ -25,15 +25,15 @@ function podcastShow(item: CatalogItem): string {
 
 /** Resolves preview + Spotify link once per item (session-cached). */
 function useListenInfo(item: CatalogItem) {
-  const supported = item.medium === 'song' || item.medium === 'podcast'
-  const artist = songArtist(item)
+  const supported = item.medium === 'song' || item.medium === 'album' || item.medium === 'podcast'
+  const artist = musicArtist(item)
   const queryTitle = item.medium === 'podcast' ? podcastShow(item) : item.title
   const [info, setInfo] = useState<ListenInfo | null>(null)
 
   useEffect(() => {
     if (!supported) return
     let alive = true
-    fetchListen(item.medium as 'song' | 'podcast', queryTitle, artist).then((next) => {
+    fetchListen(item.medium as ListenMedium, queryTitle, artist).then((next) => {
       if (alive) setInfo(next)
     })
     return () => {
@@ -84,6 +84,14 @@ export function ListenBar({ item }: { item: CatalogItem }) {
           ? 'Preview unavailable'
           : '30-second preview'
 
+  const note = item.medium === 'podcast'
+    ? 'Full episodes on Spotify'
+    : item.medium === 'album'
+      ? 'Full album on Spotify'
+      : status === 'error'
+        ? 'Preview unavailable — full track on Spotify'
+        : 'Full track on Spotify'
+
   return (
     <div className={cn('listen-bar', playing && 'is-playing', !showPlay && 'is-link-only')}>
       {showPlay && (
@@ -125,11 +133,7 @@ export function ListenBar({ item }: { item: CatalogItem }) {
         </div>
       ) : (
         <span className="listen-note" role={status === 'error' ? 'status' : undefined}>
-          {item.medium === 'podcast'
-            ? 'Full episodes on Spotify'
-            : status === 'error'
-              ? 'Preview unavailable — full track on Spotify'
-              : 'Full track on Spotify'}
+          {note}
         </span>
       )}
 

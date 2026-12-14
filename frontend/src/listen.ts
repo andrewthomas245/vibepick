@@ -2,15 +2,17 @@
    VibePick - "listen" resolution (preview + Spotify destination)
 
    One request per item per session, cached by medium/title/artist:
-     GET /api/listen?medium=song|podcast&title=...&artist=...
+     GET /api/listen?medium=song|album|podcast&title=...&artist=...
 
-   Songs get Apple's 30-second preview and a Spotify link. Podcasts get
-   the link only - Apple exposes full episodes, not short clips, and the
-   first seconds are usually ads.
+   Songs get Apple's 30-second preview and a Spotify link. Albums and
+   podcasts get the link only: an album has no single clip, and Apple
+   exposes full episodes rather than short podcast clips.
 
    The Spotify link starts as a public search deep link and is upgraded
-   to the exact track/show when the backend has Spotify credentials.
+   to the exact item when the backend has Spotify credentials.
    ===================================================================== */
+
+export type ListenMedium = 'song' | 'album' | 'podcast'
 
 export interface ListenInfo {
   /** 30-second Apple preview URL, or null when none is available. */
@@ -109,12 +111,12 @@ export function openSpotifyFromClick(
   }
 }
 
-function cacheKey(medium: 'song' | 'podcast', title: string, artist?: string | null) {
+function cacheKey(medium: ListenMedium, title: string, artist?: string | null) {
   return `${medium}:${title.trim().toLowerCase()}:${(artist || '').trim().toLowerCase()}`
 }
 
 export function fetchListen(
-  medium: 'song' | 'podcast',
+  medium: ListenMedium,
   title: string,
   artist?: string | null,
 ): Promise<ListenInfo> {

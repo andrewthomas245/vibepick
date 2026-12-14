@@ -54,9 +54,10 @@ reseeds when its pool wraps, so the cards look randomly varied while the same
 day always shows the same five. Add or replace pool titles with
 `node scripts/fetch-hero-posters.mjs`.
 
-**Songs play, podcasts link out.** Song cards offer a 30-second Apple preview
-with play/pause, progress and "Open in Spotify"; podcast cards link to Spotify
-without a clip, because Apple exposes full episodes rather than short previews.
+**Songs play, albums and podcasts link out.** Song cards offer a 30-second
+Apple preview with play/pause, progress and "Open in Spotify"; album and
+podcast cards link to Spotify without a clip, because an album has no single
+preview and Apple exposes full podcast episodes rather than short ones.
 Only one preview plays at a time and it stops on navigation, rotate or a new
 draw. Spotify's own preview URLs were retired for new apps in November 2024, so
 the audio is Apple's. "Open in Spotify" resolves to the exact track/show when

@@ -74,7 +74,7 @@ async function accessToken() {
 }
 
 /**
- * Resolves an exact Spotify URL for a song or podcast show.
+ * Resolves an exact Spotify URL for a song, album or podcast show.
  * Returns { url, exact }. `exact` is false when we only have a search link.
  */
 export async function resolveSpotify(medium, title, artist) {
@@ -91,7 +91,7 @@ export async function resolveSpotify(medium, title, artist) {
 
   try {
     const access = await accessToken()
-    const type = medium === 'podcast' ? 'show' : 'track'
+    const type = medium === 'podcast' ? 'show' : medium === 'album' ? 'album' : 'track'
     const url = new URL(`${API_BASE}/search`)
     url.searchParams.set('q', query)
     url.searchParams.set('type', type)
@@ -102,14 +102,18 @@ export async function resolveSpotify(medium, title, artist) {
     if (!response.ok) throw new Error(`Spotify search ${response.status}`)
 
     const data = await response.json()
-    const items = (type === 'show' ? data.shows?.items : data.tracks?.items) || []
+    const items = type === 'show'
+      ? data.shows?.items
+      : type === 'album'
+        ? data.albums?.items
+        : data.tracks?.items
     const wantedTitle = normalize(title)
     const wantedArtist = normalize(artist)
 
-    const match = items.find((entry) => {
+    const match = (items || []).find((entry) => {
       if (!entry?.external_urls?.spotify) return false
       if (!sameName(normalize(entry.name), wantedTitle)) return false
-      if (type === 'track' && wantedArtist) {
+      if (type !== 'show' && wantedArtist) {
         return (entry.artists || []).some((person) => {
           const name = normalize(person?.name)
           return Boolean(name) && (name.includes(wantedArtist) || wantedArtist.includes(name))

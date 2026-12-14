@@ -459,11 +459,12 @@ export async function handleApi(req, res) {
   }
 
   /* One stop for the "listen" row: a 30-second preview (songs only) plus
-     an exact Spotify destination when credentials exist. Podcasts have
-     no short Apple preview - the show's episode audio is the full
-     episode - so they return a link only. */
+     an exact Spotify destination when credentials exist. Albums and
+     podcasts return a link only - an album has no single clip, and a
+     podcast's "preview" URL is the whole episode. */
   if (req.method === 'GET' && url.pathname === '/api/listen') {
-    const medium = url.searchParams.get('medium') === 'podcast' ? 'podcast' : 'song'
+    const requested = url.searchParams.get('medium')
+    const medium = requested === 'podcast' ? 'podcast' : requested === 'album' ? 'album' : 'song'
     const title = (url.searchParams.get('title') || '').trim()
     const artist = (url.searchParams.get('artist') || '').trim()
     if (!title) {
