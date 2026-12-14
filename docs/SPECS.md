@@ -43,7 +43,9 @@ new apps (retired 27 November 2024), so the audio source is Apple. Spotify
 links resolve to the exact track/show when optional `SPOTIFY_CLIENT_ID` /
 `SPOTIFY_CLIENT_SECRET` are configured, and to a search deep link otherwise.
 History and favourites resolve on demand, so older saved picks need no data
-migration.
+migration. The button hands off to the installed Spotify app: universal links
+on iOS/Android, and a `spotify:` URI on desktop with a web-player fallback when
+the app is not installed.
 
 **As built (13 December 2026):** The live MVP at
 <https://vibepick-ivory.vercel.app> implements the product rules in this document

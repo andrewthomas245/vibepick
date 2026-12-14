@@ -62,7 +62,9 @@ draw. Spotify's own preview URLs were retired for new apps in November 2024, so
 the audio is Apple's. "Open in Spotify" resolves to the exact track/show when
 `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` are set, and falls back to a
 Spotify search deep link otherwise. History and favourites resolve on demand, so
-old saved picks work without a migration.
+old saved picks work without a migration. The button hands off to the installed
+Spotify app — universal links on iOS/Android, a `spotify:` URI on desktop with a
+web-player fallback if the app is missing.
 
 Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 

@@ -28,6 +28,87 @@ export function spotifySearchUrl(title: string, artist?: string | null): string 
   return `https://open.spotify.com/search/${encodeURIComponent(query)}`
 }
 
+/* ---------------------------------------------------------------- app links */
+
+interface SpotifyClick {
+  button: number
+  metaKey: boolean
+  ctrlKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+  preventDefault: () => void
+}
+
+const CONTENT_TYPES = new Set(['track', 'album', 'artist', 'playlist', 'show', 'episode'])
+
+/** https://open.spotify.com/track/ID -> spotify:track:ID (opens the app). */
+export function spotifyAppUri(webUrl: string): string | null {
+  try {
+    const url = new URL(webUrl)
+    if (url.hostname !== 'open.spotify.com') return null
+    const parts = url.pathname.split('/').filter(Boolean)
+    // Localised links look like /intl-de/track/ID.
+    if (parts[0]?.startsWith('intl-')) parts.shift()
+    const [type, id] = parts
+    if (!CONTENT_TYPES.has(type) || !id || !/^[A-Za-z0-9]+$/.test(id)) return null
+    return `spotify:${type}:${id}`
+  } catch {
+    return null
+  }
+}
+
+/** Spotify's search URI, e.g. spotify:search:Fleetwood%20Mac%20Dreams. */
+export function spotifySearchUri(query: string): string {
+  return `spotify:search:${encodeURIComponent(query)}`
+}
+
+function isMobileClient(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const ua = navigator.userAgent
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true
+  // iPadOS reports itself as Macintosh, but has touch.
+  return /Macintosh/.test(ua) && navigator.maxTouchPoints > 1
+}
+
+/**
+ * Desktop browsers send open.spotify.com links to the web player, so on
+ * Windows/macOS we try the app URI first and fall back to the web link if
+ * the app does not take focus. Mobile is left to the anchor: Spotify's
+ * universal/app links already open the installed app.
+ */
+export function openSpotifyFromClick(
+  event: SpotifyClick,
+  webUrl: string,
+  appUri: string | null,
+): void {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+    return
+  }
+  if (!appUri || isMobileClient()) return
+
+  event.preventDefault()
+  let leftPage = false
+  const onBlur = () => {
+    leftPage = true
+  }
+  window.addEventListener('blur', onBlur)
+
+  window.setTimeout(() => {
+    window.removeEventListener('blur', onBlur)
+    // Still focused: no handler claimed the scheme (app not installed),
+    // so finish on the always-working web player.
+    if (!leftPage && document.visibilityState === 'visible') {
+      window.location.href = webUrl
+    }
+  }, 1400)
+
+  try {
+    window.location.href = appUri
+  } catch {
+    window.location.href = webUrl
+  }
+}
+
 function cacheKey(medium: 'song' | 'podcast', title: string, artist?: string | null) {
   return `${medium}:${title.trim().toLowerCase()}:${(artist || '').trim().toLowerCase()}`
 }

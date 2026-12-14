@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CatalogItem } from '../../data/catalog-items'
-import { fetchListen, spotifySearchUrl, type ListenInfo } from '../../listen'
+import { fetchListen, openSpotifyFromClick, spotifyAppUri, spotifySearchUri, spotifySearchUrl, type ListenInfo } from '../../listen'
 import { stopPreview, togglePreview, usePreviewPlayer } from '../../previewPlayer'
 import { PauseIcon, PlayIcon, SpotifyIcon } from '../icons'
 import { cn } from '../../utils'
@@ -45,6 +45,7 @@ function useListenInfo(item: CatalogItem) {
     supported,
     info,
     spotifyUrl: info?.spotifyUrl ?? spotifySearchUrl(queryTitle, artist),
+    appQuery: [queryTitle, artist].filter(Boolean).join(' '),
   }
 }
 
@@ -55,10 +56,12 @@ function formatTime(seconds: number): string {
 
 /** Featured-card listen row: play/pause + progress + Open in Spotify. */
 export function ListenBar({ item }: { item: CatalogItem }) {
-  const { supported, info, spotifyUrl } = useListenInfo(item)
+  const { supported, info, spotifyUrl, appQuery } = useListenInfo(item)
   const player = usePreviewPlayer()
 
   if (!supported) return null
+
+  const appUri = info?.exact ? spotifyAppUri(spotifyUrl) : spotifySearchUri(appQuery)
 
   const isActive = player.activeId === item.id
   const status = isActive ? player.status : 'idle'
@@ -136,7 +139,10 @@ export function ListenBar({ item }: { item: CatalogItem }) {
         target="_blank"
         rel="noopener noreferrer"
         title={`Open ${item.title} in Spotify`}
-        onClick={stopPreview}
+        onClick={(event) => {
+          stopPreview()
+          openSpotifyFromClick(event, spotifyUrl, appUri)
+        }}
       >
         <SpotifyIcon />
         <span>Open in Spotify</span>
@@ -147,11 +153,12 @@ export function ListenBar({ item }: { item: CatalogItem }) {
 
 /** Alternative-card controls: compact preview + Spotify buttons. */
 export function ListenMini({ item }: { item: CatalogItem }) {
-  const { supported, info, spotifyUrl } = useListenInfo(item)
+  const { supported, info, spotifyUrl, appQuery } = useListenInfo(item)
   const player = usePreviewPlayer()
 
   if (!supported) return null
 
+  const appUri = info?.exact ? spotifyAppUri(spotifyUrl) : spotifySearchUri(appQuery)
   const isActive = player.activeId === item.id
   const playing = isActive && player.status === 'playing'
   const hasPreview = item.medium === 'song' && Boolean(info?.previewUrl)
@@ -190,7 +197,10 @@ export function ListenMini({ item }: { item: CatalogItem }) {
         rel="noopener noreferrer"
         aria-label={`Open ${item.title} in Spotify`}
         title={`Open ${item.title} in Spotify`}
-        onClick={stopPreview}
+        onClick={(event) => {
+          stopPreview()
+          openSpotifyFromClick(event, spotifyUrl, appUri)
+        }}
       >
         <SpotifyIcon />
         <span>Spotify</span>
