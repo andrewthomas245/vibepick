@@ -63,10 +63,10 @@ Podcasts" (shows), and the preview label names its Apple Music source. Only one
 preview plays at a time. It stops on navigation, rotate or a new draw — except
 when the very same item stays featured, as when a saved favourite opens its
 original five. Spotify's own preview URLs were retired for new apps in November
-2024, so the audio is Apple's. Apple links resolve to the exact
-track/album/show through the keyless iTunes API, falling back to an Apple search
-page. Spotify resolves to the exact item when `SPOTIFY_CLIENT_ID` and
-`SPOTIFY_CLIENT_SECRET` are set, and to a Spotify search deep link otherwise.
+2024, so the audio is Apple's. Apple links resolve to the exact track/album/show
+through the keyless iTunes API, falling back to an Apple search page. Spotify
+resolves to the exact item when `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`
+are set, and to a Spotify search deep link otherwise.
 History and favourites resolve on demand, so old saved picks work without a
 migration. The Spotify button hands off to the installed app — universal links
 on iOS/Android, a `spotify:` URI on desktop with a web-player fallback if the
