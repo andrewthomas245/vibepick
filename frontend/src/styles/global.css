@@ -3346,7 +3346,7 @@
       .fav-pill .fav-label-text { display: none; }
 
       /* Keep the saved-discovery meta tidy on phones: no orphan separator
-         dots, and the verified badge follows the vibe details, right-aligned. */
+         dots. Phones then centre the details and the verified badge. */
       .history-detail-meta {
         align-items: center;
         gap: 4px 10px;
@@ -3456,6 +3456,15 @@
     }
 
     @media (max-width: 480px) {
+      /* Phones centre the saved-discovery vibe details, and the verified
+         badge drops onto its own centred line underneath. */
+      .history-detail-meta {
+        justify-content: center;
+        row-gap: 6px;
+      }
+
+      .history-detail-status { margin-left: 0; }
+
       .topbar-inner { padding: 10px 10px; gap: 6px; }
 
       .logo { gap: 7px; }
