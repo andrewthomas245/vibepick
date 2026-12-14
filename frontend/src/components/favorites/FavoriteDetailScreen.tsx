@@ -1,5 +1,5 @@
 import type { SavedItem } from '../../favorites'
-import { historyDateParts } from '../../history'
+import { historyDateCompact } from '../../history'
 import { mediaFor } from '../../data/catalog'
 import TopPickCard from '../results/TopPickCard'
 
@@ -25,20 +25,29 @@ export default function FavoriteDetailScreen({
 }: FavoriteDetailScreenProps) {
   const media = mediaFor(item.medium)
   const savedDate = new Date(item.savedAt)
-  const savedOn = Number.isNaN(savedDate.getTime()) ? '' : historyDateParts(savedDate.toISOString()).date
+  const savedOn = Number.isNaN(savedDate.getTime()) ? '' : historyDateCompact(savedDate.toISOString())
 
   return (
     <section className="screen history-detail-screen favorite-detail-screen" aria-label="A saved favorite">
       <div className="history-detail-top">
-        <button type="button" className="btn ghost sm back-link" onClick={onBack}>
-          <span aria-hidden="true">←</span> Back to Favorites
-        </button>
-        <div className="context-chips">
-          <span className="chip">{media.icon} {media.label}</span>
-          {item.topPick && <span className="chip chip-top-pick">★ Top pick</span>}
-          <span className="chip chip-verified">♡ Saved for later</span>
+        <div className="history-detail-bar">
+          <button type="button" className="btn ghost sm back-link" onClick={onBack}>
+            <span aria-hidden="true">←</span> Back to Favorites
+          </button>
+          {savedOn && <span className="history-detail-when">Saved {savedOn}</span>}
         </div>
-        {savedOn && <span className="history-detail-when">Saved on {savedOn}</span>}
+        <div className="history-detail-meta">
+          <p className="history-meta-line">
+            <span className="history-meta-item">
+              {media.icon} {media.label}
+              {item.topPick && <span className="history-meta-dot" aria-hidden="true">·</span>}
+            </span>
+            {item.topPick && (
+              <span className="history-meta-item history-meta-top">★ Top pick</span>
+            )}
+          </p>
+          <span className="chip chip-verified history-detail-status">♡ Saved for later</span>
+        </div>
       </div>
 
       <TopPickCard

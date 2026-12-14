@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HistoryRecord } from '../../history'
-import { historyCityLabel, historyDateParts, historyIntentMeta, historyMoodMeta } from '../../history'
+import { historyCityLabel, historyDateCompact, historyDateParts, historyIntentMeta, historyMoodMeta } from '../../history'
 import TopPickCard from '../results/TopPickCard'
 import AlsoCard from '../results/AlsoCard'
 
@@ -13,6 +13,8 @@ interface HistoryDetailScreenProps {
   onRotate: () => void
   onMakeTop: (id: string) => void
   onBack: () => void
+  /** Start the featured song's preview automatically when it appears. */
+  autoplay: boolean
   /** Back-button label; defaults to the History list. */
   backLabel?: string
 }
@@ -25,9 +27,11 @@ export default function HistoryDetailScreen({
   onRotate,
   onMakeTop,
   onBack,
+  autoplay,
   backLabel = 'Back to History',
 }: HistoryDetailScreenProps) {
   const when = historyDateParts(record.createdAt)
+  const whenShort = historyDateCompact(record.createdAt)
   const mood = historyMoodMeta(record)
   const intent = historyIntentMeta(record)
 
@@ -53,18 +57,30 @@ export default function HistoryDetailScreen({
   return (
     <section className="screen history-detail-screen" aria-label="A previous discovery">
       <div className="history-detail-top">
-        <button type="button" className="btn ghost sm back-link" onClick={onBack}>
-          <span aria-hidden="true">←</span> {backLabel}
-        </button>
-        <div className="context-chips">
-          <span className="chip">{mood.emoji} {mood.label}</span>
-          <span className="chip">{intent.emoji} {intent.label}</span>
-          {record.city && <span className="chip">{historyCityLabel(record.city)}</span>}
-          <span className="chip chip-verified">✓ {record.picks.length} verified</span>
+        <div className="history-detail-bar">
+          <button type="button" className="btn ghost sm back-link" onClick={onBack}>
+            <span aria-hidden="true">←</span> {backLabel}
+          </button>
+          <span className="history-detail-when">
+            Discovered {whenShort}{when.time ? ` · ${when.time}` : ''}
+          </span>
         </div>
-        <span className="history-detail-when">
-          Discovered {when.date}{when.time ? ` at ${when.time}` : ''}
-        </span>
+        <div className="history-detail-meta">
+          <p className="history-meta-line">
+            <span className="history-meta-item">
+              {mood.emoji} {mood.label}
+              <span className="history-meta-dot" aria-hidden="true">·</span>
+            </span>
+            <span className="history-meta-item">
+              {intent.emoji} {intent.label}
+              {record.city && <span className="history-meta-dot" aria-hidden="true">·</span>}
+            </span>
+            {record.city && (
+              <span className="history-meta-item">{historyCityLabel(record.city)}</span>
+            )}
+          </p>
+          <span className="chip chip-verified history-detail-status">✓ {record.picks.length} verified</span>
+        </div>
       </div>
 
       <div id="historyTopPickWrap">
@@ -76,6 +92,7 @@ export default function HistoryDetailScreen({
           count={record.picks.length}
           history
           rankOne={top.id === rankOneId}
+          autoplay={autoplay}
           onToggleFav={onToggleFav}
           onRotate={onRotate}
         />

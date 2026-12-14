@@ -182,6 +182,21 @@ export function historyDateParts(iso: string): { date: string; time: string } {
   }
 }
 
+/** Short calendar date for compact detail headers ("14 Dec 2026"). */
+export function historyDateCompact(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return 'Unknown date'
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(date)
+  } catch {
+    return date.toLocaleDateString()
+  }
+}
+
 export function historyDayKey(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return 'unknown'

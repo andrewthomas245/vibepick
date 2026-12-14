@@ -2544,16 +2544,67 @@
 
     .history-detail-top {
       display: grid;
-      gap: 10px;
-      margin-bottom: 18px;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .history-detail-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
     }
 
     .history-detail-top .back-link { margin: 0; }
 
     .history-detail-when {
+      margin-left: auto;
       color: var(--faint);
       font-size: 0.72rem;
       line-height: 1.45;
+    }
+
+    .history-detail-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    .history-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 0;
+      min-width: 0;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .history-meta-item {
+      display: inline-flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .history-meta-dot {
+      margin: 0 8px;
+      color: var(--faint);
+      opacity: 0.55;
+    }
+
+    .history-meta-line > .history-meta-item:last-child .history-meta-dot { display: none; }
+
+    .history-meta-top { color: var(--amber); }
+
+    .history-detail-status {
+      flex: none;
+      padding: 4px 9px;
+      font-size: 0.66rem;
     }
 
     .history-toolbar { margin-top: 0; }

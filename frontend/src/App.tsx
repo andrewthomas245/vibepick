@@ -545,6 +545,7 @@ export default function App() {
             onToggleFav={(id) => toggleFavorite(id, openRecord.id)}
             onRotate={rotateHistoryPick}
             onMakeTop={makeHistoryTop}
+            autoplay={autoplay}
             onBack={() => goScreen(historyDetailReturn)}
             backLabel={historyDetailReturn === 'favoriteDetail' ? 'Back to Favorites' : undefined}
           />
