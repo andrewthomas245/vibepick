@@ -58,14 +58,15 @@ day always shows the same five. Add or replace pool titles with
 Apple preview with play/pause, progress and "Open in Spotify"; album and
 podcast cards link to Spotify without a clip, because an album has no single
 preview and Apple exposes full podcast episodes rather than short ones.
-Only one preview plays at a time and it stops on navigation, rotate or a new
-draw. Spotify's own preview URLs were retired for new apps in November 2024, so
-the audio is Apple's. "Open in Spotify" resolves to the exact track/show when
-`SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` are set, and falls back to a
-Spotify search deep link otherwise. History and favourites resolve on demand, so
-old saved picks work without a migration. The button hands off to the installed
-Spotify app — universal links on iOS/Android, a `spotify:` URI on desktop with a
-web-player fallback if the app is missing.
+Only one preview plays at a time. It stops on navigation, rotate or a new draw —
+except when the very same item stays featured, as when a saved favourite opens
+its original five. Spotify's own preview URLs were retired for new apps in
+November 2024, so the audio is Apple's. "Open in Spotify" resolves to the exact
+track/show when `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` are set, and
+falls back to a Spotify search deep link otherwise. History and favourites
+resolve on demand, so old saved picks work without a migration. The button hands
+off to the installed Spotify app — universal links on iOS/Android, a `spotify:`
+URI on desktop with a web-player fallback if the app is missing.
 
 Details, weights, and per-source appendices: [`docs/ALGORITHM.md`](docs/ALGORITHM.md).
 

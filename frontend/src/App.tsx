@@ -145,10 +145,26 @@ export default function App() {
     title?.focus({ preventScroll: true })
   }, [screen, finding])
 
-  // A preview belongs to the screen that started it. Navigation - and a
-  // fresh draw that replaces the shortlist - stops playback so audio never
-  // follows the user somewhere it no longer makes sense.
+  // A preview belongs to the card that started it. Navigation normally stops
+  // playback so audio never follows the user somewhere it no longer makes
+  // sense - but a favourite's "View the other four" hand-off features the
+  // very same item on the next screen, so the clip carries on.
+  const featuredOnScreen =
+    screen === 'historyDetail'
+      ? historyTopId || history.find((item) => item.id === historyOpenId)?.topId || null
+      : screen === 'favoriteDetail'
+        ? favoriteOpenId
+        : null
+  // Mirrored into a ref so the effect below reacts to screen changes only,
+  // while still seeing the destination screen's featured item.
+  const featuredRef = useRef<string | null>(null)
   useEffect(() => {
+    featuredRef.current = featuredOnScreen
+  })
+
+  useEffect(() => {
+    const active = getSnapshot().activeId
+    if (active && active === featuredRef.current) return
     stopPreview()
   }, [screen])
 
