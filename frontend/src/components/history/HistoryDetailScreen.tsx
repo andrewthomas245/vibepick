@@ -78,7 +78,6 @@ export default function HistoryDetailScreen({
           {record.city && (
             <span className="history-meta-item">{historyCityLabel(record.city)}</span>
           )}
-          <span className="chip chip-verified history-detail-status">✓ {record.picks.length} verified</span>
         </div>
       </div>
 
