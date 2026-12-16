@@ -13,6 +13,7 @@
 
 import { runDiscovery, PALETTES } from './pipeline.js'
 import { nameContainsTokens, nameKey, titleMatchScore } from './text.js'
+import { VibePickError } from './errors.js'
 
 const ITUNES_BASE = 'https://itunes.apple.com/search'
 const MIN_ALBUM_TRACKS = 5
@@ -42,29 +43,44 @@ async function verifyOnItunes(entity, title, artist) {
   url.searchParams.set('country', 'US')
   url.searchParams.set('limit', '12')
 
-  let doc = null
+  let response
   try {
-    const response = await fetch(url, {
+    response = await fetch(url, {
       headers: { accept: 'application/json', 'User-Agent': 'VibePickDev/1.0' },
       signal: AbortSignal.timeout(12000),
     })
-    if (response.ok) {
-      const data = await response.json()
-      const docs = Array.isArray(data.results) ? data.results : []
-      const name = (candidate) => String((entity === 'album' ? candidate.collectionName : candidate.trackName) || '')
-      let best = null
-      for (const candidate of docs) {
-        if (!candidate || !candidate.artworkUrl100) continue
-        if (entity === 'album' && Number(candidate.trackCount || 0) < MIN_ALBUM_TRACKS) continue
-        if (!candidate.artistName || !artistMatches(candidate.artistName, artist)) continue
-        const titleScore = titleMatchScore(name(candidate), title)
-        if (!titleScore) continue
-        const score = titleScore * 10 + (normalize(candidate.artistName) === normalize(artist) ? 3 : 0)
-        if (!best || score > best.score) best = { candidate, score }
-      }
-      doc = best ? best.candidate : null
-    }
-  } catch { doc = null }
+  } catch (error) {
+    throw new VibePickError('catalog_unavailable', `iTunes music request failed: ${error?.message || String(error)}`, {
+      service: 'itunes',
+    })
+  }
+  if (!response.ok) {
+    throw new VibePickError('catalog_unavailable', `iTunes music search returned ${response.status}`, {
+      service: 'itunes',
+      status: response.status,
+    })
+  }
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    throw new VibePickError('catalog_unavailable', 'iTunes music search returned an invalid response', {
+      service: 'itunes',
+    })
+  }
+  const docs = Array.isArray(data.results) ? data.results : []
+  const name = (candidate) => String((entity === 'album' ? candidate.collectionName : candidate.trackName) || '')
+  let best = null
+  for (const candidate of docs) {
+    if (!candidate || !candidate.artworkUrl100) continue
+    if (entity === 'album' && Number(candidate.trackCount || 0) < MIN_ALBUM_TRACKS) continue
+    if (!candidate.artistName || !artistMatches(candidate.artistName, artist)) continue
+    const titleScore = titleMatchScore(name(candidate), title)
+    if (!titleScore) continue
+    const score = titleScore * 10 + (normalize(candidate.artistName) === normalize(artist) ? 3 : 0)
+    if (!best || score > best.score) best = { candidate, score }
+  }
+  const doc = best ? best.candidate : null
   if (verifyCache.size > 800) verifyCache.clear()
   verifyCache.set(cacheKey, { at: Date.now(), doc })
   return doc
@@ -84,26 +100,41 @@ async function itunesArtistPool(entity, artist) {
   url.searchParams.set('country', 'US')
   url.searchParams.set('limit', '50')
 
-  let docs = []
+  let response
   try {
-    const response = await fetch(url, {
+    response = await fetch(url, {
       headers: { accept: 'application/json', 'User-Agent': 'VibePickDev/1.0' },
       signal: AbortSignal.timeout(12000),
     })
-    if (response.ok) {
-      const data = await response.json()
-      const raw = Array.isArray(data.results) ? data.results : []
-      const usable = raw.filter((candidate) =>
-        candidate &&
-        typeof candidate.artistName === 'string' &&
-        artistMatches(candidate.artistName, artist) &&
-        typeof candidate.artworkUrl100 === 'string' && candidate.artworkUrl100 &&
-        (entity !== 'album' || Number(candidate.trackCount || 0) >= MIN_ALBUM_TRACKS + 1))
-      const exact = usable.filter((candidate) =>
-        normalize(candidate.artistName).replace(/^the /, '') === normalize(artist).replace(/^the /, ''))
-      docs = [...exact, ...usable.filter((candidate) => !exact.includes(candidate))]
-    }
-  } catch { docs = [] }
+  } catch (error) {
+    throw new VibePickError('catalog_unavailable', `iTunes artist search failed: ${error?.message || String(error)}`, {
+      service: 'itunes',
+    })
+  }
+  if (!response.ok) {
+    throw new VibePickError('catalog_unavailable', `iTunes artist search returned ${response.status}`, {
+      service: 'itunes',
+      status: response.status,
+    })
+  }
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    throw new VibePickError('catalog_unavailable', 'iTunes artist search returned an invalid response', {
+      service: 'itunes',
+    })
+  }
+  const raw = Array.isArray(data.results) ? data.results : []
+  const usable = raw.filter((candidate) =>
+    candidate &&
+    typeof candidate.artistName === 'string' &&
+    artistMatches(candidate.artistName, artist) &&
+    typeof candidate.artworkUrl100 === 'string' && candidate.artworkUrl100 &&
+    (entity !== 'album' || Number(candidate.trackCount || 0) >= MIN_ALBUM_TRACKS + 1))
+  const exact = usable.filter((candidate) =>
+    normalize(candidate.artistName).replace(/^the /, '') === normalize(artist).replace(/^the /, ''))
+  const docs = [...exact, ...usable.filter((candidate) => !exact.includes(candidate))]
   artistPoolCache.set(cacheKey, { at: Date.now(), docs })
   return docs
 }
@@ -195,7 +226,7 @@ export async function discoverMusic(format, options) {
     verify: verifyMusic,
     count: 8,
   })
-  if (result.picks.length === 5) return result
+  if (result.picks.length === 5 || result.error) return result
 
   // Explicit-artist safety net: top up from iTunes' artist catalogue.
   const artist = result.interpretation?.artist

@@ -174,7 +174,12 @@ async function callLlm(text) {
     },
   ]
 
-  const raw = await llmChat(messages, { temperature: 0, maxTokens: 1800, json: true })
+  let raw
+  try {
+    raw = await llmChat(messages, { temperature: 0, maxTokens: 1800, json: true })
+  } catch {
+    return null
+  }
   if (!raw) return null
 
   try {

@@ -10,6 +10,7 @@
 
 import { runDiscovery } from './pipeline.js'
 import { nameKey, nameContainsTokens, namesOverlap, titleMatchScore } from './text.js'
+import { VibePickError } from './errors.js'
 
 const ITUNES_BASE = 'https://itunes.apple.com/search'
 const MIN_EPISODES = 10
@@ -27,9 +28,28 @@ async function itunesPodcastSearch(term) {
   url.searchParams.set('entity', 'podcast')
   url.searchParams.set('country', 'US')
   url.searchParams.set('limit', '25')
-  const response = await fetch(url, { signal: AbortSignal.timeout(12000) })
-  if (!response.ok) throw new Error(`iTunes ${response.status}`)
-  const data = await response.json()
+  let response
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(12000) })
+  } catch (error) {
+    throw new VibePickError('catalog_unavailable', `iTunes podcast request failed: ${error?.message || String(error)}`, {
+      service: 'itunes',
+    })
+  }
+  if (!response.ok) {
+    throw new VibePickError('catalog_unavailable', `iTunes podcast search returned ${response.status}`, {
+      service: 'itunes',
+      status: response.status,
+    })
+  }
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    throw new VibePickError('catalog_unavailable', 'iTunes podcast search returned an invalid response', {
+      service: 'itunes',
+    })
+  }
   const docs = Array.isArray(data.results) ? data.results : []
   if (searchCache.size > 500) searchCache.clear()
   searchCache.set(key, { at: Date.now(), docs })
@@ -48,12 +68,7 @@ function docGenres(doc) {
 }
 
 export async function verifyPodcast(nomination, ctx) {
-  let docs
-  try {
-    docs = await itunesPodcastSearch(nomination.title)
-  } catch {
-    return null
-  }
+  const docs = await itunesPodcastSearch(nomination.title)
   const interp = ctx.interpretation || null
   const presetMood = ctx.options?.mood
   const cleanOnly = Boolean(interp?.calm) || ['tired', 'happy', 'down', 'romantic'].includes(presetMood)

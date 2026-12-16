@@ -16,8 +16,27 @@ import { looksLikeDistress } from './interpret.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { weatherProfile } from './weather.js'
 import { nameKey } from './text.js'
+import { errorInfo, normalizeError } from './errors.js'
 
 const PRESET_MOODS = new Set(['tired', 'happy', 'down', 'curious', 'energetic', 'romantic'])
+const LLM_OUTAGE_CODES = new Set(['llm_unavailable', 'llm_rate_limit', 'llm_timeout', 'llm_auth'])
+
+function emptyVerification() {
+  return {
+    llmCalls: 0,
+    rounds: 0,
+    nominated: 0,
+    verified: 0,
+    rejected: 0,
+    survivalRate: 0,
+  }
+}
+
+function recordFailure(verification, error) {
+  if (error.code.startsWith('llm_')) verification.llmUnavailable = LLM_OUTAGE_CODES.has(error.code)
+  if (error.code === 'catalog_unavailable') verification.catalogUnavailable = true
+  verification.errorCode = error.code
+}
 
 export const PALETTES = {
   tired: ['#6a8fbf', '#14202e'],
@@ -73,7 +92,15 @@ export async function runDiscovery({
   const { mood, customMood, weather, exclude } = options || {}
   const presetMoodKey = PRESET_MOODS.has(mood) ? mood : null
   const phrase = sanitizeCustomMood(customMood)
-  if (!presetMoodKey && !phrase) return { picks: [], moodKey: 'custom', interpretation: null }
+  if (!presetMoodKey && !phrase) {
+    return {
+      picks: [],
+      moodKey: 'custom',
+      interpretation: null,
+      verification: emptyVerification(),
+      error: errorInfo('invalid_request'),
+    }
+  }
 
   // Custom interpretation rides along inside the first nomination call
   // (one LLM round-trip per discovery); the fallback only guards against
@@ -87,14 +114,7 @@ export async function runDiscovery({
   const seenNomKeys = new Set()
   const seenIds = new Set()
   const verified = []
-  const verification = {
-    llmCalls: 0,
-    rounds: 0,
-    nominated: 0,
-    verified: 0,
-    rejected: 0,
-    survivalRate: 0,
-  }
+  const verification = emptyVerification()
   const weatherInfo = weatherProfile(weather)
   const weatherPhrase = weatherInfo.phrase || ''
 
@@ -119,6 +139,7 @@ export async function runDiscovery({
   }
 
   let rounds = 0
+  let failure = null
   while (selectable().length < 5 && rounds < 2) {
     rounds += 1
     const needed = 5 - selectable().length
@@ -128,18 +149,31 @@ export async function runDiscovery({
     const avoidList = [...new Set([...avoidTitles, ...attempted])]
     verification.llmCalls += 1
     verification.rounds = rounds
-    const nomination = await nominate({
-      medium,
-      format,
-      options: { ...options, weatherPhrase },
-      interpretation,
-      presetMoodKey,
-      count: roundCount,
-      avoidTitles: avoidList,
-      freshRound: rounds > 1,
-    })
+
+    let nomination
+    try {
+      nomination = await nominate({
+        medium,
+        format,
+        options: { ...options, weatherPhrase },
+        interpretation,
+        presetMoodKey,
+        count: roundCount,
+        avoidTitles: avoidList,
+        freshRound: rounds > 1,
+      })
+    } catch (error) {
+      failure = normalizeError(error)
+      recordFailure(verification, failure)
+      if (!presetMoodKey && !interpretation) interpretation = fallbackInterpretation(phrase)
+      // An LLM failure stops processing immediately — no second round
+      // is attempted against an unavailable or rate-limited provider.
+      break
+    }
+
     if (!nomination || !nomination.nominations.length) {
-      if (!nomination) verification.llmUnavailable = true
+      failure = errorInfo('llm_invalid_response')
+      recordFailure(verification, failure)
       if (!presetMoodKey && !interpretation) interpretation = fallbackInterpretation(phrase)
       break
     }
@@ -167,14 +201,22 @@ export async function runDiscovery({
       options,
       today: new Date().toISOString().slice(0, 10),
     }
+    let roundError = null
     const results = await mapLimit(fresh, 5, async (entry) => {
+      if (roundError) return null
       try {
         const pick = await verify(entry, ctx)
         return pick ? { entry, pick } : null
-      } catch {
+      } catch (error) {
+        if (!roundError) roundError = normalizeError(error)
         return null
       }
     })
+    if (roundError) {
+      failure = roundError
+      recordFailure(verification, failure)
+      break
+    }
 
     for (let index = 0; index < fresh.length; index += 1) {
       const entry = fresh[index]
@@ -197,7 +239,11 @@ export async function runDiscovery({
 
   if (!presetMoodKey && !interpretation) interpretation = fallbackInterpretation(phrase)
   const selected = selectable().slice(0, 5)
-  if (selected.length < 5) return { picks: [], moodKey, interpretation, verification }
+  if (selected.length < 5) {
+    const error = failure || errorInfo('insufficient_verified')
+    if (!failure) recordFailure(verification, error)
+    return { picks: [], moodKey, interpretation, verification, error }
+  }
 
   const picks = selected.map((pick) => {
     const { _titleMatch, ...rest } = pick

@@ -10,6 +10,7 @@
 
 import { runDiscovery } from './pipeline.js'
 import { nameKey, nameContainsTokens, titleMatchScore } from './text.js'
+import { VibePickError } from './errors.js'
 
 const TMDB_BASE = 'https://api.themoviedb.org/3'
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500'
@@ -25,15 +26,37 @@ function tmdbAuth() {
 
 async function tmdbGet(path, params) {
   const auth = tmdbAuth()
-  if (!auth) throw new Error('TMDB_API_KEY is not configured')
+  if (!auth) {
+    console.error('[catalog] configuration error: TMDB_API_KEY is not configured.')
+    throw new VibePickError('catalog_unavailable', 'TMDB_API_KEY is not configured', { service: 'tmdb' })
+  }
   const url = new URL(`${TMDB_BASE}${path}`)
   Object.entries(params || {}).forEach(([name, value]) => {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(name, String(value))
   })
   if (auth.apiKey) url.searchParams.set('api_key', auth.apiKey)
-  const response = await fetch(url, { headers: { accept: 'application/json', ...auth.headers } })
-  if (!response.ok) throw new Error(`TMDB ${response.status}`)
-  return response.json()
+  let response
+  try {
+    response = await fetch(url, {
+      headers: { accept: 'application/json', ...auth.headers },
+      signal: AbortSignal.timeout(10000),
+    })
+  } catch (error) {
+    throw new VibePickError('catalog_unavailable', `TMDB request failed: ${error?.message || String(error)}`, {
+      service: 'tmdb',
+    })
+  }
+  if (!response.ok) {
+    throw new VibePickError('catalog_unavailable', `TMDB returned ${response.status}`, {
+      service: 'tmdb',
+      status: response.status,
+    })
+  }
+  try {
+    return await response.json()
+  } catch {
+    throw new VibePickError('catalog_unavailable', 'TMDB returned an invalid response', { service: 'tmdb' })
+  }
 }
 
 const searchCache = new Map()
@@ -126,12 +149,7 @@ export async function verifyMoviesTv(nomination, ctx) {
   const type = ctx.medium === 'tv' ? 'tv' : ctx.medium === 'movie'
     ? 'movie'
     : (nomination.medium === 'tv' ? 'tv' : 'movie')
-  let results
-  try {
-    results = await tmdbSearch(type, nomination.title)
-  } catch {
-    return null
-  }
+  const results = await tmdbSearch(type, nomination.title)
   const doc = pickBestMatch(results, nomination, type)
   if (!doc) return null
 
@@ -146,11 +164,7 @@ export async function verifyMoviesTv(nomination, ctx) {
   ))
   let detail = null
   if (needsDetail) {
-    try {
-      detail = await tmdbDetail(type, doc.id)
-    } catch {
-      detail = null
-    }
+    detail = await tmdbDetail(type, doc.id)
     if (!detail) return null
   }
 

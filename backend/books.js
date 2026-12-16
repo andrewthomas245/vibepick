@@ -10,6 +10,7 @@
 
 import { runDiscovery } from './pipeline.js'
 import { nameKey, nameContainsTokens, titleMatchScore } from './text.js'
+import { VibePickError } from './errors.js'
 
 const OL_BASE = 'https://openlibrary.org'
 const OL_COVER_BASE = 'https://covers.openlibrary.org/b/id'
@@ -40,9 +41,28 @@ async function olTitleSearch(title) {
   url.searchParams.set('title', title)
   url.searchParams.set('fields', SEARCH_FIELDS)
   url.searchParams.set('limit', '30')
-  const response = await fetch(url, { signal: AbortSignal.timeout(12000) })
-  if (!response.ok) throw new Error(`Open Library ${response.status}`)
-  const data = await response.json()
+  let response
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(12000) })
+  } catch (error) {
+    throw new VibePickError('catalog_unavailable', `Open Library request failed: ${error?.message || String(error)}`, {
+      service: 'openlibrary',
+    })
+  }
+  if (!response.ok) {
+    throw new VibePickError('catalog_unavailable', `Open Library returned ${response.status}`, {
+      service: 'openlibrary',
+      status: response.status,
+    })
+  }
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    throw new VibePickError('catalog_unavailable', 'Open Library returned an invalid response', {
+      service: 'openlibrary',
+    })
+  }
   const docs = Array.isArray(data.docs) ? data.docs : []
   if (searchCache.size > 500) searchCache.clear()
   searchCache.set(key, { at: Date.now(), docs })
@@ -110,12 +130,7 @@ const CALM_FORBIDDEN = ['horror', 'thriller', 'crime', 'murder', 'war', 'violenc
 const wordRegex = (words) => new RegExp(`\\b(${words.join('|')})\\b`, 'i')
 
 export async function verifyBook(nomination, ctx) {
-  let docs
-  try {
-    docs = await olTitleSearch(nomination.title)
-  } catch {
-    return null
-  }
+  const docs = await olTitleSearch(nomination.title)
   const interp = ctx.interpretation || null
   const candidates = docs
     .filter(isUsable)

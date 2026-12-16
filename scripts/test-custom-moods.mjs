@@ -35,6 +35,7 @@ const OUT = resolve(arg('out', 'scripts/reports/custom-moods-report.json'))
 const CASES_PATH = resolve(arg('cases', 'scripts/custom-moods.json'))
 
 const FORBIDDEN_CALM_GENRE = /Horror|Thriller|Crime|War|Action|Drama|Mystery|Fantasy/
+const BLOCKED_CODES = new Set(['llm_rate_limit', 'llm_unavailable', 'llm_timeout', 'llm_auth'])
 
 const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms))
 
@@ -250,13 +251,17 @@ async function runCase(testCase) {
     firstSources.push(result.data.source)
     if (result.data.source === 'engine') break
     // LLM rate limit / outage: retrying immediately just wastes quota.
-    if (result.data.verification?.llmUnavailable) break
+    const code = result.data.error?.code || ''
+    if (BLOCKED_CODES.has(code) || result.data.verification?.llmUnavailable) break
     if (attempt < RETRIES) await sleep(Math.max(DELAY_MS, 5000))
   }
   const data = result.data
-  const llmUnavailable = Boolean(data.verification?.llmUnavailable)
+  const errorCode = data.error?.code || ''
+  const llmUnavailable = BLOCKED_CODES.has(errorCode) || Boolean(data.verification?.llmUnavailable)
   if (data.source !== 'engine') {
-    failures.push(llmUnavailable ? 'LLM unavailable/rate-limited' : `source "${data.source}" ${data.error ? `(${data.error})` : ''}`)
+    failures.push(llmUnavailable
+      ? `LLM unavailable/rate-limited (${errorCode || 'llm'})`
+      : `source "${data.source}"${errorCode ? ` (${errorCode})` : ''}`)
   } else {
     checkInterp(data.interpretation, testCase.expect?.interp, failures)
     checkPicks(data, testCase.expect || {}, failures)

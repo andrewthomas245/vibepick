@@ -14,6 +14,7 @@ interface ResultsScreenProps {
   picks: CatalogItem[]
   topId: string | null
   finding: boolean
+  error: { code: string; message: string } | null
   animate: boolean
   autoplay: boolean
   isSaved: (id: string) => boolean
@@ -21,6 +22,7 @@ interface ResultsScreenProps {
   onRotate: () => void
   onMakeTop: (id: string) => void
   onDrawAgain: () => void
+  onRetry: () => void
   onAdjustVibe: () => void
 }
 
@@ -29,6 +31,7 @@ export default function ResultsScreen({
   picks,
   topId,
   finding,
+  error,
   animate,
   autoplay,
   isSaved,
@@ -36,6 +39,7 @@ export default function ResultsScreen({
   onRotate,
   onMakeTop,
   onDrawAgain,
+  onRetry,
   onAdjustVibe,
 }: ResultsScreenProps) {
   const top = topItem(picks, topId)
@@ -49,91 +53,125 @@ export default function ResultsScreen({
   return (
     <section className="screen results-screen" aria-label="Your picks">
       <div className="results-top">
-        <ContextChips answers={answers} picks={picks} />
+        <ContextChips answers={answers} picks={picks} showVerified={picks.length > 0} />
       </div>
 
       {finding ? (
         <LoadingCard />
       ) : (
         <div id="resultsBody">
-          <div id="topPickWrap">
-            {top && (
-              <TopPickCard
-                key={top.id}
-                item={top}
-                saved={isSaved(top.id)}
-                animate={animate}
-                count={picks.length || 5}
-                rankOne={top.id === rankOneId}
-                autoplay={autoplay}
-                onToggleFav={onToggleFav}
-                onRotate={onRotate}
-              />
-            )}
-          </div>
+          {error && (
+            <section className="results-error" role="alert">
+              <span className="results-error-mark" aria-hidden="true">!</span>
+              <div className="results-error-copy">
+                <h2
+                  className="results-error-title"
+                  data-screen-title={picks.length === 0 ? '' : undefined}
+                  tabIndex={picks.length === 0 ? -1 : undefined}
+                >
+                  {error.code === 'llm_rate_limit'
+                    ? 'Recommendation limit reached'
+                    : picks.length
+                      ? "We couldn't refresh your picks"
+                      : "We couldn't fetch your five"}
+                </h2>
+                <p className="results-error-message">{error.message}</p>
+                <div className="results-error-actions">
+                  <button type="button" className="btn primary" onClick={onRetry}>
+                    Try again
+                  </button>
+                  {picks.length === 0 && (
+                    <button type="button" className="btn ghost" onClick={onAdjustVibe}>
+                      Adjust the vibe
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
 
-          <div className="also-head">
-            <h2>Also in your shortlist</h2>
-            <span>{others.length} more verified</span>
-          </div>
-          <div className="also-grid">
-            {others.map((item) => (
-              <AlsoCard
-                key={item.id}
-                item={item}
-                saved={isSaved(item.id)}
-                isTopPick={item.id === rankOneId}
-                onMakeTop={onMakeTop}
-                onToggleFav={onToggleFav}
-              />
-            ))}
-          </div>
-
-          <section className={cn('results-actions', out && 'sessions-out')} aria-labelledby="resultsActionsTitle">
-            <div className="results-actions-copy">
-              <h2 id="resultsActionsTitle">Keep exploring</h2>
-              <p id="resultsSessionNote">
-                {out
-                  ? `You’ve used all 5 sessions today. Rotate is still free — sessions reset in ${resetIn}.`
-                  : 'Draw a fresh five (1 session) or fine-tune the vibe. Rotate is free. ' +
-                    `${sessionsRemaining()} of 5 sessions left today.`}
-              </p>
-            </div>
-            <div className="results-actions-buttons">
-              <button
-                type="button"
-                className={cn('btn', 'primary', 'lg', out && 'is-spent')}
-                aria-describedby="resultsSessionNote"
-                title={out
-                  ? 'No sessions left today — see when they reset. Rotate is still free.'
-                  : 'Replace all five with new picks — uses one of your 5 daily sessions.'}
-                onClick={onDrawAgain}
-              >
-                {out ? (
-                  <>
-                    <ClockIcon /> <span>Daily limit reached</span>
-                  </>
-                ) : (
-                  <>
-                    <ShuffleIcon /> Draw again
-                  </>
+          {picks.length > 0 && (
+            <>
+              <div id="topPickWrap">
+                {top && (
+                  <TopPickCard
+                    key={top.id}
+                    item={top}
+                    saved={isSaved(top.id)}
+                    animate={animate}
+                    count={picks.length || 5}
+                    rankOne={top.id === rankOneId}
+                    autoplay={autoplay}
+                    onToggleFav={onToggleFav}
+                    onRotate={onRotate}
+                  />
                 )}
-              </button>
-              <button
-                type="button"
-                className="btn ghost lg"
-                aria-label="Adjust the vibe — back to your answers"
-                onClick={onAdjustVibe}
-              >
-                <SlidersIcon /> Adjust the vibe
-              </button>
-            </div>
-          </section>
-          <p className="fair-note results-fair-note">
-            {top && top.id !== rankOneId
-              ? 'The model ranks all five. The Top pick badge marks rank 1.'
-              : 'The model ranks all five. Your best match leads.'}
-          </p>
+              </div>
+
+              <div className="also-head">
+                <h2>Also in your shortlist</h2>
+                <span>{others.length} more verified</span>
+              </div>
+              <div className="also-grid">
+                {others.map((item) => (
+                  <AlsoCard
+                    key={item.id}
+                    item={item}
+                    saved={isSaved(item.id)}
+                    isTopPick={item.id === rankOneId}
+                    onMakeTop={onMakeTop}
+                    onToggleFav={onToggleFav}
+                  />
+                ))}
+              </div>
+
+              <section className={cn('results-actions', out && 'sessions-out')} aria-labelledby="resultsActionsTitle">
+                <div className="results-actions-copy">
+                  <h2 id="resultsActionsTitle">Keep exploring</h2>
+                  <p id="resultsSessionNote">
+                    {out
+                      ? `You’ve used all 5 sessions today. Rotate is still free — sessions reset in ${resetIn}.`
+                      : 'Draw a fresh five (1 session) or fine-tune the vibe. Rotate is free. ' +
+                        `${sessionsRemaining()} of 5 sessions left today.`}
+                  </p>
+                </div>
+                <div className="results-actions-buttons">
+                  <button
+                    type="button"
+                    className={cn('btn', 'primary', 'lg', out && 'is-spent')}
+                    aria-describedby="resultsSessionNote"
+                    title={out
+                      ? 'No sessions left today — see when they reset. Rotate is still free.'
+                      : 'Replace all five with new picks — uses one of your 5 daily sessions.'}
+                    onClick={onDrawAgain}
+                  >
+                    {out ? (
+                      <>
+                        <ClockIcon /> <span>Daily limit reached</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShuffleIcon /> Draw again
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost lg"
+                    aria-label="Adjust the vibe — back to your answers"
+                    onClick={onAdjustVibe}
+                  >
+                    <SlidersIcon /> Adjust the vibe
+                  </button>
+                </div>
+              </section>
+              <p className="fair-note results-fair-note">
+                {top && top.id !== rankOneId
+                  ? 'The model ranks all five. The Top pick badge marks rank 1.'
+                  : 'The model ranks all five. Your best match leads.'}
+              </p>
+            </>
+          )}
         </div>
       )}
     </section>

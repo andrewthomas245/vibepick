@@ -30,7 +30,8 @@ fewer than 5 verified? ──► one more nomination round, avoiding everything
    │                       already attempted/showed
    ▼
 first five verified picks ──► palette / emoji decoration ──► response
-   (fewer than five → curated fallback, no session consumed)
+   (any LLM failure, catalogue outage, or fewer than five verified → explicit
+    error response; no session is consumed)
 ```
 
 Current coverage: **every intent runs this flow** — movie/TV (TMDB), books
@@ -125,8 +126,11 @@ Free text is untrusted input and treated as data end to end:
 5. **Grid resilience**: the LLM call asks for JSON output mode
    (`response_format: json_object`) and the parser repairs rare small-model
    formatting slips (stray standalone quote lines, trailing commas). If the
-   call fails or returns no usable nominations, the request falls back to the
-   curated catalogue rather than showing invented data.
+   first reply still cannot be parsed into a usable non-empty nomination list,
+   `nominate.js` sends **one corrective recovery retry** at temperature 0 with
+   an explicit schema reminder. If that also fails, the request ends with an
+   explicit error (`llm_invalid_response`) rather than falling back to the
+   curated catalogue or showing invented data.
 
 Because the first nomination call carries the interpretation, there is no
 separate `/api/interpret` pre-warm request from the client anymore.
@@ -249,16 +253,34 @@ concurrency, one verifier per medium). A verifier returns a card or `null`;
    survive catalogue verification; it is aggregated by the 100-case test
    runner to guide prompt/count tuning.
 
-If fewer than five verified picks survive both rounds (or the LLM is
-unavailable), `/api/discover` answers `{ source: "fallback" }`; the client
-serves the curated catalogue and **consumes no session**.
+If fewer than five verified picks survive both rounds, or any dependency fails
+(LLM unavailable/rate-limited/timed-out/auth-error/invalid-response, or a
+catalogue outage), `/api/discover` answers:
+
+```json
+{
+  "source": "error",
+  "error": { "code": "llm_unavailable", "message": "Our recommendation engine is temporarily unavailable." },
+  "verification": { "llmCalls": 1, "rounds": 1, "nominated": 0, "verified": 0, "rejected": 0, "survivalRate": 0 }
+}
+```
+
+The client shows the mapped message (see the error table below) and
+**consumes no session**. An LLM failure stops processing immediately — the
+pipeline does not attempt the second nomination round against a failing
+provider. A catalogue-service failure (TMDB / Open Library / iTunes) propagates
+out of the verifier as `catalog_unavailable`; it is never counted as an
+ordinary unverified nominee. A successful response is the only path that
+returns `source: "engine"` with five verified picks, and the only path that
+spends a daily discovery on the client.
 
 ## Stage 6 — Card copy
 
 Nominations arrive with `why` and `blurb` already written, so a normal find is
 **one LLM round-trip** (interpretation + ranking + copy together). If any
 surviving pick is missing copy, `server.js` calls the existing `generateCardCopy`
-(`why.js`) as a safety net. No LLM? The curated fallback takes over.
+(`why.js`) as a safety net; if that optional call fails it falls back to
+templates without failing the already-verified discovery.
 
 ## Session rules (spec-faithful)
 
@@ -266,9 +288,31 @@ surviving pick is missing copy, `server.js` calls the existing `generateCardCopy
 |---|---|
 | First find / draw again | 1 session |
 | Rotate / feature another pick | free |
-| Failed generation | **0 sessions** |
+| Failed generation (LLM unavailable, 429 rate limit, timeout, auth/config error, invalid response after recovery, catalogue outage, fewer than five verified) | **0 sessions** |
+| User receives five verified recommendations | 1 session |
 
 Five sessions per day, client-side, with the prototype's exact storage keys.
+A find that has not returned a verified five is never persisted to History,
+never replaces the previous picks, and never clears the error message — the
+error stays visible with **Try again** and **Adjust the vibe** actions.
+
+## Error handling and user messages
+
+`backend/llm.js` classifies provider failures into `llm_*` codes; catalogue
+fetches throw `catalog_unavailable`; every error is normalised through
+`backend/errors.js`. The frontend maps the code to exact user-facing copy:
+
+| Scenario | Backend behaviour | Code | Frontend message |
+|---|---|---|---|
+| Groq API unavailable (network/5xx) | Retry once, then fail | `llm_unavailable` | "Our recommendation engine is temporarily unavailable." |
+| Free-tier rate limit exceeded (429) | At most one retry only for a short (`Retry-After` ≤ 8s) reset; long/daily quota fails fast with no extra request | `llm_rate_limit` | "We've reached our recommendation limit. Please try again later." |
+| API key invalid (401/403) or missing | Log a configuration error, no retry | `llm_auth` | "Something went wrong. Please try again later." |
+| LLM timeout | Retry once within the retry budget, then fail | `llm_timeout` | "Your request timed out. Please try again." |
+| Invalid LLM JSON / empty / unusable response | Parse repair then one corrective recovery retry; fail if both fail | `llm_invalid_response` | "We couldn't generate recommendations this time." |
+| Both LLM calls fail | Stop processing immediately; no second nomination round | underlying `llm_*` code | matching message above |
+| Catalogue service unavailable (TMDB / Open Library / iTunes) | Propagate error; do not treat as an unverified nominee | `catalog_unavailable` | "Our recommendation catalogue is temporarily unavailable. Please try again later." |
+| Fewer than five verified nominees | Return explicit error instead of a partial/fallback set | `insufficient_verified` | "We couldn't generate recommendations this time." |
+| Unexpected server exception | Log server-side; return safe error | `server_error` | "Something went wrong. Please try again later." |
 
 ## LLM configuration
 
@@ -290,14 +334,19 @@ default Groq model are 10 requests/min, 100 requests/day, 8K tokens/min and
 - prompts and card copy are intentionally compact; first-round count stays at
   8 single / 10 surprise, second round asks only for what is still missing;
 - no separate interpretation pre-warm call is made from the client;
-- on `429`, `llm.js` waits once and retries only when `Retry-After` is short
-  (≤ 12s); a long retry window (daily/quota exhaustion) fails fast so extra
-  requests are not wasted. `5xx` gets one short retry;
+- transient transport failures get **at most one retry**: network/5xx retry
+  once after a short delay, timeout retries once within a 20s total retry
+  budget; `401/403` logs a configuration error and fails immediately;
+- on `429`, `llm.js` retries once only when `Retry-After` is a short
+  per-minute reset (≤ 8s); a longer/daily quota lockout fails fast with no
+  extra request so free-tier quota is not wasted;
+- an invalid/empty response gets one corrective recovery call in `nominate.js`;
 - verification responses are cached for 30 minutes, so repeated/overlapping
   requests do not re-hit catalogues.
 
 Nomination calls use JSON mode, temperature 0.6 (0.75 on the fresh second
-round), `reasoning_effort: "low"`, a 15s timeout and a 2,400 completion cap.
+round), `reasoning_effort: "low"`, a 12s default timeout (`LLM_TIMEOUT_MS`
+override) and a 2,400 completion cap.
 
 ## Testing custom messages
 
@@ -330,8 +379,8 @@ written to `scripts/reports/` (gitignored).
 ## Known limitations
 
 - LLM recall is imperfect: niche single-work or creator requests can verify
-  fewer than five items and fall back honestly rather than pad with wrong
-  titles.
+  fewer than five items and return an explicit error rather than pad with
+  wrong titles.
 - Catalogue coverage differs (e.g. Open Library subjects can be sparse), so
   strict calm/similar filters are intentionally conservative.
 - Free-tier LLM limits (100 requests/day, 200K tokens/day) make burst testing

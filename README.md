@@ -40,8 +40,9 @@ real catalogues verify, verified picks move up.
    If fewer than five verify, a second nomination round avoids everything
    already attempted.
 4. **Cards.** The first five verified picks are returned with real artwork,
-   metadata and the nominated copy. A failed generation falls back honestly
-   and **never consumes a session**.
+   metadata and the nominated copy. Any LLM failure (unavailable, rate-limited,
+   timeout, invalid response), catalogue outage, or fewer than five verified
+   picks returns an explicit error message and **never consumes a session**.
 
 **City and weather are optional context.** Search runs on Open-Meteo geocoding
 (worldwide, keyless) with a bundled fallback list, so any city can be found.
@@ -122,7 +123,7 @@ Requires Node.js 18+.
 # 1. Backend environment (gitignored)
 copy backend\.env.example backend\.env
 #    TMDB_API_KEY  — required for live movie/TV results
-#    LLM_API_KEY   — optional; without it the engine degrades to the curated fallback
+#    LLM_API_KEY   — required for discovery; missing/invalid keys return a clear error
 
 # 2. Backend (terminal 1) — http://localhost:8787, hot reload
 cd backend

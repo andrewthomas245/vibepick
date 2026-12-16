@@ -5,7 +5,7 @@ import { BY_ID } from './data/catalog-items'
 import { UIContext } from './ui-context'
 import type { ToastAction } from './ui-context'
 import { canFind, reduceMotion } from './quizLogic'
-import { buildShortlist, randomInt } from './shortlist'
+import { randomInt } from './shortlist'
 import { discoverFromEngine } from './discover'
 import { consumeSession, formatResetShort, msUntilReset, resetSessionsForTesting, sessionSummary, sessionsRemaining } from './sessions'
 import { loadHistory, makeDiscoveryRecord, persistHistory, snapshotCity } from './history'
@@ -53,6 +53,7 @@ export default function App() {
   const [picks, setPicks] = useState<CatalogItem[]>([])
   const [topId, setTopId] = useState<string | null>(null)
   const [finding, setFinding] = useState(false)
+  const [findError, setFindError] = useState<{ code: string; message: string } | null>(null)
   const [resultsAnimate, setResultsAnimate] = useState(false)
   // The history record behind the current results, so favorites saved here
   // can link back to the other four picks.
@@ -80,6 +81,9 @@ export default function App() {
   const [liveMessage, setLiveMessage] = useState('')
   const announceTimerRef = useRef<number | null>(null)
   const findTimerRef = useRef<number | null>(null)
+  // Bumped whenever a find starts or the user leaves the results screen,
+  // so a late response can never spend quota for a screen they left.
+  const findTokenRef = useRef(0)
 
   useEffect(() => () => {
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current)
@@ -130,9 +134,13 @@ export default function App() {
     // No sessions means no questions: any route into the quiz lands on
     // the limit screen.
     const target: Screen = name === 'form' && sessionsRemaining() === 0 ? 'limit' : name
-    if (target !== 'results' && findTimerRef.current !== null) {
-      window.clearTimeout(findTimerRef.current)
-      findTimerRef.current = null
+    if (target !== 'results') {
+      findTokenRef.current += 1
+      setFindError(null)
+      if (findTimerRef.current !== null) {
+        window.clearTimeout(findTimerRef.current)
+        findTimerRef.current = null
+      }
       setFinding(false)
     }
     setScreen(target)
@@ -312,47 +320,52 @@ export default function App() {
 
     const previousPicks = picks
     const currentAnswers = answers
+    const token = findTokenRef.current + 1
+    findTokenRef.current = token
 
     stopPreview()
     setResultsAnimate(false)
+    setFindError(null)
     setFinding(true)
     goScreen('results')
 
     // Kick the build off immediately; the reveal beat still plays while
-    // the search runs, so the engine adds no extra waiting.
-    const viaEngine = answers.intent != null &&
-      ['movie', 'tv', 'book', 'music', 'podcast', 'surprise'].includes(answers.intent)
-    const build: Promise<CatalogItem[]> = viaEngine
-      ? discoverFromEngine(currentAnswers, previousPicks.map((item) => item.id))
-          .then((picks) => picks ?? buildShortlist(currentAnswers, previousPicks.map((item) => item.id)))
-      : Promise.resolve(buildShortlist(currentAnswers, previousPicks.map((item) => item.id)))
+    // the search runs, so the engine adds no extra waiting. Every engine
+    // failure is explicit — we never silently substitute unverified
+    // local picks or charge a session for a failed generation.
+    const build = discoverFromEngine(currentAnswers, previousPicks.map((item) => item.id))
 
     // Warm the image cache while the reveal beat still plays, so the
     // covers are ready (or close) when the results paint.
-    build.then((fresh) => {
-      for (const item of fresh) {
+    build.then((result) => {
+      if (!result.ok) return
+      for (const item of result.picks) {
         if (item.image) { const warm = new Image(); warm.src = item.image }
       }
     }).catch(() => { /* the main handler reports real failures */ })
 
     findTimerRef.current = window.setTimeout(() => {
       findTimerRef.current = null
-      build.then((fresh) => {
-        if (!fresh.length) {
-          // A failed build consumes nothing; keep the previous five if any.
+      build.then((result) => {
+        if (findTokenRef.current !== token) return
+        if (!result.ok) {
+          // Failed discovery consumes nothing; keep the previous five if any
+          // and show the failure message on the results screen.
           setFinding(false)
-          toast('Could not build a new set — try another vibe.')
-          if (!previousPicks.length) goScreen('form')
+          setFindError({ code: result.code, message: result.message })
+          announce(result.message)
           return
         }
 
+        const fresh = result.picks
+        setFindError(null)
         setPicks(fresh)
         // The top pick is rank 1 of the ranked shortlist, not a random draw.
         setTopId(fresh[0].id)
         setFinding(false)
         setResultsAnimate(true)
-        // A brand-new shortlist counts against today's allowance. Rotating
-        // the top pick from these five does not.
+        // Only a successful, verified five spends today's allowance.
+        // Rotating the top pick from these five does not.
         consumeSessionSafe()
         // Snapshot the discovery into history with the answers that made it.
         const record = makeDiscoveryRecord(fresh, {
@@ -368,6 +381,12 @@ export default function App() {
         if (sessionsRemaining() === 0) {
           toast(`That was your last session today — resets in ${formatResetShort(msUntilReset())}.`)
         }
+      }).catch(() => {
+        if (findTokenRef.current !== token) return
+        const message = 'Something went wrong. Please try again later.'
+        setFinding(false)
+        setFindError({ code: 'server_error', message })
+        announce(message)
       })
     }, reduceMotion() ? 320 : 1150)
   }
@@ -485,6 +504,7 @@ export default function App() {
             picks={picks}
             topId={topId}
             finding={finding}
+            error={findError}
             animate={resultsAnimate}
             autoplay={autoplay}
             isSaved={isSaved}
@@ -492,6 +512,7 @@ export default function App() {
             onRotate={rotate}
             onMakeTop={makeTop}
             onDrawAgain={startFind}
+            onRetry={startFind}
             onAdjustVibe={() => {
               setEditingVibe(true)
               goScreen('form')

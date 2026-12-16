@@ -101,7 +101,12 @@ async function tryLlm(picks, mood, customMood) {
     { role: 'user', content: prompt },
   ]
 
-  const raw = await llmChat(messages, { temperature: 0.8, maxTokens: 2500 })
+  let raw
+  try {
+    raw = await llmChat(messages, { temperature: 0.8, maxTokens: 2500 })
+  } catch {
+    return false
+  }
   if (!raw) return false
 
   try {

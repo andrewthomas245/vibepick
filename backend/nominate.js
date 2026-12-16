@@ -13,7 +13,8 @@
    fields from interpretMood are passed as explicit constraints.
    ===================================================================== */
 
-import { llmChat, llmConfigured } from './llm.js'
+import { llmChat } from './llm.js'
+import { VibePickError } from './errors.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { validateIntent } from './interpret.js'
 
@@ -235,7 +236,6 @@ export async function nominate({
   avoidTitles = [],
   freshRound = false,
 }) {
-  if (!llmConfigured()) return null
   const guide = MEDIUM_GUIDE[medium] || MEDIUM_GUIDE.movie
   const isSurprise = medium === 'surprise'
   const custom = !presetMoodKey
@@ -291,66 +291,99 @@ export async function nominate({
     { role: 'user', content: prompt },
   ]
 
-  const raw = await llmChat(messages, {
-    temperature: freshRound ? 0.75 : 0.6,
-    maxTokens: 2400,
-    json: true,
-  })
-  if (!raw) return null
+  const allowedMediums = isSurprise
+    ? new Set(['movie', 'tv', 'book', 'podcast', ...(musicFormat ? [musicFormat] : [])])
+    : new Set([guide.mediumValue])
 
-  try {
-    const data = parseNominationJson(raw)
-    if (!data || !Array.isArray(data.nominations)) return null
-
-    const baseMood = BASE_MOODS.has(data.base_mood) ? data.base_mood : null
-    const allowedMediums = isSurprise
-      ? new Set(['movie', 'tv', 'book', 'podcast', ...(musicFormat ? [musicFormat] : [])])
-      : new Set([guide.mediumValue])
-
-    const cleanText = (value, max) => {
-      if (typeof value !== 'string') return ''
-      return value.trim().replace(/\s+/g, ' ').slice(0, max)
-    }
-
-    const nominations = data.nominations
-      .map((entry, index) => {
-        if (!entry || typeof entry !== 'object') return null
-        const title = cleanText(entry.title, 120)
-        if (!title) return null
-        const creator = cleanText(entry.artist && medium !== 'book' ? entry.artist : entry.creator, 80) ||
-          cleanText(entry.artist, 80)
-        const rankNum = Number(entry.rank)
-        const rank = Number.isFinite(rankNum) && rankNum > 0 ? rankNum : index + 1
-        let entryMedium = isSurprise
-          ? String(entry.medium || '').trim().toLowerCase()
-          : guide.mediumValue
-        if (isSurprise && entryMedium === 'music') entryMedium = musicFormat || 'song'
-        if (!allowedMediums.has(entryMedium)) return null
-        const yearNum = Number(entry.year)
-        const year = Number.isInteger(yearNum) && yearNum >= 1000 && yearNum <= 2100 ? yearNum : null
-        return {
-          rank,
-          medium: entryMedium,
-          title,
-          creator,
-          year,
-          why: cleanText(entry.why, 80),
-          blurb: cleanText(entry.blurb, 200),
-          _index: index,
-        }
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.rank - b.rank || a._index - b._index)
-      .map(({ _index, ...rest }) => rest)
-
-    if (!nominations.length) return null
-    const inlineResult = inlineIntent ? validateIntent(data, phrase) : null
-    return {
-      baseMood,
-      nominations,
-      interpretation: inlineIntent ? inlineResult : (interpretation || null),
-    }
-  } catch {
-    return null
+  const cleanText = (value, max) => {
+    if (typeof value !== 'string') return ''
+    return value.trim().replace(/\s+/g, ' ').slice(0, max)
   }
+
+  /** Validates/cleans one model reply; null means invalid or unusable. */
+  const parseResponse = (raw) => {
+    try {
+      const data = parseNominationJson(raw)
+      if (!data || !Array.isArray(data.nominations)) return null
+
+      const baseMood = BASE_MOODS.has(data.base_mood) ? data.base_mood : null
+      const nominations = data.nominations
+        .map((entry, index) => {
+          if (!entry || typeof entry !== 'object') return null
+          const title = cleanText(entry.title, 120)
+          if (!title) return null
+          const creator = cleanText(entry.artist && medium !== 'book' ? entry.artist : entry.creator, 80) ||
+            cleanText(entry.artist, 80)
+          const rankNum = Number(entry.rank)
+          const rank = Number.isFinite(rankNum) && rankNum > 0 ? rankNum : index + 1
+          let entryMedium = isSurprise
+            ? String(entry.medium || '').trim().toLowerCase()
+            : guide.mediumValue
+          if (isSurprise && entryMedium === 'music') entryMedium = musicFormat || 'song'
+          if (!allowedMediums.has(entryMedium)) return null
+          const yearNum = Number(entry.year)
+          const year = Number.isInteger(yearNum) && yearNum >= 1000 && yearNum <= 2100 ? yearNum : null
+          return {
+            rank,
+            medium: entryMedium,
+            title,
+            creator,
+            year,
+            why: cleanText(entry.why, 80),
+            blurb: cleanText(entry.blurb, 200),
+            _index: index,
+          }
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.rank - b.rank || a._index - b._index)
+        .map(({ _index, ...rest }) => rest)
+
+      if (!nominations.length) return null
+      const inlineResult = inlineIntent ? validateIntent(data, phrase) : null
+      return {
+        baseMood,
+        nominations,
+        interpretation: inlineIntent ? inlineResult : (interpretation || null),
+      }
+    } catch {
+      return null
+    }
+  }
+
+  // Empty/malformed provider envelopes count as invalid output for the
+  // one recovery attempt below; transport/auth/rate-limit errors do not.
+  const requestRaw = async (requestMessages, temperature) => {
+    try {
+      return await llmChat(requestMessages, { temperature, maxTokens: 2400, json: true })
+    } catch (error) {
+      if (error?.code === 'llm_invalid_response') return ''
+      throw error
+    }
+  }
+
+  const temperature = freshRound ? 0.75 : 0.6
+  const raw = await requestRaw(messages, temperature)
+  let parsed = raw ? parseResponse(raw) : null
+
+  if (!parsed) {
+    // Structured-output recovery: one corrective retry when the first
+    // reply is not parseable as the required JSON object.
+    const correction =
+      'Your previous reply could not be parsed as the required JSON object with a non-empty "nominations" array. ' +
+      'Return ONLY the corrected JSON object now, matching the exact schema and all requested fields, with no markdown or extra text.'
+    const recoveryMessages = raw
+      ? [
+          ...messages,
+          { role: 'assistant', content: raw.slice(0, 4000) },
+          { role: 'user', content: correction },
+        ]
+      : [...messages, { role: 'user', content: correction }]
+    const recovered = await requestRaw(recoveryMessages, 0)
+    parsed = recovered ? parseResponse(recovered) : null
+    if (!parsed) {
+      throw new VibePickError('llm_invalid_response', 'LLM returned an invalid nomination response after one recovery attempt')
+    }
+  }
+
+  return parsed
 }

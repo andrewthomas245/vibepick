@@ -67,6 +67,16 @@ again or featuring a non-song item stops it. Only songs autoplay — albums and
 podcasts remain link-only — and a browser-blocked autoplay falls back to the
 manual play button instead of showing an error.
 
+**Revision 2.8 (as built, 16 December 2026):** Failed discoveries now return an
+explicit error response instead of falling back to the curated catalogue, and
+never consume a daily discovery. LLM failures are classified (unavailable,
+free-tier rate limit/429, auth/config, timeout, invalid response after one
+structured-output recovery retry); catalogue failures (TMDB, Open Library,
+iTunes) propagate as `catalog_unavailable`. The frontend shows the mapped
+message with **Try again** / **Adjust the vibe** and only spends a session when
+five verified recommendations are returned. Only a short 429 reset (≤ 8s) gets
+one retry; long quota lockouts fail fast.
+
 **Revision 2.7 (as built, 16 December 2026):** Discovery moved to an
 **LLM-nomination-first** flow for every category. One first LLM call returns
 validated interpretation fields (including calm/distress safety, named artist,
@@ -77,8 +87,8 @@ Open Library or iTunes); unverified or constraint-violating nominees are thrown
 out and verified ones move up preserving rank order. If fewer than five verify,
 one second nomination round avoids everything already attempted. Surprise mixes
 verify each nominee by medium with a cap of three per medium, and albums/songs
-never mix. Fewer than five verified picks falls back honestly without consuming
-a session. Sections 1 and 8.2's "catalogue retrieval → LLM ranking" describe the
+never mix. Fewer than five verified picks returns an explicit error without
+consuming a session (see Revision 2.8). Sections 1 and 8.2's "catalogue retrieval → LLM ranking" describe the
 original production-direction architecture; the product rules in section 2 are
 unchanged. See `docs/ALGORITHM.md` for the as-built flow.
 
@@ -273,7 +283,12 @@ item. Rank 1 keeps the **Top pick** badge whichever card is featured.
 
 ### 4.6 Daily discovery quota
 
-Each **new** discovery uses one of five daily discoveries.
+Each **new** discovery uses one of five daily discoveries. Quota is spent
+**only** when generation and verification succeed and the user receives five
+recommendations. Failed attempts never consume quota: LLM API unavailable,
+Groq free-tier rate limit (429), LLM timeout, invalid LLM response, or a
+catalogue service (e.g. TMDB) being unavailable. Failed attempts show an
+explicit error message and do not fabricate or silently substitute picks.
 
 Free actions that do **not** use quota:
 
@@ -862,8 +877,11 @@ Routes are **PROPOSED**; the exact router is an implementation detail.
 - Reuse the same idempotency key if the client retries a failed POST.
 - Show field-level messages for `422` errors.
 - Show the limit screen for `429 QUOTA_EXHAUSTED`.
-- Show an honest unavailable state for `503` or timeout; do not fabricate a
-  shortlist.
+- Show an honest error state for LLM/catalogue failure or timeout; do not
+  fabricate a shortlist or spend quota on a failed attempt.
+- Map failures to user-facing copy: engine unavailable, recommendation limit
+  reached, timed out, couldn't generate recommendations, or catalogue
+  unavailable; log configuration errors (401/403) server-side.
 - Never render raw provider errors to the user.
 
 ### 9.4 Accessibility
