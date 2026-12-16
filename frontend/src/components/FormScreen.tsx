@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { QuizAnswers } from '../types'
 import { moodIsValid } from '../quizLogic'
-import { warmInterpretation } from '../discover'
 import { useUI } from '../ui-context'
 import { cn } from '../utils'
 import CityStep from './quiz/CityStep'
@@ -81,12 +80,6 @@ export default function FormScreen({
     const title = cardRef.current?.querySelector<HTMLElement>('.quiz-title')
     title?.focus({ preventScroll: true })
   }, [step])
-
-  // Once a custom phrase is locked in (intent step onward), pre-warm the
-  // server's interpretation cache so the find itself doesn't pay for it.
-  useEffect(() => {
-    if (step >= 2) warmInterpretation(answers)
-  }, [step, answers])
 
   const handleBack = () => {
     clearAdvance()

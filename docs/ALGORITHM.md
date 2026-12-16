@@ -1,35 +1,45 @@
 # The VibePick Discovery Algorithm
 
-How a mood becomes five ranked picks. This is our own algorithm — the data
-(TMDB) and the language model (Groq) are commodity parts; every translation
-rule, weight, and fallback below is a design decision made for one promise:
+How a mood becomes five ranked picks. Every category now uses the same
+**nomination-first** flow: the LLM proposes a ranked, oversized shortlist
+including the top pick, then each nominee is verified against a real catalogue.
+Anything unverified — or violating the request's constraints — is thrown out,
+and the verified nominees move up in their original order.
 
 > **Five honest picks for the evening you're actually having.**
-
-Tuned for mood fit, not retention. No engagement optimization, no filter
-bubble — a tired night gets cozy, a breakup gets a cheer-up, and rank 1 is
-always the strongest match, never random.
+> Rank 1 is always the top pick and always a real, verified work.
 
 ```
 mood input (preset or free text)
    │
-   ├─ preset ──────────► hand-authored genre maps
-   ├─ free text ───────► sanitize ─► LLM interpretation ─► validated intent
-   │                       (no key: title search + keyword mining)
    ▼
-candidate pool (~20 titles, TMDB discover: genre OR-set, ≥50 votes,
-                artwork required, random popularity page 1-4)
+sanitize custom text
+   │
    ▼
-deterministic scoring (mood fit ×3 dominates; weather ≤1; jitter ×0.5)
+ONE LLM nomination call  ──► structured interpretation (custom requests)
+   │                          + ranked shortlist (rank 1 = top pick)
+   │                          + why-line / blurb card copy
+   │                          (8 candidates single-medium, 10 surprise)
    ▼
-top five, rank 1 first ──► LLM card copy (why-line + blurb)
-                            (no key: templates + real overview)
+per-medium catalogue verification (TMDB / Open Library / iTunes)
+   • unverified nominations are discarded
+   • constraint violations are discarded
+   • verified nominees keep their original rank order
+   ▼
+fewer than 5 verified? ──► one more nomination round, avoiding everything
+   │                       already attempted/showed
+   ▼
+first five verified picks ──► palette / emoji decoration ──► response
+   (fewer than five → curated fallback, no session consumed)
 ```
 
-Current coverage: **every intent runs the live engine** — movie/TV
-(TMDB), books (Open Library), podcasts (iTunes), music (LLM nomination
-verified against iTunes), and surprise mixes drawn from all of them.
-The catalog differences are in the appendices at the end of this doc.
+Current coverage: **every intent runs this flow** — movie/TV (TMDB), books
+(Open Library), podcasts (iTunes), music albums/songs (iTunes), and surprise
+mixes dispatched to the matching verifier per nominee.
+
+The shared orchestration lives in `backend/pipeline.js` and
+`backend/nominate.js`; per-medium verifiers live in `engine.js` (movie/TV),
+`books.js`, `podcasts.js`, `music.js` and `surprise.js`.
 
 ---
 
@@ -38,164 +48,217 @@ The catalog differences are in the appendices at the end of this doc.
 Two entry paths, same downstream pipeline:
 
 - **Presets** (tired / happy / a little down / curious / energetic / romantic)
-  map directly to hand-authored genre sets — fast, free, deterministic.
-- **Custom free text** ("I want something that makes me question reality")
-  goes through the interpretation stage below.
+  are passed to the nomination prompt as a mood brief.
+- **Custom free text** ("I want something that makes me question reality",
+  "anxious", "Britney Spears songs", "Star Wars movies but not Batman") is
+  interpreted into structured constraints **inside the same first nomination
+  call** — no separate interpretation round-trip.
 
-## Stage 2 — Custom text → structured intent
+## Stage 2 — Sanitize and interpret inline
 
 Free text is untrusted input and treated as data end to end:
 
 1. **Sanitize** (`sanitize.js`): strip control/zero-width/bidi characters,
-   collapse whitespace, hard 100-char cap (frontend caps at 80). Applied at
-   the API route and re-applied in depth by every consumer.
-2. **Interpret** (`interpret.js`): one LLM call (temperature 0, cached
-   per unique phrase, concurrent calls for the same phrase deduplicated),
-   returns a strict JSON intent:
+   collapse whitespace, hard 100-char cap (frontend caps at 80). Applied at the
+   API route and re-applied in depth by every consumer.
+2. **Inline interpretation** (`nominate.js`): the first nomination prompt asks
+   for both the structured fields and the nominations in one JSON object:
 
    ```json
    {
      "base_mood": "curious",
-     "primary_genre": "Romance",
-     "genres": ["Drama"],
-     "avoid": ["Drama", "Horror"],
-     "keywords": ["breakup", "fresh start"],
-     "tone": ["comforting", "hopeful"]
+     "calm": false,
+     "primary_genre": "Science Fiction",
+     "genres": ["Action", "Adventure"],
+     "avoid": ["Horror"],
+     "keywords": ["space opera"],
+     "tone": ["adventurous"],
+     "artist": "",
+     "person": "Christopher Nolan",
+     "person_role": "director",
+     "title": "",
+     "similar_to": "",
+     "exclude_titles": ["Batman"],
+     "decade": null,
+     "language": "",
+     "country": "",
+     "nominations": [
+       {
+         "rank": 1,
+         "medium": "movie",
+         "title": "Inception",
+         "creator": "Christopher Nolan",
+         "year": 2010,
+         "why": "a mind-bending dream heist",
+         "blurb": "A layered thriller that folds reality into dreams."
+       }
+     ]
    }
    ```
 
-   The primary genre is a deliberate, single commitment — the evening's
-   actual subject (questioning love → Romance, not a catch-all Drama).
-   The instruction is to read the *emotional need*, not the literal
-   words: "cheer me up after a breakup" means a feel-good primary and
-   **no tragedies** — the `avoid` list becomes TMDB `without_genres`.
-
-3. **Prompt-injection hardening**, four layers:
+3. **Validation** (`interpret.js` → `validateIntent`): every field is checked
+   against a closed vocabulary or strict pattern and length-capped.
+   - `calm` is also set by a deterministic distress/gentleness regex
+     (`looksLikeDistress`): anxious, panicked, stressed, overwhelmed, depressed,
+     burned out, exhausted, grieving, heartbroken, lonely, can't sleep, rough
+     day, gentle, calm, relaxing, soothing, comforting, cozy, etc.
+   - When `calm` is true, genres are forced to gentle shelves
+     (`Family`, `Animation`, `Comedy`) and harsh genres (`Horror`, `Thriller`,
+     `Crime`, `War`, `Action`, `Mystery`) are added to `avoid` — a malformed or
+     missing LLM read can never hand an anxious user a thriller. Verifiers also
+     require at least one gentle genre to be present, so gentle comedy-dramas
+     survive while pure/intense drama is still rejected.
+   - `title` means the user asked for that exact work/franchise/studio;
+     `similar_to` means they want something else *like* it (the two are
+     mutually exclusive).
+   - Exclusions can be titles (`exclude_titles`) or genres (`avoid`).
+   - `artist` is enforced for music; `person`/`person_role`
+     (director/actor/author/both) for credits; `decade`, `language` and
+     `country` are strict filters.
+4. **Prompt-injection hardening**:
    - the phrase travels inside `<user_mood>` delimiters as **data**, with a
-     system message telling the model to ignore any embedded instructions;
-   - output is validated field-by-field: `base_mood` from six values,
-     genres/avoid from an 18-name closed vocabulary, keywords against a
-     plain-word regex, everything length-capped — a hijacked model can only
-     ever emit a normal-looking intent;
-   - even then, genre names resolve through fixed name→id tables (movie and
-     TV differ), so nothing free-form reaches a query string;
-   - prompts contain no secrets; the key lives only in the `Authorization`
-     header; all rendering is React-escaped.
+     system message telling the model to ignore embedded instructions;
+   - model output is validated field-by-field (`base_mood` from six values,
+     genres from an 18-name vocabulary, names/patterns length-capped);
+   - nominations themselves are never trusted: every title must survive live
+     catalogue verification before it can reach a card.
+5. **Grid resilience**: the LLM call asks for JSON output mode
+   (`response_format: json_object`) and the parser repairs rare small-model
+   formatting slips (stray standalone quote lines, trailing commas). If the
+   call fails or returns no usable nominations, the request falls back to the
+   curated catalogue rather than showing invented data.
 
-4. **No-LLM fallback** (no key configured, or the call fails): the phrase
-   becomes a title search, then keyword mining from its words ("haunted
-   lighthouse" → the `haunted` | `lighthouse` keywords). Weaker, but honest.
+Because the first nomination call carries the interpretation, there is no
+separate `/api/interpret` pre-warm request from the client anymore.
 
-The interpreted `base_mood` also upgrades everything downstream: the card
-palette, the language rule (below), and the card-copy voice.
+## Stage 3 — LLM nomination
 
-## Stage 3 — The candidate pool
+One call asks the model for a ranked shortlist:
 
-Preset moods run one TMDB `discover` with their genre OR-set. Custom
-moods run a **funnel** built from the interpreted intent, because a flat
-OR pool proved leaky (a "Romance|Drama" pool on TV is mostly crime
-procedurals that happen to carry Drama):
+- **Rank order is meaningful**: rank 1 is the single strongest match and
+  becomes the top pick; rank 2 follows, and so on.
+- **Buffer for verification**: 8 candidates per single-medium request, 10 for
+  surprise. The five shown are the first five that verify; spares make the
+  shortlist resilient to unverifiable or excluded nominees. A second round
+  requests only what is still needed (6–8, minimum 6), never the full buffer.
+- **Card copy is drafted here**: each nomination includes a short lowercase
+  `why` line (max 8 words) and a one-sentence `blurb` (~12 words), with an
+  instruction never to invent plot points, awards or chart facts. Keeping copy
+  compact holds a full nomination call near ~1.8–2.2K tokens.
+- **Constraints are restated explicitly** from the interpretation: calm-only
+  titles; every nomination by the named artist; every work involving the named
+  person in the right role; every nomination in the named franchise/series/
+  studio (or the single work at rank 1 + close similar works); similar-to
+  works excluding the seed's own franchise; excluded titles/franchises; avoid
+  genres; decade; language; country; tone.
+- **Weather is a phrase**: live conditions are passed as colour for the
+  prompt without overriding the mood or explicit request.
+- **Surprise** is a single mixed-medium prompt spanning movie, TV, book,
+  podcast and **one** music format drawn randomly up front (`album` or `song`,
+  never both), asking for at least three media types across the nominations.
 
-**Genre-gated funnel** (primary genre translatable — e.g. Romance
-movies):
+## Stage 4 — Catalogue verification
 
-1. **Strict gate**: `with_genres = primary` — *"(500) Days of Summer"*
-   territory, no off-genre blockbusters.
-2. **Keyword refinement** (parallel): `with_genres = primary AND
-   with_keywords = interpreted themes` — matches get flagged for a
-   scoring bonus.
-3. **OR widen** (only if < 5 usable): the full primary|supporting set.
+The shared pipeline verifies every fresh nomination in parallel (bounded
+concurrency, one verifier per medium). A verifier returns a card or `null`;
+`null` means discarded and the next verified rank moves up.
 
-**Inverted funnel** (primary not translatable — e.g. Romance on TV:
-TMDB's TV catalog has no Romance genre, 10749 is movie-only). The
-interpreted keywords become the gate, and the *first* keyword alone is
-the strict pool: TMDB keyword `love` (id 9673) returns 38 shows and is
-literally the romance section of TV (Bridgerton, Heartstopper, Hometown
-Cha-Cha-Cha), while OR-ing broad keywords like `relationships` matches
-half the catalog. Supporting genres then score as usual; OR-widening
-to all keywords, then to the base mood's preset genres, only happens
-when the pool runs thin.
+### Movies and TV (`engine.js`, TMDB)
 
-The romantic **preset** on TV uses the same keyword gate for the same
-reason — Drama|Soap alone is just crime dramas with occasional soap.
+- Title search with exact-ish `titleMatchScore`; must have a poster/backdrop
+  and a released date not in the future.
+- When constraints need details, fetch the TMDB detail response with
+  credits + keywords.
+- **Exclusions**: reject if the title, original title, overview, collection
+  name or keywords contain any excluded title term.
+- **Avoid / calm**: reject if any avoided genre ID is present; when calm,
+  require a gentle primary genre (Animation / Family / Comedy for movies;
+  Animation / Comedy / Family / Kids for TV).
+- **Title/franchise/studio**: require a title match or (via details) a
+  matching collection name, production company/network or keyword. When at
+  least five verified picks are title matches, the pipeline prefers those
+  matches; otherwise the single requested work leads rank 1 with similar
+  verified works after it.
+- **Similar-to**: reject works whose title/collection/overview contains the
+  seed name (so the seed's franchise cannot leak back in).
+- **Person**: require the named exact/overlapping name in credits —
+  director/writer/screenplay/story or `created_by` for director-style roles,
+  cast for actors, either for `both`.
+- **Decade / language / country**: enforce release year range,
+  `original_language`, and `origin_country` respectively.
 
-Common discover parameters:
+### Books (`books.js`, Open Library)
 
-| Parameter | Value | Why |
-|---|---|---|
-| `vote_count.gte` | 50 movies / **200 TV** | Ratings only mean something with enough votes. TV needs the higher bar: at 50 it's full of regional telenovelas with rating bases too small to mean anything. No ratings floor beyond this — people have different tastes. |
-| `sort_by` | `popularity.desc` | Source pool is popularity-ordered; our scorer re-ranks it. |
-| `page` | random 1–4 | **The draw mechanic** — each draw samples ~20 of the mood's solid candidates. |
-| release date ≤ today | always | No unreleased titles. |
-| `with_original_language=en` | tired / happy / down / romantic (incl. interpreted base moods) | Low-effort moods shouldn't be handed subtitles; curious and energetic roam the whole world. |
+- Title search; usable results need title, named author, cover and ≥ 40 median
+  pages.
+- Verify by title match **and** author match (nomination creator, or
+  interpreted author for book-by-author requests).
+- Reject excluded titles; reject avoided/calm-forbidden subject tokens;
+  reject similar-to seed names in title, author or series/subject tags (so
+  e.g. "books like Percy Jackson" cannot return Percy Jackson books).
+- Enforce decade, language and title-match preference (same rule as movies/TV).
 
-Hard pre-filters before scoring: must have a title and artwork (no blank
-cards), deduped, and the ids of the five you were just shown are excluded
-(draw-again can never repeat your current five).
+### Podcasts (`podcasts.js`, iTunes)
 
-## Stage 4 — Scoring (the heart)
+- Search iTunes podcasts; require title match, host/network overlap for
+  ambiguous titles, artwork, ≥ 10 episodes.
+- Low-effort/calm requests reject explicit shows and, for calm, titles/genres
+  matching murder / serial killer / true crime / horror / terror / war.
+- Enforce exclusions, similar-to seed rejection, decade and title preference.
 
-Every candidate gets one number:
+### Music (`music.js`, iTunes)
 
-```
-score = 3   × primaryGenreMatch      has the mood's #1 genre
-      + 1   × otherGenreMatches      each further mood genre present
-      + 1.5 × keywordBonus            themed keyword match — only WITHIN
-                                     the genre gate, never instead of it
-      + 0.6 × vote_average           crowd quality — a nudge, not a gate
-      + 0.4 × log10(vote_count)      popularity, log-scaled so
-                                     blockbusters can't steamroll gems
-      + 1   × weatherBonus             live weather matches one of the
-                                     condition's genres (never the mood gate)
-      + 0.5 × random                 jitter — shuffles near-ties across draws
-```
+- iTunes search per nomination with strict title + artist + artwork checks;
+  albums require ≥ 5 tracks.
+- Explicit artist requests check the verified artist credit; a small
+  explicit-artist iTunes catalogue top-up fills the shortlist only if
+  nominations run short (never for calm requests).
+- Exclusions, similar-to, decade and avoid-genre checks apply; when calm,
+  explicit tracks/albums and harsh genre tokens (metal, rap, hip-hop, punk,
+  hard rock, electronic, dance, techno, etc.) are rejected.
+- Song and album formats never mix; format comes from the request.
 
-Design notes:
+### Surprise (`surprise.js`)
 
-- **Mood fit dominates by construction.** A candidate with the primary genre
-  starts 3 points up — ratings and popularity can never outvote genre fit.
-  A 6.5 comedy beats an 8.5 thriller for a tired evening.
-- **Keywords refine, never bypass.** The 1.5 bonus requires the primary
-  match — a "love"-tagged crime drama cannot leapfrog the romance gate
-  (that exact leak produced Dexter for "question love" before the fix).
-- **No ratings floor.** Deliberate: obscure picks are allowed if they fit
-  the mood. The only quality gate is the vote count, so the rating signal
-  is meaningful at all.
-- **Weather is a whisper, not a rule.** The picked city's live condition
-  (Open-Meteo) maps to a short genre list — rain favours mystery/drama/romance,
-  clear favours comedy/adventure, storm favours thriller, and so on. Matching
-  adds at most 1 point, a third of the mood gate; it reorders plausible picks
-  and can never override the mood. The same capped nudge exists for books
-  (subject shelves), podcasts (genre categories) and music (genre tokens +
-  a weather line in the nomination prompt).
-- **No city means no nudge.** Failed geocoding or weather simply leaves the
-  weather term at zero; picks are made on mood alone.
-- **Jitter is capped at 0.5** — same weight as weather, one-sixth of a
-  primary-genre match. Two equal candidates trade places between draws;
-  a genuinely stronger match never loses to randomness.
+- One random music format (`album` or `song`) is fixed up front.
+- Each nomination is dispatched to its own medium verifier; nominations with
+  an invalid medium are dropped.
+- `runDiscovery` caps picks per medium at 3 so the final five always contain
+  at least two media types, and album/song can never mix.
 
-## Stage 5 — Selection
+## Stage 5 — Pipeline, retries and selection
 
-Sort descending, apply exclusions and dedupe, take five. **Rank 1 is the
-highest score and becomes the top pick — never a random draw** (spec:
-"top-ranked match"). The rest fill the shortlist in rank order. Rotate and
-tapping a card only change which pick is featured: they cost nothing, consume
-no session, and never move the rank-1 badge.
+`runDiscovery` (`pipeline.js`) handles the whole loop:
 
-If fewer than five solid candidates survive (rare, ultra-narrow moods),
-the entire draw falls back to the curated catalog and **consumes no
-session** — a failed generation must never cost the user anything.
+1. Deduplicate nominations by `medium|normalized title|normalized creator`.
+2. Verify every fresh nomination (parallel workers, max 5 at once).
+3. Keep verified picks in **original rank order**, discarding duplicate IDs
+   and any ID in the client's `exclude` list (draw-again).
+4. If fewer than five picks are selectable, run up to **one second nomination
+   round**. That call receives the original user request, the original
+   interpreted mood + all its constraints, and the explicit list of previously
+   attempted/rejected titles, with an instruction to generate fresh
+   alternatives (never repeat or lightly vary them). Verified picks from the
+   second round append after verified picks from the first, so original rank
+   order is preserved. The server keeps an `idMemo` from pick IDs to
+   "title — creator" names.
+5. Return the first five; decorate each with the mood palette and emoji.
+6. Return lightweight verification metrics alongside the picks:
+   `verification: { llmCalls, rounds, nominated, verified, rejected, survivalRate }`.
+   `survivalRate = verified ÷ nominated × 100` shows how often LLM nominees
+   survive catalogue verification; it is aggregated by the 100-case test
+   runner to guide prompt/count tuning.
 
-## Stage 6 — Card copy (why-line + blurb)
+If fewer than five verified picks survive both rounds (or the LLM is
+unavailable), `/api/discover` answers `{ source: "fallback" }`; the client
+serves the curated catalogue and **consumes no session**.
 
-After the five are locked, one batched LLM call writes all ten pieces of
-copy in the prototype's voice ("an intimate, aching romance told in small
-moments"). Grounded: the model gets each title's real overview and is told
-never to invent plot, names, awards, or facts — if it doesn't know the
-work, it describes the feeling. Cached per item + mood + phrase.
+## Stage 6 — Card copy
 
-No LLM? Honest degradation: template why-lines ("matches a tired evening ·
-animation, 8.2 crowd rating") and the real API overview as the blurb.
+Nominations arrive with `why` and `blurb` already written, so a normal find is
+**one LLM round-trip** (interpretation + ranking + copy together). If any
+surviving pick is missing copy, `server.js` calls the existing `generateCardCopy`
+(`why.js`) as a safety net. No LLM? The curated fallback takes over.
 
 ## Session rules (spec-faithful)
 
@@ -218,203 +281,62 @@ LLM_MODEL=openai/gpt-oss-120b                  # default; reasoning model,
                                               # reasoning_effort=low
 ```
 
-The LLM is load-bearing only for custom-text interpretation and card copy.
-Everything else — the maps, the scorer, the draw mechanics, the fallback
-ladder — runs without it, and the whole engine degrades gracefully when
-the key is missing or the provider is down. Free-tier rate limits (429)
-are retried once honoring `Retry-After`; if the retry fails too, callers
-fall back just as if no key were configured. Interpretation runs at
-temperature 0 — the same phrase should mean the same evening. The
-interpreted intent is returned alongside the picks (`/api/discover`
-response) for transparency and debugging.
+The LLM is load-bearing for nomination, custom interpretation and card copy;
+the catalogue verifiers are load-bearing for truth. Free-tier limits for the
+default Groq model are 10 requests/min, 100 requests/day, 8K tokens/min and
+200K tokens/day (organization-wide). To make the most of that budget:
 
----
+- one nomination call is the normal path (interpretation + shortlist + copy);
+- prompts and card copy are intentionally compact; first-round count stays at
+  8 single / 10 surprise, second round asks only for what is still missing;
+- no separate interpretation pre-warm call is made from the client;
+- on `429`, `llm.js` waits once and retries only when `Retry-After` is short
+  (≤ 12s); a long retry window (daily/quota exhaustion) fails fast so extra
+  requests are not wasted. `5xx` gets one short retry;
+- verification responses are cached for 30 minutes, so repeated/overlapping
+  requests do not re-hit catalogues.
 
-## Books appendix (Open Library)
+Nomination calls use JSON mode, temperature 0.6 (0.75 on the fresh second
+round), `reasoning_effort: "low"`, a 15s timeout and a 2,400 completion cap.
 
-Books flow through the same pipeline — interpreted intent steers,
-deterministic scorer judges, rank 1 first — but Open Library has no
-genre taxonomy. Its catalog is organized by **subject tags**, which
-changes the translation layer:
+## Testing custom messages
 
-**Subject shelves, not genres.** Preset moods map to hand-verified
-subject shelves, each probed against live data before being trusted
-(`books.js`):
+`scripts/custom-moods.json` contains **100 custom-message test cases** across:
 
-| Mood | Shelves |
-|---|---|
-| tired | cozy · humor |
-| happy | humor · cozy |
-| down | cozy · hopeful |
-| curious | philosophy · science fiction · mystery |
-| energetic | thrillers · adventure · mystery |
-| romantic | love stories · romance |
+- emotional safety (anxious/stressed/heartbroken → calm and gentle, never
+  worse),
+- direct artist requests (songs and albums by one named artist),
+- franchise/title requests (movies, TV, books),
+- "something like X" requests (excluding the seed franchise),
+- director/actor requests with exclusions and genre avoidances,
+- genre / era / language / country / surprise-mix requests.
 
-"Uplifting", "feel-good" and "comfort" look like natural shelves but are
-traps: *uplifting* is half David Brin's Uplift series, *comfort* returns
-ergonomics textbooks and casserole cookbooks.
+Run them against a local backend (paced for free-tier token limits):
 
-**Custom moods translate the interpreted primary genre into a shelf**
-(Romance → *love stories*, Thriller → *thrillers*), with interpreted
-keywords as a scoring *bonus* — never the gate. Keywords-as-subject was
-probed and rejected: "breakup" as a subject returns 11 results, mostly
-divorce pamphlets and a paper on orbital debris.
-
-**Inverted funnel, same idea as TV romance.** When the interpreted genre
-has no shelf mapping, the first keyword becomes the gate — the keyword
-*is* the subject section here.
-
-**Usability filter** (no vote-count signal to lean on): must have a
-cover, a named author, and ≥ 60 median pages — pamphlets and slide decks
-disappear before scoring.
-
-**Scoring** is the same shape with catalog-appropriate weights:
-
-```
-score = 3   × primary shelf match
-      + 1   × supporting shelf match
-      + 1.5 × interpreted keyword present in the book's subjects
-      + 0.6 × rating        only when ≥ 3 readers rated — sparse and
-                            soft, a nudge never a gate
-      + 0.3 × log10(edition_count)   popularity proxy
-      + 1   × weather shelf match    live weather's book shelf
-      + 0.5 × jitter
+```powershell
+node scripts/test-custom-moods.mjs --base http://localhost:8787 `
+  --delay 13000 --retries 2 --out scripts/reports/custom-moods-report.json
 ```
 
-**Card data:** ratings render on Open Library's native /5 scale (no
-conversion), `meta` shows the real median page count, and each pick's
-work description is fetched from the works endpoint so the LLM card copy
-stays grounded in a real blurb rather than hallucinating one.
+The runner checks API shape (source, exactly five valid unique cards with
+artwork/copy), interpretation fields, and constraint outcomes reflected in the
+picks. It records per-case verification `nominated`, `verified`, `rounds`,
+`llmCalls` and `survivalRate`, and can resume from a previous report with
+`--resume` (skipping already-passed cases). If the free-tier quota is exhausted
+the runner marks cases `BLOCKED` and pauses instead of recording false failures;
+re-run the same command with `--resume` after the quota resets. Reports are
+written to `scripts/reports/` (gitignored).
 
----
+## Known limitations
 
-## Podcasts appendix (iTunes Search API)
-
-Podcasts are the half of iTunes that *is* browsable by mood: genre-term
-searches return real, healthy pools. The term IS the funnel — no
-genre-id taxonomy exists there — so every term list was probed against
-live data before being trusted:
-
-| Mood | Terms |
-|---|---|
-| tired | sleep · meditation · calm |
-| happy | comedy interviews · comedy |
-| down | self help · mental health |
-| curious | science · history · philosophy |
-| energetic | true crime · motivation |
-| romantic | relationships |
-
-Custom moods go through the same interpretation stage; interpreted
-keywords are natively good podcast terms ("breakup" works here in a
-way it never did for book subjects), with a small genre→term table for
-confident mappings (Romance → *relationships*, Thriller → *true
-crime*). The draw mechanic shuffles the term list per draw and the
-scorer adds jitter, so consecutive draws pull different shelves;
-draw-again exclusions apply as usual.
-
-**Usability filter:** artwork, named creator, ≥ 10 episodes (a real
-show, not a one-off upload), and clean-only content for the low-effort
-moods. Scoring: term tokens matched against the show's genre names
-(primary term ×3), a +1 weather-category match, `log10(episodes) × 0.4`
-as the popularity signal, jitter ×0.5. One show per creator keeps the
-five spread out.
-
-**Card data:** iTunes exposes no ratings and no descriptions — the
-rating chip is hidden (`rating: 0`), `meta` shows the real episode
-count, and the LLM card copy describes the feeling of the show (the
-hallucination guard's designed no-knowledge path).
-
-## Music appendix (LLM nomination + iTunes verification)
-
-Music has no public mood taxonomy. iTunes and Deezer search are
-text-match engines (probed: one-off singles literally named "Chill",
-stock-music outfits); Last.fm's community tags — the one real mood
-taxonomy — went behind a Pro paywall mid-build. So for music alone the
-funnel inverts:
-
-1. **The LLM nominates** — one Groq call (temperature 0.8, injection
-   hardened like every other prompt) that does the whole pipeline in a
-   single round-trip: commits to a base mood (closed vocabulary), picks
-   genre tokens for the scorer, nominates 14 canonical releases that
-   fit, and drafts each nominee's card copy. Like a well-read friend
-   naming records, hallucination-prone by nature — which is fine,
-   because:
-2. **iTunes verifies** — every nomination is looked up by artist +
-   title. Only exact-ish title AND artist matches with real artwork
-   and a real album (≥ 5 tracks) survive. Hallucinated releases die
-   here; what's left is guaranteed real, with real cover art, genre,
-   and year. A second nomination round runs only if the first didn't
-   verify five.
-3. **The scorer judges** — verified candidates are ranked by
-   deterministic mood-genre fit (the interpreted primary genre maps
-   into iTunes genre tokens) + a +1 weather-genre match + jitter,
-   one record per artist, exclusions applied. Rank 1 first, as ever.
-   The weather phrase is also handed to the nomination prompt so the
-   model leans the right way, but the scorer still decides.
-
-The LLM widens the funnel; it never decides the five. Because the
-nominations carry their card copy, verified picks reach the results
-with why/blurb already written — the separate interpretation and
-card-copy calls never run, which keeps a custom music find at one LLM
-round-trip (~4s end to end; it was 16s when the three stages ran
-serially). Draw-again sends the previous titles back into the prompt's
-avoid-list (via a server-side id→title memo) plus jitter, so
-consecutive draws stay fresh; a second nomination round runs only when
-the first verified fewer than five, and it is told which titles failed
-so it doesn't re-nominate near-misses. Verification search terms are
-punctuation-cleaned — a comma in a title otherwise returns an empty
-iTunes pool ("For Emma, Forever Ago"). If two rounds can't produce five
-verifiable releases, the caller returns no picks and the client serves
-the curated catalog, exactly like a failed generation.
-
-### Latency: the interpretation pre-warm
-
-Every custom find begins with a temperature-0 interpretation shared by
-all sources. The client fires a fire-and-forget `/api/interpret` the
-moment the custom phrase is locked in at the quiz — while the user is
-still picking an intent — so by the time they click Find the
-(in-flight-deduped, per-phrase-cached) interpretation is already done.
-Find-time latency is then just the funnels plus card copy.
-
-**Card data:** artwork, genre, and year come from the verified iTunes
-record; no ratings or descriptions exist at this depth — the rating
-chip hides (`rating: 0`) and the LLM card copy describes the feeling
-of the record (the hallucination guard's designed no-knowledge path).
-
----
-
-## Surprise appendix (cross-source mixing)
-
-"Surprise me" runs **all five sources in parallel** with the same mood
-options — for custom moods the interpreter's in-flight dedupe means one
-phrase, one interpretation, shared by every source — then mixes the
-results exactly like the curated engine does:
-
-1. One music format is drawn up front (album or song); an album and a
-   song never share a shortlist (spec).
-2. Sources that came back short (their own funnel failed) drop out of
-   the plan. Fewer than two healthy sources fails the draw — a single
-   source is not a mix — and the client serves the curated catalog,
-   consuming nothing.
-3. The plan: a random 2–5 of the healthy sources, one pick seeded from
-   each (its own rank 1), the remaining slots filled unevenly from
-   the same sources, mirroring the mock's mixing behavior.
-4. **Ranking across sources:** the five sort by their source scores.
-   This is the one place scores from different scorers meet, and it
-   works because every source is mood-fit dominated by the same
-   weights (primary match ×3, keyword ×1.5, popularity ≤0.8, jitter
-   ×0.5) — the strongest mood fit of the evening is rank 1, never
-   random, whichever shelf it came from. The scores are engine
-   plumbing (`_score`) and never leave the server.
-
-Draw-again excludes the previous five across all sources (ids carry
-their source prefixes: `tmdb-*`, `ol-book-*`, `itunes-*`), so a redraw
-never repeats.
-
-### A note on Open Library language filtering
-
-`language=eng` filters to works that **have an English edition**, not
-works whose original title is English — the language rule's intent
-(no unreadable picks for low-effort moods) is satisfied, but a
-translated work can still display its original-language title, and
-curious/energetic moods deliberately roam all languages.
+- LLM recall is imperfect: niche single-work or creator requests can verify
+  fewer than five items and fall back honestly rather than pad with wrong
+  titles.
+- Catalogue coverage differs (e.g. Open Library subjects can be sparse), so
+  strict calm/similar filters are intentionally conservative.
+- Free-tier LLM limits (100 requests/day, 200K tokens/day) make burst testing
+  slow; the test runner paces requests and supports `--resume`. 100 custom
+  messages typically need more than one day's quota if other calls are made
+  the same day.
+- No live-LLM test runs in CI; verification logic is pure enough to test
+  directly, while the 100-case suite is a manual/paced integration check.

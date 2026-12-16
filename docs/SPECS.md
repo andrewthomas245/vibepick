@@ -67,6 +67,21 @@ again or featuring a non-song item stops it. Only songs autoplay — albums and
 podcasts remain link-only — and a browser-blocked autoplay falls back to the
 manual play button instead of showing an error.
 
+**Revision 2.7 (as built, 16 December 2026):** Discovery moved to an
+**LLM-nomination-first** flow for every category. One first LLM call returns
+validated interpretation fields (including calm/distress safety, named artist,
+person, title/franchise, similar-to, exclusions, era, language and country) plus
+a ranked oversized shortlist (rank 1 = top pick, 8 single-medium / 10 surprise)
+and card copy. Every nominee is then verified against its real catalogue (TMDB,
+Open Library or iTunes); unverified or constraint-violating nominees are thrown
+out and verified ones move up preserving rank order. If fewer than five verify,
+one second nomination round avoids everything already attempted. Surprise mixes
+verify each nominee by medium with a cap of three per medium, and albums/songs
+never mix. Fewer than five verified picks falls back honestly without consuming
+a session. Sections 1 and 8.2's "catalogue retrieval → LLM ranking" describe the
+original production-direction architecture; the product rules in section 2 are
+unchanged. See `docs/ALGORITHM.md` for the as-built flow.
+
 **As built (13 December 2026):** The live MVP at
 <https://vibepick-ivory.vercel.app> implements the product rules in this document
 with a React + TypeScript frontend, a single Node.js service, and

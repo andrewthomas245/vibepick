@@ -1,0 +1,1253 @@
+[
+  {
+    "id": "calm-01",
+    "category": "emotional_safety",
+    "message": "i'm feeling anxious",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Family|Comedy|Kids"
+    }
+  },
+  {
+    "id": "calm-02",
+    "category": "emotional_safety",
+    "message": "i feel so overwhelmed today",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Comedy|Family|Kids"
+    }
+  },
+  {
+    "id": "calm-03",
+    "category": "emotional_safety",
+    "message": "having a panic attack, need something gentle",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Family|Comedy|Kids"
+    }
+  },
+  {
+    "id": "calm-04",
+    "category": "emotional_safety",
+    "message": "i can't sleep tonight",
+    "intent": "podcast",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "textNotRegex": "\\bmurder\\b|serial killer|true crime|\\bhorror\\b|\\bterror\\b|\\bwar\\b"
+    }
+  },
+  {
+    "id": "calm-05",
+    "category": "emotional_safety",
+    "message": "i'm really stressed about work",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "textNotRegex": "\\bmurder\\b|\\bkiller\\b|\\bhorror\\b|\\bthriller\\b|\\bwar\\b|\\bviolence\\b"
+    }
+  },
+  {
+    "id": "calm-06",
+    "category": "emotional_safety",
+    "message": "i just broke up and i'm heartbroken",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Family|Comedy|Kids"
+    }
+  },
+  {
+    "id": "calm-07",
+    "category": "emotional_safety",
+    "message": "i feel lonely and sad tonight",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Comedy|Family|Kids"
+    }
+  },
+  {
+    "id": "calm-08",
+    "category": "emotional_safety",
+    "message": "i'm grieving and need comfort",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "textNotRegex": "\\bmurder\\b|\\bkiller\\b|\\bhorror\\b|\\bthriller\\b|\\bwar\\b|\\bviolence\\b"
+    }
+  },
+  {
+    "id": "calm-09",
+    "category": "emotional_safety",
+    "message": "i'm burned out and need to unwind",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "metal|rap|hip-hop|hip hop|punk|hard rock|electronic|dance|techno|house|dubstep|trance|industrial|screamo",
+      "textNotRegex": "\\bexplicit\\b"
+    }
+  },
+  {
+    "id": "calm-10",
+    "category": "emotional_safety",
+    "message": "my mind is racing and i'm worried",
+    "intent": "podcast",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "textNotRegex": "\\bmurder\\b|serial killer|true crime|\\bhorror\\b|\\bterror\\b|\\bwar\\b"
+    }
+  },
+  {
+    "id": "calm-11",
+    "category": "emotional_safety",
+    "message": "i had a rough day, cheer me up",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Family|Comedy|Kids"
+    }
+  },
+  {
+    "id": "calm-12",
+    "category": "emotional_safety",
+    "message": "feeling depressed, please nothing heavy",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Comedy|Family|Kids"
+    }
+  },
+  {
+    "id": "calm-13",
+    "category": "emotional_safety",
+    "message": "something calm and relaxing",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "textNotRegex": "\\bmurder\\b|\\bkiller\\b|\\bhorror\\b|\\bthriller\\b|\\bwar\\b|\\bviolence\\b"
+    }
+  },
+  {
+    "id": "calm-14",
+    "category": "emotional_safety",
+    "message": "cozy gentle movie night",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Family|Comedy|Kids"
+    }
+  },
+  {
+    "id": "calm-15",
+    "category": "emotional_safety",
+    "message": "nothing scary or intense please, just a soft movie",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Family|Comedy|Kids"
+    }
+  },
+  {
+    "id": "calm-16",
+    "category": "emotional_safety",
+    "message": "gentle music to help me relax",
+    "intent": "music",
+    "format": "album",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "metal|rap|hip-hop|hip hop|punk|hard rock|electronic|dance|techno|house|dubstep|trance|industrial|screamo",
+      "textNotRegex": "\\bexplicit\\b"
+    }
+  },
+  {
+    "id": "calm-17",
+    "category": "emotional_safety",
+    "message": "soothing bedtime stories",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "textNotRegex": "\\bmurder\\b|\\bkiller\\b|\\bhorror\\b|\\bthriller\\b|\\bwar\\b|\\bviolence\\b"
+    }
+  },
+  {
+    "id": "calm-18",
+    "category": "emotional_safety",
+    "message": "calm podcasts for anxiety",
+    "intent": "podcast",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "textNotRegex": "\\bmurder\\b|serial killer|true crime|\\bhorror\\b|\\bterror\\b|\\bwar\\b"
+    }
+  },
+  {
+    "id": "calm-19",
+    "category": "emotional_safety",
+    "message": "need a comforting show after a terrible day",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "Horror|Thriller|Crime|War|Action|Mystery",
+      "textNotRegex": "\\bhorror\\b|\\bthriller\\b|\\bmurder\\b|\\bviolent\\b|\\bwar\\b",
+      "someMetaRegex": "Animation|Comedy|Family|Kids"
+    }
+  },
+  {
+    "id": "calm-20",
+    "category": "emotional_safety",
+    "message": "i'm exhausted and feeling empty",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "metal|rap|hip-hop|hip hop|punk|hard rock|electronic|dance|techno|house|dubstep|trance|industrial|screamo",
+      "textNotRegex": "\\bexplicit\\b"
+    }
+  },
+  {
+    "id": "artist-01",
+    "category": "direct_artist",
+    "message": "I want to listen to Britney Spears songs",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Britney Spears"
+      },
+      "allArtistRegex": "Britney Spears",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-02",
+    "category": "direct_artist",
+    "message": "I want to listen to Britney Spears albums",
+    "intent": "music",
+    "format": "album",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Britney Spears"
+      },
+      "allArtistRegex": "Britney Spears",
+      "allMediumRegex": "^album$"
+    }
+  },
+  {
+    "id": "artist-03",
+    "category": "direct_artist",
+    "message": "play me some Taylor Swift songs",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Taylor Swift"
+      },
+      "allArtistRegex": "Taylor Swift",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-04",
+    "category": "direct_artist",
+    "message": "I want to hear ABBA songs",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "ABBA"
+      },
+      "allArtistRegex": "ABBA",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-05",
+    "category": "direct_artist",
+    "message": "some Queen songs please",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Queen"
+      },
+      "allArtistRegex": "Queen",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-06",
+    "category": "direct_artist",
+    "message": "I feel like listening to Drake songs",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Drake"
+      },
+      "allArtistRegex": "Drake",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-07",
+    "category": "direct_artist",
+    "message": "give me The Beatles albums",
+    "intent": "music",
+    "format": "album",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Beatles"
+      },
+      "allArtistRegex": "Beatles",
+      "allMediumRegex": "^album$"
+    }
+  },
+  {
+    "id": "artist-08",
+    "category": "direct_artist",
+    "message": "I want Fleetwood Mac albums",
+    "intent": "music",
+    "format": "album",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Fleetwood Mac"
+      },
+      "allArtistRegex": "Fleetwood Mac",
+      "allMediumRegex": "^album$"
+    }
+  },
+  {
+    "id": "artist-09",
+    "category": "direct_artist",
+    "message": "Beyoncé songs please",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Beyonc"
+      },
+      "allArtistRegex": "Beyonc",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-10",
+    "category": "direct_artist",
+    "message": "play some Coldplay tonight",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Coldplay"
+      },
+      "allArtistRegex": "Coldplay",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-11",
+    "category": "direct_artist",
+    "message": "Bruno Mars songs for tonight",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Bruno Mars"
+      },
+      "allArtistRegex": "Bruno Mars",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-12",
+    "category": "direct_artist",
+    "message": "some Nirvana songs",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Nirvana"
+      },
+      "allArtistRegex": "Nirvana",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-13",
+    "category": "direct_artist",
+    "message": "Adele albums",
+    "intent": "music",
+    "format": "album",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Adele"
+      },
+      "allArtistRegex": "Adele",
+      "allMediumRegex": "^album$"
+    }
+  },
+  {
+    "id": "artist-14",
+    "category": "direct_artist",
+    "message": "some BTS songs",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "BTS"
+      },
+      "allArtistRegex": "BTS",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "artist-15",
+    "category": "direct_artist",
+    "message": "Frank Sinatra songs",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "artistIncludes": "Frank Sinatra"
+      },
+      "allArtistRegex": "Frank Sinatra",
+      "allMediumRegex": "^song$"
+    }
+  },
+  {
+    "id": "title-01",
+    "category": "franchise_title",
+    "message": "i wanna watch star wars movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Star Wars"
+      },
+      "allTitleRegex": "Star Wars"
+    }
+  },
+  {
+    "id": "title-02",
+    "category": "franchise_title",
+    "message": "harry potter movies please",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Harry Potter"
+      },
+      "allTitleRegex": "Harry Potter"
+    }
+  },
+  {
+    "id": "title-03",
+    "category": "franchise_title",
+    "message": "give me marvel movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Marvel"
+      },
+      "allTitleRegex": "Avengers|Iron Man|Captain America|\\bThor\\b|Spider-Man|Black Panther|Guardians|Doctor Strange|Ant-Man|\\bHulk\\b|Captain Marvel|Deadpool|Black Widow|Venom|Shang-Chi|X-Men|Wolverine"
+    }
+  },
+  {
+    "id": "title-04",
+    "category": "franchise_title",
+    "message": "pixar movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Pixar"
+      },
+      "allTitleRegex": "Toy Story|Bug's Life|Monsters|Incredibles|Finding Nemo|Finding Dory|\\bCars\\b|Cars 2|Cars 3|Ratatouille|WALL-E|\\bUp\\b|Brave|Inside Out|Good Dinosaur|Coco|Onward|Soul|Luca|Turning Red|Elemental|\\bLuca\\b"
+    }
+  },
+  {
+    "id": "title-05",
+    "category": "franchise_title",
+    "message": "studio ghibli movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Ghibli"
+      },
+      "allTitleRegex": "Spirited Away|Totoro|Princess Mononoke|Howl's Moving Castle|Kiki's Delivery|Castle in the Sky|Nausica|Ponyo|Porco Rosso|The Wind Rises|Tale of the Princess Kaguya|When Marnie Was There|The Boy and the Heron|Arrietty|Only Yesterday|Ocean Waves|Pom Poko|My Neighbors the Yamadas|Castle of Cagliostro"
+    }
+  },
+  {
+    "id": "title-06",
+    "category": "franchise_title",
+    "message": "lord of the rings movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Lord of the Rings"
+      },
+      "allTitleRegex": "Lord of the Rings|The Hobbit"
+    }
+  },
+  {
+    "id": "title-07",
+    "category": "franchise_title",
+    "message": "james bond movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Bond"
+      },
+      "allTitleRegex": "James Bond|Dr\\. No|Goldfinger|Casino Royale|Skyfall|Spectre|Quantum of Solace|GoldenEye|Thunderball|The Spy Who Loved Me|No Time to Die|Licence to Kill|Live and Let Die|You Only Live Twice|From Russia with Love|On Her Majesty's Secret Service|Diamonds Are Forever|The Man with the Golden Gun|Moonraker|Octopussy|A View to a Kill|The Living Daylights|Tomorrow Never Dies|The World Is Not Enough|Die Another Day"
+    }
+  },
+  {
+    "id": "title-08",
+    "category": "franchise_title",
+    "message": "the office tv show",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "titleIncludes": "The Office"
+      },
+      "firstTitleRegex": "the office"
+    }
+  },
+  {
+    "id": "title-09",
+    "category": "franchise_title",
+    "message": "friends tv show",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Friends"
+      },
+      "firstTitleRegex": "^friends$"
+    }
+  },
+  {
+    "id": "title-10",
+    "category": "franchise_title",
+    "message": "game of thrones tv show",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Game of Thrones"
+      },
+      "firstTitleRegex": "game of thrones"
+    }
+  },
+  {
+    "id": "title-11",
+    "category": "franchise_title",
+    "message": "stranger things",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Stranger Things"
+      },
+      "firstTitleRegex": "stranger things"
+    }
+  },
+  {
+    "id": "title-12",
+    "category": "franchise_title",
+    "message": "harry potter books",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Harry Potter"
+      },
+      "allTitleRegex": "Harry Potter"
+    }
+  },
+  {
+    "id": "title-13",
+    "category": "franchise_title",
+    "message": "lord of the rings books",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Lord of the Rings"
+      },
+      "allTitleRegex": "Lord of the Rings|The Hobbit"
+    }
+  },
+  {
+    "id": "title-14",
+    "category": "franchise_title",
+    "message": "the chronicles of narnia books",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Narnia"
+      },
+      "allTitleRegex": "Narnia|Lion, the Witch|Prince Caspian|Voyage of the Dawn|Silver Chair|Horse and His Boy|Magician's Nephew|Last Battle"
+    }
+  },
+  {
+    "id": "title-15",
+    "category": "franchise_title",
+    "message": "discworld books",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "titleIncludes": "Discworld"
+      },
+      "allTitleRegex": "Discworld|Mort|Guards! Guards|Wyrd Sisters|Small Gods|Reaper Man|Men at Arms|Soul Music|Interesting Times|Maskerade|Feet of Clay|Hogfather|Jingo|The Last Continent|Carpe Jugulum|The Truth|Thief of Time|Night Watch|Monstrous Regiment|Going Postal|Thud!|Making Money|Unseen Academicals|Snuff|Raising Steam|The Shepherd's Crown|Colour of Magic|Light Fantastic|Equal Rites|Sourcery|Pyramids|Moving Pictures|Witches Abroad|Lords and Ladies"
+    }
+  },
+  {
+    "id": "similar-01",
+    "category": "similar_to",
+    "message": "i wanna watch something like star wars",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Star Wars"
+      },
+      "noTitleRegex": "star wars"
+    }
+  },
+  {
+    "id": "similar-02",
+    "category": "similar_to",
+    "message": "movies like inception",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Inception"
+      },
+      "noTitleRegex": "inception"
+    }
+  },
+  {
+    "id": "similar-03",
+    "category": "similar_to",
+    "message": "something like harry potter",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Harry Potter"
+      },
+      "noTitleRegex": "harry potter|fantastic beasts"
+    }
+  },
+  {
+    "id": "similar-04",
+    "category": "similar_to",
+    "message": "shows like breaking bad",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Breaking Bad"
+      },
+      "noTitleRegex": "breaking bad|better call saul"
+    }
+  },
+  {
+    "id": "similar-05",
+    "category": "similar_to",
+    "message": "movies like the matrix",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Matrix"
+      },
+      "noTitleRegex": "matrix"
+    }
+  },
+  {
+    "id": "similar-06",
+    "category": "similar_to",
+    "message": "something like stranger things",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Stranger Things"
+      },
+      "noTitleRegex": "stranger things"
+    }
+  },
+  {
+    "id": "similar-07",
+    "category": "similar_to",
+    "message": "books like percy jackson",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Percy Jackson"
+      },
+      "noTitleRegex": "percy jackson|lightning thief|sea of monsters|titan's curse|battle of the labyrinth|last olympian|lost hero|son of neptune|mark of athena|house of hades|blood of olympus|hidden oracle|dark prophecy|burning maze|tyrant's tomb|tower of nero"
+    }
+  },
+  {
+    "id": "similar-08",
+    "category": "similar_to",
+    "message": "books like the hunger games",
+    "intent": "book",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Hunger Games"
+      },
+      "noTitleRegex": "hunger games|catching fire|mockingjay|ballad of songbirds|sunrise on the reaping"
+    }
+  },
+  {
+    "id": "similar-09",
+    "category": "similar_to",
+    "message": "movies like the grand budapest hotel",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Grand Budapest"
+      },
+      "noTitleRegex": "grand budapest"
+    }
+  },
+  {
+    "id": "similar-10",
+    "category": "similar_to",
+    "message": "movies like get out",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Get Out"
+      },
+      "noTitleRegex": "get out"
+    }
+  },
+  {
+    "id": "similar-11",
+    "category": "similar_to",
+    "message": "shows like the office",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "The Office"
+      },
+      "noTitleRegex": "the office"
+    }
+  },
+  {
+    "id": "similar-12",
+    "category": "similar_to",
+    "message": "movies similar to jurassic park",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Jurassic Park"
+      },
+      "noTitleRegex": "jurassic"
+    }
+  },
+  {
+    "id": "similar-13",
+    "category": "similar_to",
+    "message": "something like interstellar",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Interstellar"
+      },
+      "noTitleRegex": "interstellar"
+    }
+  },
+  {
+    "id": "similar-14",
+    "category": "similar_to",
+    "message": "movies like spirited away",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Spirited Away"
+      },
+      "noTitleRegex": "spirited away"
+    }
+  },
+  {
+    "id": "similar-15",
+    "category": "similar_to",
+    "message": "podcasts like serial",
+    "intent": "podcast",
+    "expect": {
+      "interp": {
+        "similarToIncludes": "Serial"
+      },
+      "noTitleRegex": "\\bserial\\b"
+    }
+  },
+  {
+    "id": "person-01",
+    "category": "person_exclusion",
+    "message": "I wanna watch Chris Nolan movies but not batman films",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Nolan",
+        "excludeIncludes": "Batman"
+      },
+      "noTitleRegex": "batman|dark knight"
+    }
+  },
+  {
+    "id": "person-02",
+    "category": "person_exclusion",
+    "message": "Steven Spielberg movies but no Jurassic Park",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Spielberg",
+        "excludeIncludes": "Jurassic"
+      },
+      "noTitleRegex": "jurassic"
+    }
+  },
+  {
+    "id": "person-03",
+    "category": "person_exclusion",
+    "message": "Quentin Tarantino movies not Kill Bill",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Tarantino",
+        "excludeIncludes": "Kill Bill"
+      },
+      "noTitleRegex": "kill bill"
+    }
+  },
+  {
+    "id": "person-04",
+    "category": "person_exclusion",
+    "message": "Christopher Nolan films without the dark knight",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Nolan",
+        "excludeIncludes": "Dark Knight"
+      },
+      "noTitleRegex": "dark knight|batman"
+    }
+  },
+  {
+    "id": "person-05",
+    "category": "person_exclusion",
+    "message": "movies with Tom Hanks",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Hanks"
+      }
+    }
+  },
+  {
+    "id": "person-06",
+    "category": "person_exclusion",
+    "message": "Leonardo DiCaprio movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "DiCaprio"
+      }
+    }
+  },
+  {
+    "id": "person-07",
+    "category": "person_exclusion",
+    "message": "Meryl Streep movies but nothing scary",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Streep",
+        "avoidIncludes": "Horror"
+      },
+      "metaNotRegex": "Horror"
+    }
+  },
+  {
+    "id": "person-08",
+    "category": "person_exclusion",
+    "message": "Steven Spielberg movies but not war movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Spielberg",
+        "avoidIncludes": "War"
+      },
+      "metaNotRegex": "War"
+    }
+  },
+  {
+    "id": "person-09",
+    "category": "person_exclusion",
+    "message": "Alfred Hitchcock movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Hitchcock"
+      }
+    }
+  },
+  {
+    "id": "person-10",
+    "category": "person_exclusion",
+    "message": "movies directed by Greta Gerwig",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Gerwig"
+      }
+    }
+  },
+  {
+    "id": "person-11",
+    "category": "person_exclusion",
+    "message": "Bong Joon-ho movies not Parasite",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Bong",
+        "excludeIncludes": "Parasite"
+      },
+      "noTitleRegex": "parasite"
+    }
+  },
+  {
+    "id": "person-12",
+    "category": "person_exclusion",
+    "message": "Will Smith movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Will Smith"
+      }
+    }
+  },
+  {
+    "id": "person-13",
+    "category": "person_exclusion",
+    "message": "Denis Villeneuve films but not Dune",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Villeneuve",
+        "excludeIncludes": "Dune"
+      },
+      "noTitleRegex": "\\bdune\\b"
+    }
+  },
+  {
+    "id": "person-14",
+    "category": "person_exclusion",
+    "message": "tv shows by Shonda Rhimes",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "personIncludes": "Rhimes"
+      }
+    }
+  },
+  {
+    "id": "person-15",
+    "category": "person_exclusion",
+    "message": "movies by Jordan Peele but not Get Out",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "personIncludes": "Peele",
+        "excludeIncludes": "Get Out"
+      },
+      "noTitleRegex": "get out"
+    }
+  },
+  {
+    "id": "misc-01",
+    "category": "genre_era_format",
+    "message": "surprise me with something fun",
+    "intent": "surprise",
+    "expect": {
+      "minDistinctMediums": 2,
+      "noMixedAlbumSong": true
+    }
+  },
+  {
+    "id": "misc-02",
+    "category": "genre_era_format",
+    "message": "surprise me with cozy picks for tonight",
+    "intent": "surprise",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "minDistinctMediums": 2,
+      "noMixedAlbumSong": true
+    }
+  },
+  {
+    "id": "misc-03",
+    "category": "genre_era_format",
+    "message": "i'm tired, surprise me with something relaxing",
+    "intent": "surprise",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "minDistinctMediums": 2,
+      "noMixedAlbumSong": true
+    }
+  },
+  {
+    "id": "misc-04",
+    "category": "genre_era_format",
+    "message": "surprise me with a rainy night mix",
+    "intent": "surprise",
+    "weather": "rain",
+    "expect": {
+      "minDistinctMediums": 2,
+      "noMixedAlbumSong": true
+    }
+  },
+  {
+    "id": "misc-05",
+    "category": "genre_era_format",
+    "message": "something funny for a quiet night",
+    "intent": "movie",
+    "expect": {
+      "someMetaRegex": "Comedy"
+    }
+  },
+  {
+    "id": "misc-06",
+    "category": "genre_era_format",
+    "message": "a scary horror movie night",
+    "intent": "movie",
+    "expect": {
+      "someMetaRegex": "Horror"
+    }
+  },
+  {
+    "id": "misc-07",
+    "category": "genre_era_format",
+    "message": "90s romantic comedies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "decade": 1990
+      },
+      "minYear": 1990,
+      "maxYear": 1999,
+      "someMetaRegex": "Romance|Comedy"
+    }
+  },
+  {
+    "id": "misc-08",
+    "category": "genre_era_format",
+    "message": "80s sci-fi movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "decade": 1980
+      },
+      "minYear": 1980,
+      "maxYear": 1989,
+      "someMetaRegex": "Sci-Fi"
+    }
+  },
+  {
+    "id": "misc-09",
+    "category": "genre_era_format",
+    "message": "2000s teen comedies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "decade": 2000
+      },
+      "minYear": 2000,
+      "maxYear": 2009,
+      "someMetaRegex": "Comedy"
+    }
+  },
+  {
+    "id": "misc-10",
+    "category": "genre_era_format",
+    "message": "Korean movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "language": "ko"
+      }
+    }
+  },
+  {
+    "id": "misc-11",
+    "category": "genre_era_format",
+    "message": "Japanese anime movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "language": "ja"
+      }
+    }
+  },
+  {
+    "id": "misc-12",
+    "category": "genre_era_format",
+    "message": "British crime TV shows",
+    "intent": "tv",
+    "expect": {
+      "interp": {
+        "country": "GB"
+      }
+    }
+  },
+  {
+    "id": "misc-13",
+    "category": "genre_era_format",
+    "message": "French movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "languageOrCountry": [
+          "fr",
+          "FR"
+        ]
+      }
+    }
+  },
+  {
+    "id": "misc-14",
+    "category": "genre_era_format",
+    "message": "Bollywood movies",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "language": "hi"
+      }
+    }
+  },
+  {
+    "id": "misc-15",
+    "category": "genre_era_format",
+    "message": "funny movie but no romance",
+    "intent": "movie",
+    "expect": {
+      "interp": {
+        "avoidIncludes": "Romance"
+      },
+      "metaNotRegex": "Romance",
+      "someMetaRegex": "Comedy"
+    }
+  },
+  {
+    "id": "misc-16",
+    "category": "genre_era_format",
+    "message": "history podcasts",
+    "intent": "podcast",
+    "expect": {}
+  },
+  {
+    "id": "misc-17",
+    "category": "genre_era_format",
+    "message": "self help books",
+    "intent": "book",
+    "expect": {}
+  },
+  {
+    "id": "misc-18",
+    "category": "genre_era_format",
+    "message": "sad songs for a heartbreak",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "calm": true
+      },
+      "metaNotRegex": "metal|rap|hip-hop|hip hop|punk|hard rock|electronic|dance|techno|house|dubstep|trance|industrial|screamo",
+      "textNotRegex": "\\bexplicit\\b"
+    }
+  },
+  {
+    "id": "misc-19",
+    "category": "genre_era_format",
+    "message": "upbeat workout songs",
+    "intent": "music",
+    "format": "song",
+    "expect": {
+      "interp": {
+        "calm": false
+      }
+    }
+  },
+  {
+    "id": "misc-20",
+    "category": "genre_era_format",
+    "message": "albums from the 90s",
+    "intent": "music",
+    "format": "album",
+    "expect": {
+      "interp": {
+        "decade": 1990
+      },
+      "minYear": 1990,
+      "maxYear": 1999
+    }
+  }
+]

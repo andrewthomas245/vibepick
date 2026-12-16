@@ -22,28 +22,38 @@ History — ships on Vercel. Accounts and shareable result links are not built y
 
 ## How it works
 
-The LLM is the steering wheel; the deterministic scorer is the judge:
+Every category uses the same **nomination-first** flow: the LLM nominates,
+real catalogues verify, verified picks move up.
 
-1. **Mood → intent.** Preset moods map straight to hand-authored genre/subject
-   sets. A custom mood is sanitized and interpreted once into a validated intent
-   (base mood, primary genre, supporting genres, avoid list, keywords).
-2. **Candidate pool.** Real catalogues are queried (TMDB for movies/TV, Open
-   Library for books, iTunes for podcasts and music verification).
-3. **Scoring.** Every candidate gets a deterministic mood-fit score; rank 1 is
-   the highest score and becomes the top pick — never a random draw.
-4. **Card copy.** One batched LLM call writes the "why this pick" line and blurb
-   for all five picks, grounded in real catalogue metadata.
-
-Music is the one inverted funnel: the LLM nominates canonical releases, iTunes
-strictly verifies artist + title + artwork, then the scorer ranks what survived.
-A failed generation falls back honestly and **never consumes a session**.
+1. **Mood → intent.** A custom mood is sanitized and interpreted into validated
+   constraints (calm/distress safety, named artist, director/actor/author,
+   franchise/title, similar-to, exclusions, era, language, country) inside the
+   same first LLM call as the nominations.
+2. **LLM nomination.** One call returns a ranked JSON shortlist — rank 1 is
+   the top pick — with more candidates than we need (8 single-medium, 10 for
+   Surprise Me) plus each card's why-line and blurb. Constraints are restated
+   explicitly in the prompt.
+3. **Catalogue verification.** Every nominee is checked against its real
+   catalogue — TMDB for movies/TV, Open Library for books, iTunes for podcasts
+   and music. Unverified nominees, constraint violations and excluded titles
+   are thrown out; verified ones move up keeping their original rank order.
+   If fewer than five verify, a second nomination round avoids everything
+   already attempted.
+4. **Cards.** The first five verified picks are returned with real artwork,
+   metadata and the nominated copy. A failed generation falls back honestly
+   and **never consumes a session**.
 
 **City and weather are optional context.** Search runs on Open-Meteo geocoding
 (worldwide, keyless) with a bundled fallback list, so any city can be found.
-The chosen city's live conditions come from Open-Meteo and add a capped +1
-nudge to every source's scorer — enough to favour a cozy mystery on a rainy
-night, never enough to outvote the mood. If weather is unavailable, picks are
-made on mood alone.
+The chosen city's live conditions come from Open-Meteo and are passed to the
+nomination prompt as gentle colour — enough to favour a cozy mystery on a
+rainy night, never enough to override the mood or an explicit request. If
+weather is unavailable, picks are made on mood alone.
+
+The repository includes a **100-case custom-message test suite**
+(`scripts/custom-moods.json` + `scripts/test-custom-moods.mjs`) covering
+emotional safety, direct artists, franchises, similar-to requests,
+director/actor exclusions, and genre/era/format/Surprise mixes.
 
 **The landing hero rotates at 8 AM.** Five real posters — movie, TV show, book,
 album, podcast — advance to the next set at 08:00 local time from a bundled
@@ -101,7 +111,7 @@ calls a catalogue or the LLM directly.
 docs/           Product spec, algorithm deep dive, deployment notes, static prototype reference
 frontend/       React + TypeScript app (Vite)
 backend/        Node service: discovery engine, interpretation, card copy
-scripts/        Build-time helpers (hero poster pool)
+scripts/        Build-time helpers (hero poster pool) + custom-mood test suite
 ```
 
 ## Local development
@@ -154,6 +164,14 @@ cd frontend
 npm run typecheck
 npm run lint
 npm run build
+```
+
+Custom-message integration check (needs the local backend and `LLM_API_KEY`;
+the runner paces requests for the free LLM tier):
+
+```powershell
+node scripts/test-custom-moods.mjs --base http://localhost:8787 `
+  --delay 13000 --retries 2 --out scripts/reports/custom-moods-report.json
 ```
 
 Manual smoke pass:

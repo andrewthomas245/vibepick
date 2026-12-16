@@ -19,6 +19,7 @@ venv/
 
 # Testing
 coverage/
+scripts/reports/
 
 # Vercel CLI local state
 .vercel/

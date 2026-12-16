@@ -1,197 +1,127 @@
 /* =====================================================================
-   VibePick discovery engine — podcasts via the iTunes Search API
-   (phase 2, chunk 3)
+   VibePick discovery — podcasts, nomination-first via iTunes.
 
-   iTunes' podcast half is genuinely browsable by mood: genre-term
-   searches return real, healthy pools ("sleep" → Get Sleepy, "science"
-   → StarTalk, "true crime" → Crime Junkie). The music half of the same
-   API is not — see music.js for why that uses Last.fm instead.
-
-   Architecture unchanged: interpreted intent steers, a deterministic
-   scorer judges, rank 1 first. The search term IS the funnel here —
-   podcasts have no genre-id taxonomy — so the term lists below were
-   probed against live data before being trusted, same as the book
-   shelves. Episode count is the closest thing to a popularity signal,
-   so it scores (a 500-episode show is a real show) but never gates
-   beyond a "real show" floor of 10 episodes.
+   The LLM nominates ranked podcast shows (with card copy); each
+   nomination is verified on the iTunes podcast directory by title
+   (with host/network as a disambiguator), real artwork and a real
+   episode count. Unverified nominations are dropped and the next
+   verified show moves up.
    ===================================================================== */
 
-import { interpretMood } from './interpret.js'
-import { sanitizeCustomMood } from './sanitize.js'
-import { PALETTES } from './engine.js'
-import { weatherProfile } from './weather.js'
+import { runDiscovery } from './pipeline.js'
+import { nameKey, nameContainsTokens, namesOverlap, titleMatchScore } from './text.js'
 
 const ITUNES_BASE = 'https://itunes.apple.com/search'
-const POOL_LIMIT = 50
-const MIN_EPISODES = 10        // a real show, not a one-off upload
-const SEARCH_TTL = 10 * 60 * 1000
-
-/** Hand-verified mood → podcast search terms (probed live). */
-const PODCAST_TERMS = {
-  tired: ['sleep', 'meditation', 'calm'],
-  happy: ['comedy interviews', 'comedy'],
-  down: ['self help', 'mental health'],
-  curious: ['science', 'history', 'philosophy'],
-  energetic: ['true crime', 'motivation'],
-  romantic: ['relationships'],
-}
-
-/** Interpreted genre → search term. Unmapped names use the keywords. */
-const PODCAST_TERM_BY_GENRE = {
-  'Romance': 'relationships', 'Comedy': 'comedy interviews',
-  'Thriller': 'true crime', 'Mystery': 'true crime',
-  'Science Fiction': 'science', 'History': 'history',
-  'Documentary': 'history', 'War': 'history',
-}
-
-// Low-effort moods shouldn't be handed explicit shows (mirrors the
-// movie/TV language rule).
-const CLEAN_ONLY_MOODS = new Set(['tired', 'happy', 'down', 'romantic'])
-
-/* ---------------------------------------------------------------- helpers */
+const MIN_EPISODES = 10
+const CACHE_TTL = 30 * 60 * 1000
 
 const searchCache = new Map()
 
 async function itunesPodcastSearch(term) {
-  const cacheKey = term.trim().toLowerCase()
-  const cached = searchCache.get(cacheKey)
-  if (cached && Date.now() - cached.at < SEARCH_TTL) return cached.docs
-
+  const key = nameKey(term)
+  const cached = searchCache.get(key)
+  if (cached && Date.now() - cached.at < CACHE_TTL) return cached.docs
   const url = new URL(ITUNES_BASE)
   url.searchParams.set('term', term)
   url.searchParams.set('media', 'podcast')
   url.searchParams.set('entity', 'podcast')
   url.searchParams.set('country', 'US')
-  url.searchParams.set('limit', String(POOL_LIMIT))
+  url.searchParams.set('limit', '25')
   const response = await fetch(url, { signal: AbortSignal.timeout(12000) })
   if (!response.ok) throw new Error(`iTunes ${response.status}`)
   const data = await response.json()
   const docs = Array.isArray(data.results) ? data.results : []
-  searchCache.set(cacheKey, { at: Date.now(), docs })
+  if (searchCache.size > 500) searchCache.clear()
+  searchCache.set(key, { at: Date.now(), docs })
   return docs
 }
 
-/** A doc is usable when it's a real show we can render as a card. */
-function isUsable(doc, cleanOnly) {
-  return String(doc.trackName || '') &&
-    String(doc.artistName || '') &&
-    Number(doc.trackCount || 0) >= MIN_EPISODES &&
-    (doc.artworkUrl600 || doc.artworkUrl100) &&
-    (!cleanOnly || doc.contentAdvisoryRating !== 'Explicit')
+function creatorOverlap(doc, creator) {
+  if (!creator) return false
+  return namesOverlap(doc.artistName, creator) || nameContainsTokens(doc.artistName, creator) ||
+    nameContainsTokens(creator, doc.artistName)
 }
 
-const tokensOf = (text) => String(text).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
-
-/** The term's tokens matched against a show's genre names. */
-function genreMatchScore(doc, term) {
-  const want = tokensOf(term)
-  if (!want.length) return 0
-  const have = (doc.genres || []).map((genre) => String(typeof genre === 'object' ? (genre && genre.name) || '' : genre)).join(' ').toLowerCase()
-  const haveTokens = tokensOf(have)
-  return want.some((token) => haveTokens.includes(token)) ? 1 : 0
+function docGenres(doc) {
+  return (doc.genres || []).map((genre) =>
+    String(typeof genre === 'object' ? (genre && genre.name) || '' : genre)).join(' ').toLowerCase()
 }
 
-/* --------------------------------------------------------------- discovery */
+export async function verifyPodcast(nomination, ctx) {
+  let docs
+  try {
+    docs = await itunesPodcastSearch(nomination.title)
+  } catch {
+    return null
+  }
+  const interp = ctx.interpretation || null
+  const presetMood = ctx.options?.mood
+  const cleanOnly = Boolean(interp?.calm) || ['tired', 'happy', 'down', 'romantic'].includes(presetMood)
+
+  const candidates = []
+  for (const doc of docs) {
+    if (!String(doc.trackName || '') || !String(doc.artistName || '')) continue
+    if (Number(doc.trackCount || 0) < MIN_EPISODES) continue
+    if (!(doc.artworkUrl600 || doc.artworkUrl100)) continue
+    if (cleanOnly && doc.contentAdvisoryRating === 'Explicit') continue
+    const titleScore = titleMatchScore(doc.trackName, nomination.title)
+    if (!titleScore) continue
+    const overlap = creatorOverlap(doc, nomination.creator)
+    if (titleScore < 2 && !overlap) continue
+    if (titleScore < 3 && nomination.creator && !overlap) continue
+    candidates.push({ doc, score: titleScore * 10 + (overlap ? 5 : 0) + Math.log10(Math.max(10, Number(doc.trackCount) || 10)) })
+  }
+  if (!candidates.length) return null
+  candidates.sort((a, b) => b.score - a.score)
+  const doc = candidates[0].doc
+  const title = String(doc.trackName)
+  const titleKey = nameKey(title)
+  const interpTitleKey = interp?.title ? nameKey(interp.title) : ''
+  const year = Number(String(doc.releaseDate || '').slice(0, 4)) || null
+
+  let titleMatch = true
+  if (interp) {
+    if ((interp.excludeTitles || []).some((term) => {
+      const key = nameKey(term)
+      return key && titleKey.includes(key)
+    })) return null
+    if (interp.similarTo) {
+      const seedKey = nameKey(interp.similarTo)
+      if (seedKey && titleKey.includes(seedKey)) return null
+    }
+    if (interp.calm) {
+      const hay = `${title} ${docGenres(doc)}`.toLowerCase()
+      if (/(murder|serial killer|true crime|horror|terror|war\b)/i.test(hay)) return null
+    }
+    if (interp.decade && (!year || year < interp.decade || year > interp.decade + 9)) return null
+    if (interpTitleKey) {
+      titleMatch = titleKey.includes(interpTitleKey) || interpTitleKey.includes(titleKey) ||
+        titleMatchScore(title, interp.title) > 0
+    }
+  }
+
+  const artwork = doc.artworkUrl600 ||
+    String(doc.artworkUrl100).replace(/\/\d+x\d+bb/, '/600x600bb')
+  const pick = {
+    id: `itunes-podcast-${doc.collectionId}`,
+    title,
+    medium: 'podcast',
+    year,
+    meta: `${Number(doc.trackCount) || 0} episodes`,
+    rating: 0,
+    why: nomination.why || '',
+    blurb: nomination.blurb || `${doc.artistName}${docGenres(doc) ? ` · ${docGenres(doc)}` : ''}`,
+    image: artwork,
+  }
+  if (interp?.title) pick._titleMatch = titleMatch
+  return pick
+}
 
 export async function discoverPodcasts(options) {
-  const { mood, customMood, weather, exclude } = options
-  const weatherGenres = weatherProfile(weather).podcastGenres
-  let moodKey = ['tired', 'happy', 'down', 'curious', 'energetic', 'romantic'].includes(mood) ? mood : 'custom'
-  let interpretation = null
-  let gateTerms = null
-
-  if (moodKey === 'custom') {
-    const phrase = sanitizeCustomMood(customMood)
-    if (!phrase) return { picks: [], moodKey, interpretation: null }
-    interpretation = await interpretMood(phrase)
-    if (interpretation) {
-      moodKey = interpretation.baseMood
-      const genreTerm = PODCAST_TERM_BY_GENRE[interpretation.genres[0]]
-      // Keywords ARE podcast search terms ("breakup" works here in a way
-      // it never did for books) — the inverted funnel is the happy path.
-      gateTerms = genreTerm
-        ? [genreTerm]
-        : interpretation.keywords.slice(0, 2).length
-          ? interpretation.keywords.slice(0, 2)
-          : PODCAST_TERMS[moodKey]
-    } else {
-      // No LLM: mine the phrase's own words as terms.
-      gateTerms = phrase.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 4).slice(0, 2)
-    }
-  } else {
-    gateTerms = PODCAST_TERMS[moodKey]
-  }
-
-  if (!gateTerms || !gateTerms.length) gateTerms = PODCAST_TERMS[moodKey] || ['interviews']
-  const cleanOnly = CLEAN_ONLY_MOODS.has(moodKey)
-
-  // The draw mechanic: shuffle the term list so consecutive draws pull
-  // from different shelves, plus per-draw scorer jitter.
-  const shuffled = [...gateTerms].sort(() => Math.random() - 0.5).slice(0, 3)
-
-  let candidates = []
-  const seenIds = new Set()
-  const seenArtists = new Set()
-  for (const term of shuffled) {
-    try {
-      const docs = await itunesPodcastSearch(term)
-      for (const doc of docs) {
-        if (!isUsable(doc, cleanOnly)) continue
-        const id = `itunes-podcast-${doc.collectionId}`
-        const artistKey = String(doc.artistId || doc.artistName || '').trim()
-        if (seenIds.has(id) || seenArtists.has(artistKey)) continue
-        seenIds.add(id)
-        seenArtists.add(artistKey)
-        candidates.push({ doc, term })
-      }
-      if (candidates.length >= 12) break
-    } catch { /* best-effort shelf */ }
-  }
-
-  if (!candidates.length) return { picks: [], moodKey, interpretation }
-
-  const excluded = new Set(exclude || [])
-  const primaryTerm = shuffled[0]
-
-  const scored = candidates
-    .map(({ doc, term }) => {
-      const episodes = Number(doc.trackCount) || 0
-      const weatherBonus = weatherGenres.some((genre) => genreMatchScore(doc, genre)) ? 1 : 0
-      const score =
-        (term === primaryTerm ? 3 : 1) * genreMatchScore(doc, term) +
-        weatherBonus +
-        Math.log10(Math.max(10, episodes)) * 0.4 +
-        Math.random() * 0.5
-      return { doc, score }
-    })
-    .sort((a, b) => b.score - a.score)
-
-  const picks = []
-  for (const { doc, score } of scored) {
-    const id = `itunes-podcast-${doc.collectionId}`
-    if (excluded.has(id)) continue
-    const year = Number(String(doc.releaseDate || '').slice(0, 4)) || null
-    const artwork = doc.artworkUrl600 ||
-      String(doc.artworkUrl100).replace(/\/\d+x\d+bb/, '/600x600bb')
-    picks.push({
-      id,
-      title: String(doc.trackName),
-      medium: 'podcast',
-      year,
-      meta: `${Number(doc.trackCount) || 0} episodes`,
-      rating: 0,          // iTunes exposes none; the UI hides the chip
-      why: '',            // filled by the card-copy generator
-      blurb: '',          // iTunes search has no description; the LLM
-                           // describes the feeling, template stays honest
-      image: artwork,
-      vibes: [moodKey],
-      emoji: '🎧',
-      p1: (PALETTES[moodKey] || PALETTES.custom)[0],
-      p2: (PALETTES[moodKey] || PALETTES.custom)[1],
-      _score: score,      // for surprise's cross-source ranking; the route strips it
-    })
-    if (picks.length >= 5) break
-  }
-
-  return { picks, moodKey, interpretation }
+  return runDiscovery({
+    medium: 'podcast',
+    options,
+    verify: verifyPodcast,
+    count: 8,
+  })
 }

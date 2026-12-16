@@ -352,7 +352,7 @@ export async function handleApi(req, res) {
         weather: normalizeWeather(url.searchParams.get('weather') || ''),
         exclude,
       }
-      const { picks, moodKey, interpretation } = intent === 'book'
+      const result = intent === 'book'
         ? await discoverBooks(options)
         : intent === 'podcast'
           ? await discoverPodcasts(options)
@@ -361,6 +361,7 @@ export async function handleApi(req, res) {
             : intent === 'surprise'
               ? await discoverSurprise(options)
               : await discoverMoviesTv(intent, options)
+      const { picks, moodKey, interpretation, verification } = result
       if (picks.length === 5) {
         await generateCardCopy(
           picks,
@@ -370,12 +371,12 @@ export async function handleApi(req, res) {
         // _score is engine plumbing for surprise's cross-source
         // ranking; it never leaves the server.
         const clean = picks.map(({ _score, ...rest }) => rest)
-        sendJson(res, 200, { source: 'engine', picks: clean, interpretation })
+        sendJson(res, 200, { source: 'engine', picks: clean, interpretation, verification })
         return
       }
       // Fewer than five solid candidates: let the client fall back to
       // the curated list (failed generation consumes nothing).
-      sendJson(res, 200, { source: 'fallback' })
+      sendJson(res, 200, { source: 'fallback', verification })
     } catch (error) {
       sendJson(res, 200, { source: 'fallback', error: String(error.message || error) })
     }
