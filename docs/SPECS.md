@@ -1,9 +1,9 @@
 # VibePick — Product and Technical Specification
 
-**Status:** Draft for approval · **Version:** 2.1 · **Date:** 12 December 2026
+**Status:** Live MVP, as built · **Version:** 2.9 · **Date:** 16 December 2026
 
 **This is the single authoritative VibePick specification.** `README.md` contains
-as-built notes for the static prototype only and is not a competing
+the concise as-built overview and local runbook; it is not a competing
 specification.
 
 **Revision 2.1:** Adds the initial Vercel + Neon + DeepSeek deployment
@@ -67,16 +67,6 @@ again or featuring a non-song item stops it. Only songs autoplay — albums and
 podcasts remain link-only — and a browser-blocked autoplay falls back to the
 manual play button instead of showing an error.
 
-**Revision 2.8 (as built, 16 December 2026):** Failed discoveries now return an
-explicit error response instead of falling back to the curated catalogue, and
-never consume a daily discovery. LLM failures are classified (unavailable,
-free-tier rate limit/429, auth/config, timeout, invalid response after one
-structured-output recovery retry); catalogue failures (TMDB, Open Library,
-iTunes) propagate as `catalog_unavailable`. The frontend shows the mapped
-message with **Try again** / **Adjust the vibe** and only spends a session when
-five verified recommendations are returned. Only a short 429 reset (≤ 8s) gets
-one retry; long quota lockouts fail fast.
-
 **Revision 2.7 (as built, 16 December 2026):** Discovery moved to an
 **LLM-nomination-first** flow for every category. One first LLM call returns
 validated interpretation fields (including calm/distress safety, named artist,
@@ -92,6 +82,32 @@ consuming a session (see Revision 2.8). Sections 1 and 8.2's "catalogue retrieva
 original production-direction architecture; the product rules in section 2 are
 unchanged. See `docs/ALGORITHM.md` for the as-built flow.
 
+**Revision 2.8 (as built, 16 December 2026):** Failed discoveries return an
+explicit error response instead of falling back to the curated catalogue, and
+never consume a daily discovery. LLM failures are classified (`llm_unavailable`,
+`llm_rate_limit`, `llm_auth`, `llm_timeout`, `llm_invalid_response`);
+catalogue failures (TMDB, Open Library, iTunes) propagate as
+`catalog_unavailable`. The frontend shows the mapped message with **Try again** /
+**Adjust the vibe** and only spends a session when five verified recommendations
+are returned. Only a short 429 reset (≤ 8s) gets one retry; long quota lockouts
+fail fast. See sections 4.6, 9.3 and `docs/ALGORITHM.md`.
+
+**Revision 2.9 (as built, 16 December 2026):** Groq free-tier optimisation and
+automated test batching. Custom requests use one inline LLM call for
+interpretation + nomination + card copy (the separate `/api/interpret` prewarm
+was removed); prompts and copy limits are compact; first-round buffers stay at
+8 single-medium / 10 surprise and a second round asks only for missing spares
+(6–8) with the original request, interpreted mood/constraints, attempted titles
+and an explicit fresh-alternatives instruction (temperature 0.75). Nomination
+calls use JSON mode, `reasoning_effort: low`, a 12s default timeout (20s retry
+budget) and a 2,400-token completion cap; verification responses are cached for
+30 minutes; `/api/discover` returns lightweight verification metrics
+(`llmCalls`, `rounds`, `nominated`, `verified`, `rejected`, `survivalRate`).
+The 100-case custom-mood suite supports `--resume` (skips completed PASS/FAIL,
+retries only quota-blocked cases) and `scripts/run-mood-batch.mjs` runs paced
+hourly batches locally (default 10 cases/hour, 18s delay, 0 retries) with logs
+in gitignored `scripts/reports/`.
+
 **As built (13 December 2026):** The live MVP at
 <https://vibepick-ivory.vercel.app> implements the product rules in this document
 with a React + TypeScript frontend, a single Node.js service, and
@@ -103,7 +119,7 @@ description of the deployed implementation. See `README.md` and
 This document is the product and production-engineering source of truth for
 VibePick. It does two jobs:
 
-1. Describe the **current static prototype** accurately.
+1. Describe the **current live MVP** and its reference prototype accurately.
 2. Define the **production system** clearly enough to implement and review.
 
 The product rules in this document are settled unless explicitly labelled

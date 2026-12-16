@@ -51,10 +51,28 @@ nomination prompt as gentle colour — enough to favour a cozy mystery on a
 rainy night, never enough to override the mood or an explicit request. If
 weather is unavailable, picks are made on mood alone.
 
+**Failures never cost a discovery.** LLM outages, free-tier 429 limits, timeouts,
+invalid LLM output, and TMDB/Open Library/iTunes outages return an explicit
+`{ source: "error", error: { code, message } }` response with a mapped user
+message on the results screen (**Try again** / **Adjust the vibe**). The client
+spends a daily session only when it receives five verified recommendations.
+
+**Built for the Groq free tier.** Custom interpretation rides inside the first
+nomination call (no separate prewarm request), prompts and card copy are compact,
+a second round asks only for missing spares, transient LLM failures get at most
+one retry, only a short 429 reset (≤ 8s) is retried once, long quota lockouts
+fail fast, and verification results are cached for 30 minutes. Every response
+includes lightweight `verification` metrics (`llmCalls`, `rounds`, `nominated`,
+`verified`, `rejected`, `survivalRate`).
+
 The repository includes a **100-case custom-message test suite**
 (`scripts/custom-moods.json` + `scripts/test-custom-moods.mjs`) covering
 emotional safety, direct artists, franchises, similar-to requests,
-director/actor exclusions, and genre/era/format/Surprise mixes.
+director/actor exclusions, and genre/era/format/Surprise mixes. An hourly batch
+runner (`scripts/run-mood-batch.mjs`) runs 10 cases at a time with `--resume`
+(skipping completed cases and retrying quota-blocked ones) and starts the local
+backend if needed; progress is appended to gitignored
+`scripts/reports/automation.log`.
 
 **The landing hero rotates at 8 AM.** Five real posters — movie, TV show, book,
 album, podcast — advance to the next set at 08:00 local time from a bundled
@@ -112,7 +130,7 @@ calls a catalogue or the LLM directly.
 docs/           Product spec, algorithm deep dive, deployment notes, static prototype reference
 frontend/       React + TypeScript app (Vite)
 backend/        Node service: discovery engine, interpretation, card copy
-scripts/        Build-time helpers (hero poster pool) + custom-mood test suite
+scripts/        Build-time helpers (hero poster pool), 100-case custom-mood suite, hourly batch runner
 ```
 
 ## Local development
@@ -168,12 +186,22 @@ npm run build
 ```
 
 Custom-message integration check (needs the local backend and `LLM_API_KEY`;
-the runner paces requests for the free LLM tier):
+the runner paces requests for the free LLM tier and writes reports to gitignored
+`scripts/reports/`):
 
 ```powershell
+# One batch of 10 not-yet-completed cases (skips PASS/FAIL, retries blocked):
+node scripts/run-mood-batch.mjs --limit 10 --delay 18000 --retries 0
+
+# Or run the full suite manually with pacing:
 node scripts/test-custom-moods.mjs --base http://localhost:8787 `
-  --delay 13000 --retries 2 --out scripts/reports/custom-moods-report.json
+  --delay 18000 --retries 0 --resume --out scripts/reports/custom-moods-report.json
 ```
+
+`--resume` skips cases already completed (PASS or genuine FAIL) and retries only
+cases marked `BLOCKED` by a free-tier quota/outage. If the batch runner is
+scheduled hourly with the same command, it becomes a no-op once all 100 cases
+are complete.
 
 Manual smoke pass:
 
@@ -223,8 +251,10 @@ path: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## Product rules quick reference
 
-- **Five discoveries per local day.** One successful discovery costs one;
-  failed generation costs none.
+- **Five discoveries per local day.** One successful, verified discovery costs
+  one; any failed generation (LLM unavailable, rate-limited, timed out, invalid
+  output, catalogue outage, or fewer than five verified) costs none and shows a
+  clear error message instead of fallback picks.
 - **Free:** rotate, feature another pick, save/remove favorites, browse History,
   replay a discovery, delete a history record.
 - **Top pick** is rank 1 of the shortlist — the one VibePick picked. Rotate and
