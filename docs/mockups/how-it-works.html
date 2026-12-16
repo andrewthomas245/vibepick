@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VibePick — How it works · Interactive mockup</title>
+  <title>VibePick — How it works · Scroll-animation mockup</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -41,16 +41,15 @@
         radial-gradient(900px 700px at 50% 112%, rgba(124, 224, 184, 0.065), transparent 62%),
         var(--bg);
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
-    button, input { font: inherit; }
-    button { color: inherit; }
-    [hidden] { display: none !important; }
-    :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+    h2, h3, p { margin-top: 0; }
+    :focus { outline: none; }
 
     .mockup-shell {
       width: min(1180px, 100%);
       margin: 24px auto 0;
-      padding: 0 clamp(16px, 4vw, 44px) 24px;
+      padding: 0 clamp(16px, 4vw, 44px) 96px;
     }
 
     .mockup-bar {
@@ -77,11 +76,12 @@
     }
 
     .how-mock {
-      padding-top: clamp(20px, 3vw, 30px);
+      padding-top: clamp(24px, 4vw, 42px);
       border-top: 1px solid var(--line);
     }
 
     .eyebrow {
+      display: inline-block;
       color: var(--amber);
       font-size: 0.64rem;
       font-weight: 600;
@@ -89,1429 +89,1043 @@
       text-transform: uppercase;
     }
 
+    .how-head {
+      max-width: 780px;
+      margin-bottom: clamp(26px, 5vw, 46px);
+    }
     .how-head h2 {
-      max-width: 24ch;
-      margin: 10px 0 12px;
+      margin: 12px 0 16px;
       font-family: var(--font-display);
-      font-size: clamp(1.9rem, 3.6vw, 3rem);
+      font-size: clamp(2.35rem, 5vw, 4.15rem);
       font-weight: 600;
-      line-height: 1.06;
-      letter-spacing: -0.028em;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+    .how-head h2 em {
+      color: var(--amber);
+      font-style: italic;
+      font-weight: 500;
     }
     .how-head p {
-      max-width: 62ch;
-      margin: 0 0 24px;
+      max-width: 60ch;
+      margin: 0;
       color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.6;
+      font-size: clamp(0.92rem, 1.2vw, 1rem);
+      line-height: 1.65;
     }
 
-    .how-widget {
+    /* ------------------------------------------------------------- reveal engine */
+    .reveal {
+      opacity: 0;
+      transform: translateY(34px) scale(0.972);
+      transition:
+        opacity 0.72s ease,
+        transform 0.86s cubic-bezier(0.16, 1, 0.3, 1);
+      transition-delay: var(--delay, 0ms);
+      will-change: opacity, transform;
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* ------------------------------------------------------------- steps layout */
+    .steps {
       display: grid;
-      grid-template-columns: 302px minmax(0, 1fr);
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: 28px;
-      background:
-        radial-gradient(520px 280px at 92% 0%, rgba(255, 180, 94, 0.09), transparent 66%),
-        linear-gradient(170deg, rgba(255, 255, 255, 0.048), rgba(255, 255, 255, 0.016));
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      gap: clamp(38px, 6vw, 64px);
     }
 
-    .how-steps {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 18px 14px;
-      border-right: 1px solid var(--line);
-      background: rgba(9, 8, 13, 0.34);
-    }
-
-    .step-btn {
+    .step-row {
       display: grid;
-      grid-template-columns: 38px minmax(0, 1fr) auto;
-      align-items: start;
-      gap: 10px;
-      width: 100%;
-      padding: 14px 12px;
-      border: 1px solid transparent;
-      border-radius: 18px;
-      background: transparent;
-      text-align: left;
-      cursor: pointer;
-      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+      grid-template-columns: minmax(0, 0.82fr) minmax(410px, 1.18fr);
+      align-items: center;
+      gap: clamp(26px, 4vw, 52px);
+      padding-top: clamp(34px, 5vw, 52px);
+      border-top: 1px solid var(--line);
     }
-    .step-btn:hover {
-      background: rgba(255, 255, 255, 0.045);
-      border-color: rgba(255, 255, 255, 0.08);
+    .step-row.reverse {
+      grid-template-columns: minmax(410px, 1.18fr) minmax(0, 0.82fr);
     }
-    .step-btn.is-active {
-      background:
-        radial-gradient(220px 100px at 0% 0%, rgba(255, 180, 94, 0.15), transparent 70%),
-        rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 180, 94, 0.3);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    }
-    .step-num {
+    .step-row.reverse .visual-card { order: 1; }
+    .step-row.reverse .step-copy { order: 2; }
+
+    .step-copy { min-width: 0; }
+    .step-copy .step-num {
+      display: block;
+      margin-bottom: 12px;
       color: var(--amber);
       font-family: var(--font-display);
-      font-size: 1.25rem;
+      font-size: 1.75rem;
       font-weight: 500;
-      line-height: 1.05;
+      line-height: 1;
     }
-    .step-title {
+    .step-kicker {
       display: block;
-      margin-bottom: 4px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-    .step-desc {
-      display: block;
-      color: var(--faint);
-      font-size: 0.72rem;
-      line-height: 1.45;
-    }
-    .step-btn.is-active .step-desc { color: var(--muted); }
-    .step-arrow {
-      margin-top: 2px;
-      color: var(--faint);
-      font-size: 0.86rem;
-      opacity: 0.55;
-      transition: transform 0.2s ease, color 0.2s ease, opacity 0.2s ease;
-    }
-    .step-btn.is-active .step-arrow {
-      color: var(--amber);
-      opacity: 1;
-      transform: translateX(2px);
-    }
-
-    .session-note {
-      margin-top: auto;
-      padding: 13px 14px;
-      border: 1px dashed rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
-      color: var(--faint);
-      font-size: 0.7rem;
-      line-height: 1.55;
-    }
-    .session-note strong {
-      color: var(--muted);
-      font-weight: 600;
-    }
-
-    .stage {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      padding: clamp(18px, 2.7vw, 28px);
-    }
-
-    .stage-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-    .stage-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      color: var(--muted);
-      font-size: 0.64rem;
-      font-weight: 600;
-      letter-spacing: 0.13em;
-      text-transform: uppercase;
-    }
-    .stage-kicker::before {
-      content: '';
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--mint);
-      box-shadow: 0 0 0 3px rgba(124, 224, 184, 0.14), 0 0 12px rgba(124, 224, 184, 0.55);
-    }
-    .stage-progress {
-      display: flex;
-      gap: 5px;
-    }
-    .stage-progress span {
-      width: 22px;
-      height: 3px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.13);
-      transition: background 0.25s ease, width 0.25s ease;
-    }
-    .stage-progress span.is-active {
-      width: 34px;
-      background: linear-gradient(90deg, var(--amber), var(--peach));
-    }
-
-    .demo-panel { animation: panelIn 0.32s ease both; }
-    @keyframes panelIn {
-      from { opacity: 0; transform: translateY(7px); }
-      to { opacity: 1; transform: none; }
-    }
-
-    .micro-label {
-      margin: 0 0 8px;
+      margin-bottom: 10px;
       color: var(--faint);
       font-size: 0.63rem;
       font-weight: 600;
-      letter-spacing: 0.13em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
     }
-
-    /* Step 1 — say the vibe */
-    .vibe-demo { display: grid; gap: 18px; }
-    .vibe-group { min-width: 0; }
-    .mood-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .mood-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.032);
-      color: var(--ink);
-      font-size: 0.78rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.18s ease;
-    }
-    .mood-chip:hover { border-color: rgba(255, 180, 94, 0.42); transform: translateY(-1px); }
-    .mood-chip.is-selected {
-      border-color: rgba(255, 180, 94, 0.7);
-      background: rgba(255, 180, 94, 0.14);
-      color: #ffd8a4;
-      box-shadow: 0 0 0 2px rgba(255, 180, 94, 0.08);
-    }
-
-    .custom-input-wrap { margin-top: 10px; }
-    .custom-input {
-      width: min(100%, 420px);
-      padding: 11px 14px;
-      border: 1px solid var(--line-strong);
-      border-radius: 13px;
-      background: rgba(9, 8, 13, 0.6);
-      color: var(--ink);
-      font-size: 0.82rem;
-      outline: none;
-    }
-    .custom-input:focus { border-color: rgba(255, 180, 94, 0.65); box-shadow: 0 0 0 3px rgba(255, 180, 94, 0.1); }
-
-    .intent-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .intent-btn {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 11px 11px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.028);
-      color: var(--ink);
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
-    }
-    .intent-btn:hover { border-color: rgba(255, 180, 94, 0.38); transform: translateY(-1px); }
-    .intent-btn.is-selected {
-      border-color: rgba(255, 180, 94, 0.68);
-      background: rgba(255, 180, 94, 0.12);
-      box-shadow: 0 0 0 2px rgba(255, 180, 94, 0.07);
-    }
-    .intent-icon {
-      display: grid;
-      place-items: center;
-      flex: none;
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.055);
-      font-size: 0.9rem;
-    }
-    .intent-name {
-      font-size: 0.76rem;
+    .step-copy h3 {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 2.7vw, 2.35rem);
       font-weight: 600;
-      line-height: 1.25;
+      line-height: 1.07;
+      letter-spacing: -0.025em;
     }
-
-    .context-row {
+    .step-copy p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.68;
+    }
+    .step-tags {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
+      gap: 7px 14px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
-    .weather-toggle {
+    .step-tags li {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 8px 12px;
-      border: 1px dashed rgba(255, 255, 255, 0.2);
-      border-radius: 999px;
-      background: transparent;
-      color: var(--muted);
-      font-size: 0.74rem;
-      cursor: pointer;
-      transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+      color: var(--faint);
+      font-size: 0.69rem;
+      letter-spacing: 0.01em;
     }
-    .weather-toggle:hover { border-color: rgba(124, 224, 184, 0.5); color: var(--ink); }
-    .weather-toggle.is-on {
-      border-style: solid;
-      border-color: rgba(124, 224, 184, 0.42);
-      background: rgba(124, 224, 184, 0.08);
-      color: #c8f4e2;
+    .step-tags li::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      background: var(--amber);
+      transform: rotate(45deg);
+      opacity: 0.85;
     }
-    .context-hint { color: var(--faint); font-size: 0.7rem; }
 
-    .demo-footer {
+    /* ------------------------------------------------------------- visual cards */
+    .visual-card {
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+      padding: clamp(16px, 2.4vw, 22px);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background:
+        radial-gradient(420px 240px at 96% -8%, rgba(255, 180, 94, 0.1), transparent 68%),
+        radial-gradient(360px 240px at 0% 112%, rgba(167, 139, 250, 0.09), transparent 68%),
+        linear-gradient(168deg, rgba(255, 255, 255, 0.052), rgba(255, 255, 255, 0.018));
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+    }
+    .visual-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255, 180, 94, 0.16) 1px, transparent 1.4px);
+      background-size: 16px 16px;
+      opacity: 0.16;
+      mask-image: linear-gradient(150deg, rgba(0, 0, 0, 0.8), transparent 56%);
+      -webkit-mask-image: linear-gradient(150deg, rgba(0, 0, 0, 0.8), transparent 56%);
+    }
+
+    .visual-top {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line);
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-bottom: 16px;
     }
-    .selection-summary {
-      color: var(--muted);
-      font-size: 0.76rem;
-      line-height: 1.45;
-    }
-    .selection-summary strong { color: var(--ink); font-weight: 600; }
-
-    .btn {
+    .visual-title {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 8px;
-      min-height: 42px;
-      padding: 10px 17px;
-      border: 1px solid var(--line-strong);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.04);
       color: var(--ink);
-      font-size: 0.8rem;
+      font-size: 0.73rem;
       font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease;
+      letter-spacing: 0.01em;
     }
-    .btn:hover:not(:disabled) { border-color: rgba(255, 180, 94, 0.5); transform: translateY(-1px); }
-    .btn.primary {
-      border-color: transparent;
-      background: linear-gradient(135deg, var(--amber), var(--peach));
-      color: #1a1008;
-      box-shadow: 0 10px 24px -12px rgba(255, 143, 112, 0.7);
-    }
-    .btn.primary:hover:not(:disabled) { filter: brightness(1.04); }
-    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
-    .btn.ghost { background: rgba(255, 255, 255, 0.025); }
-
-    /* Step 2 — verification */
-    .verify-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 12px;
-    }
-    .verify-head h3 {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: clamp(1.2rem, 2vw, 1.55rem);
-      font-weight: 600;
-      letter-spacing: -0.015em;
-      line-height: 1.15;
-    }
-    .mini-btn {
+    .visual-title::before {
+      content: '';
+      width: 6px;
+      height: 6px;
       flex: none;
-      padding: 7px 11px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 3px rgba(124, 224, 184, 0.13), 0 0 12px rgba(124, 224, 184, 0.55);
+    }
+    .visual-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      background: rgba(9, 8, 13, 0.32);
+      color: var(--faint);
+      font-size: 0.61rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .visual-pill--amber {
+      border-color: rgba(255, 180, 94, 0.28);
+      background: rgba(255, 180, 94, 0.07);
+      color: #ffd8a4;
+    }
+    .visual-pill--mint {
+      border-color: rgba(124, 224, 184, 0.26);
+      background: rgba(124, 224, 184, 0.065);
+      color: #cdf5e5;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.86); }
+      58% { opacity: 1; transform: translateY(-2px) scale(1.035); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes rowIn {
+      0% { opacity: 0; transform: translateY(14px) translateX(-8px); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes rowDrop {
+      0% { opacity: 0; transform: translateY(14px); }
+      45% { opacity: 0.95; transform: translateY(0); }
+      100% { opacity: 0.34; transform: translateY(3px) scale(0.992); }
+    }
+    @keyframes badgePop {
+      0% { opacity: 0; transform: scale(0.68); }
+      66% { opacity: 1; transform: scale(1.1); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes markPop {
+      0% { opacity: 0; transform: scale(0.4) rotate(-18deg); }
+      70% { opacity: 1; transform: scale(1.15) rotate(4deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0); }
+    }
+    @keyframes badgeGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 180, 94, 0.25); }
+      50% { box-shadow: 0 0 0 5px rgba(255, 180, 94, 0); }
+    }
+    @keyframes spinOnce {
+      0% { transform: rotate(0); }
+      60% { transform: rotate(-200deg); }
+      100% { transform: rotate(-360deg); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+
+    /* ------------------------------------------------------------- step 1 visual */
+    .mood-cloud {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .m-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 11px;
       border: 1px solid var(--line);
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.035);
+      background: rgba(255, 255, 255, 0.03);
       color: var(--muted);
-      font-size: 0.7rem;
-      cursor: pointer;
-      transition: border-color 0.18s ease, color 0.18s ease;
+      font-size: 0.73rem;
+      font-weight: 500;
+      opacity: 0;
     }
-    .mini-btn:hover { border-color: rgba(255, 180, 94, 0.45); color: var(--ink); }
+    .m-chip--picked {
+      border-color: rgba(255, 180, 94, 0.62);
+      background: rgba(255, 180, 94, 0.14);
+      color: #ffd9a8;
+      box-shadow: 0 0 0 2px rgba(255, 180, 94, 0.07);
+    }
+    .m-chip .mark {
+      display: inline-grid;
+      place-items: center;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--amber);
+      color: #1a1008;
+      font-size: 0.53rem;
+      font-weight: 700;
+      opacity: 0;
+    }
+    .vibe-visual.is-visible .m-chip {
+      animation: popIn 0.55s cubic-bezier(0.16, 1.15, 0.3, 1) both;
+      animation-delay: var(--d, 80ms);
+    }
+    .vibe-visual.is-visible .m-chip .mark {
+      animation: markPop 0.42s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+      animation-delay: 760ms;
+    }
 
-    .verify-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 196px;
-      gap: 16px;
-    }
-    .candidate-list {
+    .visual-divider {
+      position: relative;
+      z-index: 1;
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 0;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 14px;
+      color: var(--faint);
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
     }
-    .candidate-row {
+    .visual-divider::before,
+    .visual-divider::after {
+      content: '';
+      height: 1px;
+      flex: 1;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .intent-tiles {
+      position: relative;
+      z-index: 1;
       display: grid;
-      grid-template-columns: 26px minmax(0, 1fr) auto;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .intent-tile {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 10px 10px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.027);
+      color: var(--muted);
+      font-size: 0.71rem;
+      font-weight: 500;
+      opacity: 0;
+    }
+    .intent-tile .ico {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 25px;
+      height: 25px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 0.82rem;
+    }
+    .intent-tile.is-picked {
+      border-color: rgba(255, 180, 94, 0.56);
+      background: rgba(255, 180, 94, 0.12);
+      color: #ffd9a8;
+      box-shadow: 0 0 0 2px rgba(255, 180, 94, 0.06);
+    }
+    .intent-tile.is-picked .ico { background: rgba(255, 180, 94, 0.16); }
+    .vibe-visual.is-visible .intent-tile {
+      animation: popIn 0.52s cubic-bezier(0.16, 1.15, 0.3, 1) both;
+      animation-delay: var(--d, 420ms);
+    }
+
+    .weather-strip {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 13px;
+      border: 1px dashed rgba(124, 224, 184, 0.28);
+      border-radius: 15px;
+      background: rgba(124, 224, 184, 0.045);
+      opacity: 0;
+    }
+    .weather-strip strong {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #cdf5e5;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .weather-strip span {
+      color: var(--faint);
+      font-size: 0.64rem;
+    }
+    .vibe-visual.is-visible .weather-strip {
+      animation: popIn 0.58s cubic-bezier(0.16, 1.1, 0.3, 1) both;
+      animation-delay: 1240ms;
+    }
+
+    /* ------------------------------------------------------------- step 2 visual */
+    .verify-stack {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .verify-row {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
       align-items: center;
       gap: 9px;
       padding: 8px 10px;
       border: 1px solid var(--line);
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.026);
+      background: rgba(255, 255, 255, 0.027);
       opacity: 0;
-      transform: translateY(6px);
-      transition: opacity 0.22s ease, transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
     }
-    .candidate-row.is-in { opacity: 1; transform: none; }
-    .candidate-row.is-checking { border-color: rgba(255, 180, 94, 0.3); }
-    .candidate-row.is-verified {
-      border-color: rgba(124, 224, 184, 0.2);
-      background: rgba(124, 224, 184, 0.045);
-    }
-    .candidate-row.is-rejected {
-      opacity: 0.48;
-      border-color: rgba(251, 113, 133, 0.16);
-    }
-    .candidate-rank {
+    .verify-row .rank {
       color: var(--faint);
       font-family: var(--font-display);
-      font-size: 0.9rem;
+      font-size: 0.82rem;
       text-align: center;
     }
-    .candidate-main { min-width: 0; }
-    .candidate-title {
+    .verify-row .main { min-width: 0; }
+    .verify-row .title {
+      display: block;
       overflow: hidden;
       color: var(--ink);
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 600;
       line-height: 1.25;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .candidate-meta {
+    .verify-row .meta {
+      display: block;
       overflow: hidden;
       margin-top: 2px;
       color: var(--faint);
-      font-size: 0.63rem;
+      font-size: 0.61rem;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .candidate-status {
+    .verify-row .badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      color: var(--faint);
-      font-size: 0.64rem;
-      white-space: nowrap;
-    }
-    .candidate-row.is-checking .candidate-status { color: var(--amber); }
-    .candidate-row.is-verified .candidate-status { color: var(--mint); }
-    .candidate-row.is-rejected .candidate-status { color: var(--rose); }
-    .status-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-    .candidate-row.is-checking .status-dot { animation: blink 0.8s ease-in-out infinite; }
-    @keyframes blink { 50% { opacity: 0.25; } }
-
-    .verify-side {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 0;
-    }
-    .counter-card,
-    .source-card {
-      padding: 13px;
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.028);
-    }
-    .counter-number {
-      display: flex;
-      align-items: baseline;
-      gap: 6px;
-      color: var(--amber);
-      font-family: var(--font-display);
-      font-size: 2.2rem;
-      font-weight: 600;
-      line-height: 1;
-    }
-    .counter-number small {
-      color: var(--faint);
-      font-family: var(--font-body);
-      font-size: 0.65rem;
-      font-weight: 500;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-    }
-    .counter-label {
-      margin-top: 4px;
-      color: var(--faint);
-      font-size: 0.66rem;
-      line-height: 1.4;
-    }
-    .counter-bar {
-      height: 5px;
-      margin-top: 11px;
-      overflow: hidden;
+      padding: 4px 7px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.59rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      opacity: 0;
     }
-    .counter-bar i {
-      display: block;
-      width: 0%;
-      height: 100%;
-      border-radius: inherit;
-      background: linear-gradient(90deg, var(--amber), var(--mint));
-      transition: width 0.28s ease;
+    .verify-row.is-verified {
+      border-color: rgba(124, 224, 184, 0.19);
+      background: rgba(124, 224, 184, 0.04);
     }
-    .source-card ul {
-      display: grid;
-      gap: 7px;
-      margin: 8px 0 0;
-      padding: 0;
-      list-style: none;
+    .verify-row.is-verified .badge {
+      border: 1px solid rgba(124, 224, 184, 0.23);
+      background: rgba(124, 224, 184, 0.075);
+      color: var(--mint);
     }
-    .source-card li {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      color: var(--muted);
-      font-size: 0.68rem;
+    .verify-row.is-rejected .badge {
+      border: 1px solid rgba(251, 113, 133, 0.18);
+      background: rgba(251, 113, 133, 0.055);
+      color: #ff9daf;
     }
-    .source-card li span { color: var(--faint); font-size: 0.6rem; }
-    .verify-note {
-      margin: 0;
-      color: var(--faint);
-      font-size: 0.68rem;
-      line-height: 1.5;
+    .verify-row.is-rejected .title {
+      text-decoration: line-through;
+      text-decoration-color: rgba(251, 113, 133, 0.45);
+      text-decoration-thickness: 1px;
     }
-    .verify-note strong { color: var(--muted); font-weight: 600; }
 
-    /* Step 3 — best match */
-    .match-top {
+    .verify-visual.is-visible .verify-row {
+      animation-delay: calc(var(--i) * 78ms + 100ms);
+      animation-duration: 0.54s;
+      animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+      animation-fill-mode: both;
+    }
+    .verify-visual.is-visible .verify-row.is-verified {
+      animation-name: rowIn;
+    }
+    .verify-visual.is-visible .verify-row.is-rejected {
+      animation-name: rowDrop;
+    }
+    .verify-visual.is-visible .verify-row .badge {
+      animation: badgePop 0.42s cubic-bezier(0.2, 1.35, 0.4, 1) both;
+      animation-delay: calc(var(--i) * 78ms + 330ms);
+    }
+
+    .verify-footer {
+      position: relative;
+      z-index: 1;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px 14px;
-      margin-bottom: 14px;
-    }
-    .match-top .micro-label { margin: 0; }
-    .free-badge {
-      display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 5px 9px;
-      border: 1px solid rgba(124, 224, 184, 0.28);
-      border-radius: 999px;
-      background: rgba(124, 224, 184, 0.07);
-      color: #c8f4e2;
-      font-size: 0.64rem;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-    .match-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-      gap: 14px;
-      align-items: stretch;
-    }
-    .featured-card {
-      display: grid;
-      grid-template-columns: 118px minmax(0, 1fr);
-      overflow: hidden;
-      min-width: 0;
-      border: 1px solid var(--line-strong);
-      border-radius: 20px;
-      background:
-        radial-gradient(260px 160px at 0% 0%, rgba(255, 180, 94, 0.11), transparent 72%),
-        rgba(255, 255, 255, 0.038);
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
-    }
-    .featured-art {
-      position: relative;
-      display: grid;
-      place-items: center;
-      min-height: 238px;
-      background:
-        radial-gradient(120% 80% at 28% 18%, rgba(255, 255, 255, 0.24), transparent 58%),
-        linear-gradient(155deg, var(--p1), var(--p2));
-    }
-    .featured-emoji {
-      font-size: 2.8rem;
-      filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.35));
-    }
-    .featured-flag,
-    .featured-rank {
-      position: absolute;
-      padding: 4px 6px;
-      border-radius: 999px;
-      font-size: 0.52rem;
-      font-weight: 700;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-    }
-    .featured-flag {
-      top: 9px;
-      left: 9px;
-      background: var(--amber);
-      color: #1a1008;
-    }
-    .featured-rank {
-      right: 9px;
-      bottom: 9px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(9, 8, 13, 0.55);
-      color: var(--ink);
-      font-weight: 500;
-      letter-spacing: 0.06em;
-    }
-    .featured-info {
-      min-width: 0;
-      padding: 16px 16px 14px;
-    }
-    .featured-kicker {
-      margin: 0 0 7px;
-      color: var(--amber);
-      font-size: 0.6rem;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-    .featured-title {
-      margin: 0 0 5px;
-      font-family: var(--font-display);
-      font-size: clamp(1.35rem, 2.3vw, 1.85rem);
-      font-weight: 600;
-      line-height: 1.05;
-      letter-spacing: -0.02em;
-    }
-    .featured-meta {
-      margin: 0 0 9px;
-      color: var(--faint);
-      font-size: 0.68rem;
-      line-height: 1.4;
-    }
-    .featured-why {
-      margin: 0 0 7px;
-      color: #e7dfec;
-      font-family: var(--font-display);
-      font-size: 0.83rem;
-      font-style: italic;
-      line-height: 1.4;
-    }
-    .featured-blurb {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.71rem;
-      line-height: 1.5;
-    }
-
-    .alt-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .alt-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .alt-card {
-      position: relative;
-      display: grid;
-      grid-template-columns: 34px minmax(0, 1fr);
-      align-items: center;
-      gap: 8px;
-      padding: 8px;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
       border: 1px solid var(--line);
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.028);
-      color: var(--ink);
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+      background: rgba(9, 8, 13, 0.28);
+      opacity: 0;
     }
-    .alt-card:hover { border-color: rgba(255, 180, 94, 0.42); transform: translateY(-1px); }
-    .alt-card.is-featured {
-      border-color: var(--amber);
-      background: rgba(255, 180, 94, 0.1);
-      box-shadow: 0 0 0 2px rgba(255, 180, 94, 0.07);
-    }
-    .alt-art {
-      display: grid;
-      place-items: center;
-      width: 34px;
-      height: 44px;
-      border-radius: 8px;
-      background:
-        radial-gradient(120% 80% at 28% 18%, rgba(255, 255, 255, 0.22), transparent 60%),
-        linear-gradient(155deg, var(--p1), var(--p2));
-      font-size: 1.1rem;
-    }
-    .alt-main { min-width: 0; }
-    .alt-title {
-      display: block;
-      overflow: hidden;
-      font-size: 0.7rem;
-      font-weight: 600;
-      line-height: 1.2;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .alt-meta {
-      display: block;
-      overflow: hidden;
-      margin-top: 2px;
-      color: var(--faint);
-      font-size: 0.6rem;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .alt-top {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      padding: 2px 5px;
-      border-radius: 999px;
-      background: var(--amber);
-      color: #1a1008;
-      font-size: 0.45rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .match-hint {
+    .verify-footer p {
       margin: 0;
       color: var(--faint);
       font-size: 0.66rem;
       line-height: 1.45;
     }
+    .verify-footer strong { color: var(--muted); font-weight: 600; }
+    .verify-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid rgba(255, 180, 94, 0.32);
+      border-radius: 999px;
+      background: rgba(255, 180, 94, 0.085);
+      color: #ffd9a8;
+      font-size: 0.64rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .verify-visual.is-visible .verify-footer {
+      animation: popIn 0.52s cubic-bezier(0.16, 1.1, 0.3, 1) both;
+      animation-delay: 860ms;
+    }
+    .verify-visual.is-visible .verify-stamp {
+      animation: badgePop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, badgeGlow 2.6s ease-in-out 1.4s infinite;
+      animation-delay: 980ms, 1400ms;
+    }
 
-    @media (max-width: 1020px) {
-      .how-widget { grid-template-columns: 1fr; }
-      .how-steps {
-        flex-direction: row;
-        overflow-x: auto;
-        padding: 12px;
-        border-right: 0;
-        border-bottom: 1px solid var(--line);
-        scrollbar-width: none;
+    /* ------------------------------------------------------------- step 3 visual */
+    .match-featured {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr);
+      overflow: hidden;
+      margin-bottom: 10px;
+      border: 1px solid rgba(255, 180, 94, 0.28);
+      border-radius: 18px;
+      background:
+        radial-gradient(300px 160px at 0% 0%, rgba(255, 180, 94, 0.13), transparent 74%),
+        rgba(255, 255, 255, 0.038);
+      opacity: 0;
+    }
+    .match-featured .poster {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 134px;
+      background:
+        radial-gradient(120% 80% at 28% 18%, rgba(255, 255, 255, 0.25), transparent 58%),
+        linear-gradient(152deg, #c98a3f, #2b1e10);
+    }
+    .match-featured .poster > span:first-child { font-size: 2.2rem; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.35)); }
+    .top-flag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 4px 6px;
+      border-radius: 999px;
+      background: var(--amber);
+      color: #1a1008;
+      font-size: 0.5rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .rank-chip {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      padding: 3px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      background: rgba(9, 8, 13, 0.55);
+      color: var(--ink);
+      font-size: 0.5rem;
+      letter-spacing: 0.05em;
+    }
+    .match-featured .info {
+      min-width: 0;
+      padding: 13px 14px 12px;
+    }
+    .match-featured .kicker {
+      margin: 0 0 5px;
+      color: var(--amber);
+      font-size: 0.57rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .match-featured h4 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: clamp(1.28rem, 2.2vw, 1.62rem);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+    .match-featured .meta {
+      margin: 0 0 7px;
+      color: var(--faint);
+      font-size: 0.64rem;
+    }
+    .match-featured .why {
+      margin: 0;
+      color: #e8e0ee;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-style: italic;
+      line-height: 1.4;
+    }
+
+    .match-alts {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .match-alt {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.027);
+      opacity: 0;
+    }
+    .match-alt .mini-art {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 42px;
+      border-radius: 8px;
+      background:
+        radial-gradient(120% 80% at 28% 18%, rgba(255, 255, 255, 0.22), transparent 60%),
+        linear-gradient(152deg, var(--p1), var(--p2));
+      font-size: 1rem;
+    }
+    .match-alt .text { min-width: 0; }
+    .match-alt strong {
+      display: block;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 0.68rem;
+      font-weight: 600;
+      line-height: 1.2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .match-alt small {
+      display: block;
+      overflow: hidden;
+      margin-top: 2px;
+      color: var(--faint);
+      font-size: 0.58rem;
+      line-height: 1.25;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .match-footer {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(9, 8, 13, 0.28);
+      opacity: 0;
+    }
+    .free-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #cdf5e5;
+      font-size: 0.67rem;
+      font-weight: 600;
+    }
+    .free-pill .icon {
+      display: inline-block;
+      color: var(--mint);
+      font-size: 0.82rem;
+      line-height: 1;
+    }
+    .match-footer p {
+      margin: 0;
+      color: var(--faint);
+      font-size: 0.64rem;
+      line-height: 1.4;
+    }
+
+    .match-visual.is-visible .match-featured {
+      animation: popIn 0.6s cubic-bezier(0.16, 1.12, 0.3, 1) both;
+      animation-delay: 110ms;
+    }
+    .match-visual.is-visible .match-alt {
+      animation: popIn 0.52s cubic-bezier(0.16, 1.12, 0.3, 1) both;
+      animation-delay: var(--d, 320ms);
+    }
+    .match-visual.is-visible .match-footer {
+      animation: popIn 0.52s cubic-bezier(0.16, 1.1, 0.3, 1) both;
+      animation-delay: 760ms;
+    }
+    .match-visual.is-visible .free-pill .icon {
+      animation: spinOnce 0.85s ease-out 0.88s both;
+    }
+    .match-visual.is-visible .top-flag {
+      animation: badgePop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both, badgeGlow 2.8s ease-in-out 1.2s infinite;
+      animation-delay: 480ms, 1200ms;
+    }
+
+    /* ------------------------------------------------------------- end note */
+    .how-end {
+      display: grid;
+      grid-template-columns: minmax(0, 7.2fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 24px;
+      margin-top: clamp(42px, 6vw, 72px);
+      padding: clamp(20px, 3vw, 28px);
+      border: 1px solid rgba(255, 180, 94, 0.2);
+      border-radius: 24px;
+      background:
+        radial-gradient(520px 180px at 88% 0%, rgba(255, 180, 94, 0.14), transparent 64%),
+        rgba(255, 255, 255, 0.027);
+    }
+    .how-end h3 {
+      margin: 0 0 7px;
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .how-end p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+    .how-end .orb {
+      justify-self: end;
+      display: grid;
+      place-items: center;
+      width: 62px;
+      height: 62px;
+      border: 1px solid rgba(255, 180, 94, 0.35);
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.22), transparent 45%), rgba(255, 180, 94, 0.09);
+      color: var(--amber);
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      box-shadow: 0 0 0 8px rgba(255, 180, 94, 0.035);
+    }
+    .how-end .orb span { display: inline-block; }
+    .how-end.is-visible .orb span { animation: spinOnce 1.1s cubic-bezier(0.4, 0.8, 0.3, 0.4) 380ms both; }
+    .how-end.is-visible .orb { animation: popIn 0.62s cubic-bezier(0.16, 1.2, 0.3, 1) 260ms both; }
+
+    /* ------------------------------------------------------------- responsive */
+    @media (max-width: 920px) {
+      .step-row,
+      .step-row.reverse {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
       }
-      .how-steps::-webkit-scrollbar { display: none; }
-      .step-btn { min-width: 230px; }
-      .session-note { display: none; }
+      .step-row.reverse .visual-card,
+      .step-row.reverse .step-copy { order: initial; }
+      .step-copy { max-width: 620px; }
     }
 
-    @media (max-width: 780px) {
-      .mockup-shell { margin-top: 14px; }
-      .how-head p { margin-bottom: 18px; }
-      .vibe-group { min-width: 0; }
-      .intent-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .verify-layout { grid-template-columns: 1fr; }
-      .verify-side { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-      .verify-note { grid-column: 1 / -1; }
-      .match-layout { grid-template-columns: 1fr; }
-      .featured-card { grid-template-columns: 104px minmax(0, 1fr); }
-      .featured-art { min-height: 208px; }
+    @media (max-width: 620px) {
+      .mockup-shell { margin-top: 14px; padding-bottom: 64px; }
+      .how-head h2 { font-size: clamp(2rem, 10vw, 2.8rem); }
+      .step-row { padding-top: 28px; }
+      .steps { gap: 34px; }
+      .visual-card { border-radius: 20px; }
+      .intent-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .match-featured { grid-template-columns: 84px minmax(0, 1fr); }
+      .match-featured .poster { min-height: 118px; }
+      .match-featured .poster > span:first-child { font-size: 1.8rem; }
+      .match-featured .info { padding: 11px; }
+      .match-alts { grid-template-columns: minmax(0, 1fr); }
+      .how-end { grid-template-columns: minmax(0, 1fr); }
+      .how-end .orb { justify-self: start; order: -1; width: 50px; height: 50px; font-size: 1.25rem; }
     }
 
-    @media (max-width: 560px) {
-      .how-head h2 { font-size: clamp(1.75rem, 8.6vw, 2.35rem); }
-      .stage { padding: 16px 14px; }
-      .how-widget { border-radius: 22px; }
-      .step-btn { min-width: 212px; padding: 12px 10px; }
-      .verify-head { flex-direction: column; gap: 8px; }
-      .verify-side { grid-template-columns: 1fr; }
-      .candidate-row { grid-template-columns: 22px minmax(0, 1fr); }
-      .candidate-status { grid-column: 2; justify-self: start; margin-top: 2px; }
-      .demo-footer { align-items: stretch; flex-direction: column; }
-      .demo-footer .btn { width: 100%; }
-      .featured-card { grid-template-columns: 86px minmax(0, 1fr); }
-      .featured-art { min-height: 184px; }
-      .featured-emoji { font-size: 2rem; }
-      .featured-info { padding: 12px; }
-      .featured-blurb { font-size: 0.68rem; }
-      .alt-grid { grid-template-columns: 1fr; }
+    @media (max-width: 460px) {
+      .mockup-bar { align-items: flex-start; flex-direction: column; }
+      .visual-card { padding: 14px; }
+      .verify-row { grid-template-columns: 20px minmax(0, 1fr); }
+      .verify-row .badge { grid-column: 2; justify-self: start; margin-top: 1px; }
+      .m-chip { font-size: 0.69rem; padding: 7px 9px; }
+      .intent-tile { font-size: 0.67rem; padding: 8px; }
+      .intent-tile .ico { width: 22px; height: 22px; font-size: 0.74rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after {
-        animation-duration: 0.001ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.001ms !important;
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
       }
+      .m-chip,
+      .intent-tile,
+      .weather-strip,
+      .verify-row,
+      .verify-row .badge,
+      .verify-footer,
+      .verify-stamp,
+      .match-featured,
+      .match-alt,
+      .match-footer,
+      .top-flag,
+      .how-end .orb,
+      .m-chip .mark,
+      .free-pill .icon {
+        opacity: 1 !important;
+        animation: none !important;
+      }
+      .verify-row.is-rejected { opacity: 0.45 !important; }
     }
   </style>
 </head>
 <body>
   <div class="mockup-shell">
     <div class="mockup-bar">
-      <strong>HTML mockup · interactive</strong>
-      <span>Click the three steps, pick a mood or activity, replay the catalogue check, then rotate the top pick.</span>
+      <strong>HTML mockup · scroll animations</strong>
+      <span>Scroll down or back up — each step and its elements fade in and pop as they enter view. No controls, just motion.</span>
     </div>
 
-    <section class="how-mock" aria-labelledby="howMockTitle">
-      <div class="how-head">
+    <section class="how-mock" aria-labelledby="howTitle">
+      <header class="how-head reveal" data-reveal>
         <span class="eyebrow">How it works</span>
-        <h2 id="howMockTitle">Three choices. Five picks. One less decision.</h2>
-        <p>Try it below: say the vibe, watch the catalogues verify every nominee, then meet your best match. Every control is a working demo.</p>
-      </div>
+        <h2 id="howTitle">Three choices. Five verified picks.<br /><em>One less decision.</em></h2>
+        <p>Tell VibePick how you feel and what you're in the mood for. It interprets the vibe, nominates a ranked shortlist, and verifies every title against real catalogues — so five honest picks are all you have to choose from.</p>
+      </header>
 
-      <div class="how-widget">
-        <nav class="how-steps" role="tablist" aria-label="How VibePick works">
-          <button class="step-btn is-active" type="button" role="tab" id="tab1" aria-selected="true" aria-controls="panel1" data-step="1">
+      <div class="steps">
+        <!-- Step 01 -->
+        <article class="step-row">
+          <div class="step-copy reveal" data-reveal style="--delay: 60ms">
             <span class="step-num">01</span>
-            <span>
-              <span class="step-title">Say the vibe</span>
-              <span class="step-desc">Mood + what you're in the mood for. City optional.</span>
-            </span>
-            <span class="step-arrow" aria-hidden="true">→</span>
-          </button>
-          <button class="step-btn" type="button" role="tab" id="tab2" aria-selected="false" aria-controls="panel2" data-step="2">
-            <span class="step-num">02</span>
-            <span>
-              <span class="step-title">Watch the catalogues check</span>
-              <span class="step-desc">The LLM nominates. TMDB, Open Library and iTunes verify.</span>
-            </span>
-            <span class="step-arrow" aria-hidden="true">→</span>
-          </button>
-          <button class="step-btn" type="button" role="tab" id="tab3" aria-selected="false" aria-controls="panel3" data-step="3">
-            <span class="step-num">03</span>
-            <span>
-              <span class="step-title">Meet your best match</span>
-              <span class="step-desc">Rank 1 leads. Rotate or tap another pick for free.</span>
-            </span>
-            <span class="step-arrow" aria-hidden="true">→</span>
-          </button>
-
-          <p class="session-note">
-            <strong>Five sessions a day, one per new shortlist.</strong> Failed draws cost none; History stays open after midnight.
-          </p>
-        </nav>
-
-        <div class="stage">
-          <div class="stage-head">
-            <span class="stage-kicker" id="stageKicker">Live demo · Step 1 of 3</span>
-            <div class="stage-progress" aria-hidden="true">
-              <span class="is-active" data-progress="1"></span>
-              <span data-progress="2"></span>
-              <span data-progress="3"></span>
-            </div>
+            <span class="step-kicker">Say the vibe</span>
+            <h3>Mood first.<br />Medium second.</h3>
+            <p>Pick a mood and choose what you're in the mood for — movie, TV show, book, album, song, podcast or Surprise me. Add a city for weather-aware colour; location is always optional.</p>
+            <ul class="step-tags">
+              <li>Preset or custom mood</li>
+              <li>Six media types</li>
+              <li>City optional</li>
+            </ul>
           </div>
 
-          <!-- Step 1 -->
-          <section class="demo-panel is-active" id="panel1" role="tabpanel" aria-labelledby="tab1" data-panel="1">
-            <div class="vibe-demo">
-              <div class="vibe-group">
-                <p class="micro-label">How's your head?</p>
-                <div class="mood-chips" role="group" aria-label="Pick a mood">
-                  <button class="mood-chip" type="button" data-mood="tired" aria-pressed="false">😴 Tired</button>
-                  <button class="mood-chip is-selected" type="button" data-mood="happy" aria-pressed="true">😄 Happy</button>
-                  <button class="mood-chip" type="button" data-mood="down" aria-pressed="false">🌧️ A little down</button>
-                  <button class="mood-chip" type="button" data-mood="curious" aria-pressed="false">🔍 Curious</button>
-                  <button class="mood-chip" type="button" data-mood="energetic" aria-pressed="false">⚡ Energetic</button>
-                  <button class="mood-chip" type="button" data-mood="romantic" aria-pressed="false">🌹 Romantic</button>
-                  <button class="mood-chip" type="button" data-mood="custom" aria-pressed="false">✨ Something else</button>
-                </div>
-                <div class="custom-input-wrap" id="customInputWrap" hidden>
-                  <input class="custom-input" id="customInput" type="text" maxlength="80" value="something gentle for a rainy night" aria-label="Describe the vibe in your own words" />
-                </div>
-              </div>
+          <div class="visual-card vibe-visual reveal" data-reveal style="--delay: 140ms">
+            <div class="visual-top">
+              <span class="visual-title">Tonight's vibe</span>
+              <span class="visual-pill visual-pill--amber">01 / 03</span>
+            </div>
 
-              <div class="vibe-group">
-                <p class="micro-label">What are we picking?</p>
-                <div class="intent-grid" role="group" aria-label="Pick an activity">
-                  <button class="intent-btn is-selected" type="button" data-intent="movie" aria-pressed="true">
-                    <span class="intent-icon" aria-hidden="true">🎬</span><span class="intent-name">Watch a movie</span>
-                  </button>
-                  <button class="intent-btn" type="button" data-intent="tv" aria-pressed="false">
-                    <span class="intent-icon" aria-hidden="true">📺</span><span class="intent-name">Watch a TV show</span>
-                  </button>
-                  <button class="intent-btn" type="button" data-intent="book" aria-pressed="false">
-                    <span class="intent-icon" aria-hidden="true">📖</span><span class="intent-name">Read a book</span>
-                  </button>
-                  <button class="intent-btn" type="button" data-intent="music" aria-pressed="false">
-                    <span class="intent-icon" aria-hidden="true">🎵</span><span class="intent-name">Listen to music</span>
-                  </button>
-                  <button class="intent-btn" type="button" data-intent="podcast" aria-pressed="false">
-                    <span class="intent-icon" aria-hidden="true">🎧</span><span class="intent-name">Listen to a podcast</span>
-                  </button>
-                  <button class="intent-btn" type="button" data-intent="surprise" aria-pressed="false">
-                    <span class="intent-icon" aria-hidden="true">🎲</span><span class="intent-name">Surprise me</span>
-                  </button>
-                </div>
-              </div>
+            <div class="mood-cloud" aria-hidden="true">
+              <span class="m-chip" style="--d: 180ms">😴 Tired</span>
+              <span class="m-chip m-chip--picked" style="--d: 260ms">😄 Happy <span class="mark">✓</span></span>
+              <span class="m-chip" style="--d: 340ms">🌧️ A little down</span>
+              <span class="m-chip" style="--d: 420ms">🔍 Curious</span>
+              <span class="m-chip" style="--d: 500ms">⚡ Energetic</span>
+              <span class="m-chip" style="--d: 580ms">🌹 Romantic</span>
+            </div>
 
-              <div class="context-row">
-                <button class="weather-toggle" type="button" id="weatherToggle" aria-pressed="false">🌦️ Add Ho Chi Minh City · 24° Rainy</button>
-                <span class="context-hint">Optional city adds weather-aware colour.</span>
-              </div>
+            <div class="visual-divider" aria-hidden="true">What are we picking?</div>
 
-              <div class="demo-footer">
-                <div class="selection-summary" id="selectionSummary" aria-live="polite"><strong>Happy</strong> · Movie · no city</div>
-                <button class="btn primary" type="button" id="toVerifyBtn">Find my five →</button>
+            <div class="intent-tiles" aria-hidden="true">
+              <span class="intent-tile is-picked" style="--d: 620ms"><span class="ico">🎬</span>Movie</span>
+              <span class="intent-tile" style="--d: 690ms"><span class="ico">📺</span>TV show</span>
+              <span class="intent-tile" style="--d: 760ms"><span class="ico">📖</span>Book</span>
+              <span class="intent-tile" style="--d: 830ms"><span class="ico">🎵</span>Music</span>
+              <span class="intent-tile" style="--d: 900ms"><span class="ico">🎧</span>Podcast</span>
+              <span class="intent-tile" style="--d: 970ms"><span class="ico">🎲</span>Surprise me</span>
+            </div>
+
+            <div class="weather-strip" aria-hidden="true">
+              <strong>🌦️ Ho Chi Minh City · 24° Rainy</strong>
+              <span>Weather adds gentle colour, never overrides the mood.</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Step 02 -->
+        <article class="step-row reverse">
+          <div class="step-copy reveal" data-reveal style="--delay: 60ms">
+            <span class="step-num">02</span>
+            <span class="step-kicker">Real catalogues check every pick</span>
+            <h3>The model nominates.<br />Catalogues decide.</h3>
+            <p>One LLM call reads the vibe, ranks an oversized shortlist and drafts each card's copy. Every nominee is then checked against TMDB, Open Library or iTunes; unverified titles are dropped and the next real match moves up in rank order.</p>
+            <ul class="step-tags">
+              <li>No invented titles</li>
+              <li>Rank order preserved</li>
+              <li>TMDB · Open Library · iTunes</li>
+            </ul>
+          </div>
+
+          <div class="visual-card verify-visual reveal" data-reveal style="--delay: 140ms">
+            <div class="visual-top">
+              <span class="visual-title">One ranked shortlist · checked live</span>
+              <span class="visual-pill">8 nominees</span>
+            </div>
+
+            <div class="verify-stack" aria-hidden="true">
+              <div class="verify-row is-verified" style="--i: 0">
+                <span class="rank">1</span>
+                <span class="main"><span class="title">Paddington 2</span><span class="meta">Movie · TMDB</span></span>
+                <span class="badge">✓ Verified</span>
+              </div>
+              <div class="verify-row is-rejected" style="--i: 1">
+                <span class="rank">2</span>
+                <span class="main"><span class="title">The Glass Harbour</span><span class="meta">Movie · not in catalogue</span></span>
+                <span class="badge">✕ Dropped</span>
+              </div>
+              <div class="verify-row is-verified" style="--i: 2">
+                <span class="rank">3</span>
+                <span class="main"><span class="title">The Midnight Library</span><span class="meta">Book · Open Library</span></span>
+                <span class="badge">✓ Verified</span>
+              </div>
+              <div class="verify-row is-verified" style="--i: 3">
+                <span class="rank">4</span>
+                <span class="main"><span class="title">Dune: Part Two</span><span class="meta">Movie · TMDB</span></span>
+                <span class="badge">✓ Verified</span>
+              </div>
+              <div class="verify-row is-rejected" style="--i: 4">
+                <span class="rank">5</span>
+                <span class="main"><span class="title">Soft Static</span><span class="meta">Album · no exact match</span></span>
+                <span class="badge">✕ Dropped</span>
+              </div>
+              <div class="verify-row is-verified" style="--i: 5">
+                <span class="rank">6</span>
+                <span class="main"><span class="title">Diamond Life</span><span class="meta">Album · iTunes</span></span>
+                <span class="badge">✓ Verified</span>
+              </div>
+              <div class="verify-row is-verified" style="--i: 6">
+                <span class="rank">7</span>
+                <span class="main"><span class="title">The Daily</span><span class="meta">Podcast · iTunes</span></span>
+                <span class="badge">✓ Verified</span>
+              </div>
+              <div class="verify-row is-rejected" style="--i: 7">
+                <span class="rank">8</span>
+                <span class="main"><span class="title">A Map of Quiet Things</span><span class="meta">Book · not in catalogue</span></span>
+                <span class="badge">✕ Dropped</span>
               </div>
             </div>
-          </section>
 
-          <!-- Step 2 -->
-          <section class="demo-panel" id="panel2" role="tabpanel" aria-labelledby="tab2" data-panel="2" hidden>
-            <div class="verify-demo">
-              <div class="verify-head">
-                <div>
-                  <p class="micro-label">One LLM call · ranked shortlist</p>
-                  <h3 id="verifyTitle">“Happy · Movie” → 8 nominees</h3>
-                </div>
-                <button class="mini-btn" type="button" id="replayVerifyBtn">↻ Replay check</button>
+            <div class="verify-footer" aria-hidden="true">
+              <p><strong>5 verified · 3 dropped.</strong> Unverified nominees never reach a card.</p>
+              <span class="verify-stamp">✓ 5 real picks ready</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Step 03 -->
+        <article class="step-row">
+          <div class="step-copy reveal" data-reveal style="--delay: 60ms">
+            <span class="step-num">03</span>
+            <span class="step-kicker">Meet your best match</span>
+            <h3>Five verified picks.<br />Your best match leads.</h3>
+            <p>The first verified nominee takes the top spot, with four alternatives beside it. Rotate or tap another pick to feature it — always free, never a new session. Drawing again costs one of your five daily discoveries.</p>
+            <ul class="step-tags">
+              <li>Top pick = rank 1</li>
+              <li>Rotate is free</li>
+              <li>Five sessions a day</li>
+            </ul>
+          </div>
+
+          <div class="visual-card match-visual reveal" data-reveal style="--delay: 140ms">
+            <div class="visual-top">
+              <span class="visual-title">Five verified picks · ranked by fit</span>
+              <span class="visual-pill visual-pill--mint">Live on Vercel</span>
+            </div>
+
+            <div class="match-featured" aria-hidden="true">
+              <div class="poster">
+                <span>🎬</span>
+                <span class="top-flag">Top pick</span>
+                <span class="rank-chip">#1</span>
               </div>
-
-              <div class="verify-layout">
-                <div class="candidate-list" id="candidateList" aria-live="polite"></div>
-                <aside class="verify-side">
-                  <div class="counter-card">
-                    <div class="counter-number"><span id="verifiedCount">0</span><small>verified</small></div>
-                    <div class="counter-label">First five verified picks move up in rank order.</div>
-                    <div class="counter-bar" aria-hidden="true"><i id="counterFill"></i></div>
-                  </div>
-                  <div class="source-card">
-                    <p class="micro-label">Checked live against</p>
-                    <ul>
-                      <li>TMDB <span>Movies + TV</span></li>
-                      <li>Open Library <span>Books</span></li>
-                      <li>iTunes <span>Music + Podcasts</span></li>
-                    </ul>
-                  </div>
-                  <p class="verify-note" id="verifyNote">The shortlist is being checked against each source.</p>
-                </aside>
-              </div>
-
-              <div class="demo-footer">
-                <div class="selection-summary">Unverified nominees are dropped; verified picks keep their original rank order.</div>
-                <button class="btn primary" type="button" id="toMatchBtn" disabled>See your best match →</button>
+              <div class="info">
+                <p class="kicker">Tonight's pick · top of 5</p>
+                <h4>Paddington 2</h4>
+                <p class="meta">Movie · 2017 · Comedy · Family</p>
+                <p class="why">“a warm marmalade hug of a movie”</p>
               </div>
             </div>
-          </section>
 
-          <!-- Step 3 -->
-          <section class="demo-panel" id="panel3" role="tabpanel" aria-labelledby="tab3" data-panel="3" hidden>
-            <div class="match-demo">
-              <div class="match-top">
-                <p class="micro-label">Five verified picks · ranked by fit</p>
-                <span class="free-badge">↻ Rotate is free · no session</span>
+            <div class="match-alts" aria-hidden="true">
+              <div class="match-alt" style="--d: 320ms; --p1: #8a5a2b; --p2: #241708">
+                <span class="mini-art">🎬</span>
+                <span class="text"><strong>Dune: Part Two</strong><small>Movie · TMDB</small></span>
               </div>
-
-              <div class="match-layout">
-                <div id="featuredWrap"></div>
-                <div class="alt-panel">
-                  <div class="alt-grid" id="altGrid" role="group" aria-label="Other picks in this shortlist"></div>
-                  <p class="match-hint" id="matchHint">Tap any card to feature it. The Top pick badge stays on rank 1.</p>
-                </div>
+              <div class="match-alt" style="--d: 400ms; --p1: #2f5d6b; --p2: #0d1f26">
+                <span class="mini-art">📖</span>
+                <span class="text"><strong>The Midnight Library</strong><small>Book · Open Library</small></span>
               </div>
-
-              <div class="demo-footer">
-                <div class="selection-summary" id="matchSummary" aria-live="polite">Rank 1 leads. Rotate to feature another pick for free.</div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button class="btn ghost" type="button" id="rotateBtn">↻ Rotate</button>
-                  <button class="btn primary" type="button" id="restartBtn">Start over</button>
-                </div>
+              <div class="match-alt" style="--d: 480ms; --p1: #6d5acf; --p2: #17102b">
+                <span class="mini-art">💿</span>
+                <span class="text"><strong>Diamond Life</strong><small>Album · Sade</small></span>
+              </div>
+              <div class="match-alt" style="--d: 560ms; --p1: #7a4c5a; --p2: #25131a">
+                <span class="mini-art">🎧</span>
+                <span class="text"><strong>The Daily</strong><small>Podcast · iTunes</small></span>
               </div>
             </div>
-          </section>
+
+            <div class="match-footer" aria-hidden="true">
+              <span class="free-pill"><span class="icon">↻</span> Rotate is free · no session</span>
+              <p>Tap another pick to feature it. The Top pick badge stays on rank 1.</p>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="how-end reveal" data-reveal style="--delay: 80ms">
+        <div>
+          <h3>Five sessions a day, one per new shortlist.</h3>
+          <p>Failed draws cost none. When today's sessions are gone, History stays open to revisit, rotate and favourite your picks until midnight.</p>
         </div>
+        <span class="orb" aria-hidden="true"><span>✦</span></span>
       </div>
     </section>
   </div>
 
   <script>
     (() => {
-      const MOODS = {
-        tired: { label: 'Tired', icon: '😴' },
-        happy: { label: 'Happy', icon: '😄' },
-        down: { label: 'A little down', icon: '🌧️' },
-        curious: { label: 'Curious', icon: '🔍' },
-        energetic: { label: 'Energetic', icon: '⚡' },
-        romantic: { label: 'Romantic', icon: '🌹' },
-        custom: { label: 'Something else', icon: '✨' },
-      };
+      const targets = [...document.querySelectorAll('[data-reveal]')];
+      if (!('IntersectionObserver' in window)) {
+        targets.forEach((el) => el.classList.add('is-visible'));
+        return;
+      }
 
-      const INTENTS = {
-        movie: { label: 'Movie', title: 'Movie' },
-        tv: { label: 'TV show', title: 'TV show' },
-        book: { label: 'Book', title: 'Book' },
-        music: { label: 'Album', title: 'Music' },
-        podcast: { label: 'Podcast', title: 'Podcast' },
-        surprise: { label: 'Surprise mix', title: 'Surprise me' },
-      };
-
-      const PALETTES = {
-        tired: ['#6a8fbf', '#14202e'],
-        happy: ['#c98a3f', '#2b1e10'],
-        down: ['#8a6a7a', '#241a22'],
-        curious: ['#5a4a8f', '#171229'],
-        energetic: ['#d95a23', '#2b160c'],
-        romantic: ['#a84a6a', '#2a1020'],
-        custom: ['#7a6a4f', '#211c12'],
-      };
-
-      const MEDIA_EMOJI = {
-        movie: '🎬', tv: '📺', book: '📖', album: '💿', song: '🎵', podcast: '🎧',
-      };
-
-      // 8 nominees per intent, with 5 verified + 3 rejected (same spirit as the live pipeline).
-      const CANDIDATES = {
-        movie: [
-          { rank: 1, title: 'Paddington 2', meta: 'Movie · TMDB', source: 'TMDB', verified: true },
-          { rank: 2, title: 'The Glass Harbour', meta: 'Movie · TMDB', source: 'TMDB', verified: false, reason: 'Not in catalogue' },
-          { rank: 3, title: 'Dune: Part Two', meta: 'Movie · TMDB', source: 'TMDB', verified: true },
-          { rank: 4, title: 'The Grand Budapest Hotel', meta: 'Movie · TMDB', source: 'TMDB', verified: true },
-          { rank: 5, title: 'Sunday in Saigon', meta: 'Movie · TMDB', source: 'TMDB', verified: false, reason: 'No exact match' },
-          { rank: 6, title: 'Past Lives', meta: 'Movie · TMDB', source: 'TMDB', verified: true },
-          { rank: 7, title: 'Everything Everywhere All at Once', meta: 'Movie · TMDB', source: 'TMDB', verified: true },
-          { rank: 8, title: 'Moonlit Arcade', meta: 'Movie · TMDB', source: 'TMDB', verified: false, reason: 'Not in catalogue' },
-        ],
-        tv: [
-          { rank: 1, title: 'Ted Lasso', meta: 'TV show · TMDB', source: 'TMDB', verified: true },
-          { rank: 2, title: 'The Quiet Floor', meta: 'TV show · TMDB', source: 'TMDB', verified: false, reason: 'Not in catalogue' },
-          { rank: 3, title: 'The Bear', meta: 'TV show · TMDB', source: 'TMDB', verified: true },
-          { rank: 4, title: 'Slow Horses', meta: 'TV show · TMDB', source: 'TMDB', verified: true },
-          { rank: 5, title: 'Harbour Lights', meta: 'TV show · TMDB', source: 'TMDB', verified: false, reason: 'No exact match' },
-          { rank: 6, title: 'Somebody Somewhere', meta: 'TV show · TMDB', source: 'TMDB', verified: true },
-          { rank: 7, title: 'Severance', meta: 'TV show · TMDB', source: 'TMDB', verified: true },
-          { rank: 8, title: 'Paper Moon Motel', meta: 'TV show · TMDB', source: 'TMDB', verified: false, reason: 'Not in catalogue' },
-        ],
-        book: [
-          { rank: 1, title: 'The Midnight Library', meta: 'Book · Open Library', source: 'Open Library', verified: true },
-          { rank: 2, title: 'The Lantern Keeper', meta: 'Book · Open Library', source: 'Open Library', verified: false, reason: 'Not in catalogue' },
-          { rank: 3, title: 'Project Hail Mary', meta: 'Book · Open Library', source: 'Open Library', verified: true },
-          { rank: 4, title: 'A Psalm for the Wild-Built', meta: 'Book · Open Library', source: 'Open Library', verified: true },
-          { rank: 5, title: 'A Map of Quiet Things', meta: 'Book · Open Library', source: 'Open Library', verified: false, reason: 'No exact match' },
-          { rank: 6, title: 'The House in the Cerulean Sea', meta: 'Book · Open Library', source: 'Open Library', verified: true },
-          { rank: 7, title: 'Remarkably Bright Creatures', meta: 'Book · Open Library', source: 'Open Library', verified: true },
-          { rank: 8, title: 'The Last Bookshop in Town', meta: 'Book · Open Library', source: 'Open Library', verified: false, reason: 'Not in catalogue' },
-        ],
-        music: [
-          { rank: 1, title: 'Diamond Life', creator: 'Sade', meta: 'Album · 1984 · iTunes', source: 'iTunes', verified: true, medium: 'album' },
-          { rank: 2, title: 'Neon Weather', creator: 'Lumen Park', meta: 'Album · iTunes', source: 'iTunes', verified: false, reason: 'Not in catalogue', medium: 'album' },
-          { rank: 3, title: 'Rumours', creator: 'Fleetwood Mac', meta: 'Album · 1977 · iTunes', source: 'iTunes', verified: true, medium: 'album' },
-          { rank: 4, title: 'Random Access Memories', creator: 'Daft Punk', meta: 'Album · 2013 · iTunes', source: 'iTunes', verified: true, medium: 'album' },
-          { rank: 5, title: 'Soft Static', creator: 'Mira Vale', meta: 'Album · iTunes', source: 'iTunes', verified: false, reason: 'No exact match', medium: 'album' },
-          { rank: 6, title: 'Hounds of Love', creator: 'Kate Bush', meta: 'Album · 1985 · iTunes', source: 'iTunes', verified: true, medium: 'album' },
-          { rank: 7, title: 'Blue', creator: 'Joni Mitchell', meta: 'Album · 1971 · iTunes', source: 'iTunes', verified: true, medium: 'album' },
-          { rank: 8, title: 'Afterglow Avenue', creator: 'The Paper Moons', meta: 'Album · iTunes', source: 'iTunes', verified: false, reason: 'Not in catalogue', medium: 'album' },
-        ],
-        podcast: [
-          { rank: 1, title: 'The Daily', creator: 'The New York Times', meta: 'Podcast · iTunes', source: 'iTunes', verified: true, medium: 'podcast' },
-          { rank: 2, title: 'The Unmade Road', creator: 'Quiet Audio', meta: 'Podcast · iTunes', source: 'iTunes', verified: false, reason: 'Not in catalogue', medium: 'podcast' },
-          { rank: 3, title: '99% Invisible', creator: 'Roman Mars', meta: 'Podcast · iTunes', source: 'iTunes', verified: true, medium: 'podcast' },
-          { rank: 4, title: 'Heavyweight', creator: 'Jonathan Goldstein', meta: 'Podcast · iTunes', source: 'iTunes', verified: true, medium: 'podcast' },
-          { rank: 5, title: 'Small Hours Radio', creator: 'Night Desk', meta: 'Podcast · iTunes', source: 'iTunes', verified: false, reason: 'No exact match', medium: 'podcast' },
-          { rank: 6, title: 'Song Exploder', creator: 'Hrishikesh Hirway', meta: 'Podcast · iTunes', source: 'iTunes', verified: true, medium: 'podcast' },
-          { rank: 7, title: 'The Memory Palace', creator: 'Nate DiMeo', meta: 'Podcast · iTunes', source: 'iTunes', verified: true, medium: 'podcast' },
-          { rank: 8, title: 'Night Bus Stories', creator: 'Lantern Media', meta: 'Podcast · iTunes', source: 'iTunes', verified: false, reason: 'Not in catalogue', medium: 'podcast' },
-        ],
-        surprise: [
-          { rank: 1, title: 'Paddington 2', meta: 'Movie · TMDB', source: 'TMDB', verified: true, medium: 'movie' },
-          { rank: 2, title: 'The Glass Harbour', meta: 'Book · Open Library', source: 'Open Library', verified: false, reason: 'Not in catalogue', medium: 'book' },
-          { rank: 3, title: 'Diamond Life', creator: 'Sade', meta: 'Album · 1984 · iTunes', source: 'iTunes', verified: true, medium: 'album' },
-          { rank: 4, title: 'The Midnight Library', meta: 'Book · Open Library', source: 'Open Library', verified: true, medium: 'book' },
-          { rank: 5, title: 'The Unmade Road', meta: 'Podcast · iTunes', source: 'iTunes', verified: false, reason: 'No exact match', medium: 'podcast' },
-          { rank: 6, title: 'Ted Lasso', meta: 'TV show · TMDB', source: 'TMDB', verified: true, medium: 'tv' },
-          { rank: 7, title: 'The Daily', creator: 'The New York Times', meta: 'Podcast · iTunes', source: 'iTunes', verified: true, medium: 'podcast' },
-          { rank: 8, title: 'Soft Static', meta: 'Album · iTunes', source: 'iTunes', verified: false, reason: 'Not in catalogue', medium: 'album' },
-        ],
-      };
-
-      const BLURBS = {
-        'Paddington 2': 'A warm marmalade hug of a sequel — kind, funny and impossible to resist.',
-        'Dune: Part Two': 'Huge, sand-swept momentum that swallows the room and keeps moving.',
-        'The Grand Budapest Hotel': 'A pastel caper with a big heart and impeccable timing.',
-        'Past Lives': 'A quiet what-if that lingers gently long after the credits.',
-        'Everything Everywhere All at Once': 'A chaotic, generous family story with a universe-sized heart.',
-        'Ted Lasso': 'A kind comedy that believes the best in people and makes you do the same.',
-        'The Bear': 'A kitchen under pressure, told with grit, care and unexpected tenderness.',
-        'Slow Horses': 'An offbeat spy thriller with a shabby team, sharp wit and real stakes.',
-        'Somebody Somewhere': 'A small-town comfort watch about friendship and finding your way back.',
-        'Severance': 'A sleek, strange workplace mystery that pulls you down the corridor.',
-        'The Midnight Library': 'A quiet what-if that stays with you like a light left on.',
-        'Project Hail Mary': 'A clever, warm space adventure powered by problem-solving and friendship.',
-        'A Psalm for the Wild-Built': 'A soft cup of tea in book form — thoughtful, kind and unhurried.',
-        'The House in the Cerulean Sea': 'A cozy found-family story that feels like sunlight through a window.',
-        'Remarkably Bright Creatures': 'A tender, odd-couple tale about grief, wonder and showing up.',
-        'Diamond Life': 'Silk-smooth soul for a slow evening, effortlessly cool from start to finish.',
-        'Rumours': 'Leather-soft harmonies and breakup anthems that still hit on every play.',
-        'Random Access Memories': 'Glossy, wistful disco-funk built for headphones and late drives.',
-        'Hounds of Love': 'Bold, artful pop that moves from warm whispers to wide-open storms.',
-        'Blue': 'A bare, intimate classic — every line feels like a letter to a friend.',
-        'The Daily': 'A clear, human explainer for the stories shaping your day.',
-        '99% Invisible': 'The hidden design behind ordinary things, told with curiosity and charm.',
-        'Heavyweight': 'Funny, awkward and deeply human stories that let people try to make things right.',
-        'Song Exploder': 'Musicians take apart one song and show you how the pieces fit together.',
-        'The Memory Palace': 'Short, vivid history stories that feel like miniature films for your ears.',
-      };
-
-      const state = {
-        step: 1,
-        mood: 'happy',
-        intent: 'movie',
-        weather: false,
-        verifyRun: 0,
-        verifyTimers: [],
-        featured: 0,
-        verifiedPicks: [],
-      };
-
-      const el = {
-        steps: [...document.querySelectorAll('.step-btn')],
-        panels: [...document.querySelectorAll('.demo-panel')],
-        progress: [...document.querySelectorAll('.stage-progress span')],
-        stageKicker: document.getElementById('stageKicker'),
-        moodChips: [...document.querySelectorAll('.mood-chip')],
-        intentBtns: [...document.querySelectorAll('.intent-btn')],
-        customWrap: document.getElementById('customInputWrap'),
-        customInput: document.getElementById('customInput'),
-        weatherToggle: document.getElementById('weatherToggle'),
-        selectionSummary: document.getElementById('selectionSummary'),
-        toVerifyBtn: document.getElementById('toVerifyBtn'),
-        verifyTitle: document.getElementById('verifyTitle'),
-        candidateList: document.getElementById('candidateList'),
-        verifiedCount: document.getElementById('verifiedCount'),
-        counterFill: document.getElementById('counterFill'),
-        verifyNote: document.getElementById('verifyNote'),
-        replayVerifyBtn: document.getElementById('replayVerifyBtn'),
-        toMatchBtn: document.getElementById('toMatchBtn'),
-        featuredWrap: document.getElementById('featuredWrap'),
-        altGrid: document.getElementById('altGrid'),
-        matchHint: document.getElementById('matchHint'),
-        matchSummary: document.getElementById('matchSummary'),
-        rotateBtn: document.getElementById('rotateBtn'),
-        restartBtn: document.getElementById('restartBtn'),
-      };
-
-      const moodDisplay = () => {
-        if (state.mood === 'custom') {
-          const phrase = el.customInput.value.trim() || 'their own words';
-          return `“${phrase}”`;
-        }
-        return `${MOODS[state.mood].icon} ${MOODS[state.mood].label}`;
-      };
-
-      function updateStepUi() {
-        el.steps.forEach((btn) => {
-          const active = Number(btn.dataset.step) === state.step;
-          btn.classList.toggle('is-active', active);
-          btn.setAttribute('aria-selected', String(active));
-          btn.tabIndex = active ? 0 : -1;
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add('is-visible');
+          else entry.target.classList.remove('is-visible');
         });
-        el.panels.forEach((panel) => {
-          const active = Number(panel.dataset.panel) === state.step;
-          panel.hidden = !active;
-          panel.classList.toggle('is-active', active);
-        });
-        el.progress.forEach((bar) => bar.classList.toggle('is-active', Number(bar.dataset.progress) === state.step));
-        el.stageKicker.textContent = `Live demo · Step ${state.step} of 3`;
-      }
+      }, { threshold: 0.22, rootMargin: '0px 0px -6% 0px' });
 
-      function updateSelectionSummary() {
-        const parts = [moodDisplay(), INTENTS[state.intent].label];
-        if (state.weather) parts.push('24° Rainy · Ho Chi Minh City');
-        el.selectionSummary.innerHTML = parts.map((part, i) => (i === 0 ? `<strong>${escapeHtml(part)}</strong>` : escapeHtml(part))).join(' · ');
-      }
-
-      function escapeHtml(value) {
-        return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-      }
-
-      function pickEmoji(pick) {
-        return MEDIA_EMOJI[pick.medium || state.intent] || '✨';
-      }
-
-      function paletteForMood() {
-        return PALETTES[state.mood] || PALETTES.custom;
-      }
-
-      function updateMoodUi() {
-        el.moodChips.forEach((chip) => {
-          const selected = chip.dataset.mood === state.mood;
-          chip.classList.toggle('is-selected', selected);
-          chip.setAttribute('aria-pressed', String(selected));
-        });
-        el.customWrap.hidden = state.mood !== 'custom';
-        updateSelectionSummary();
-      }
-
-      function updateIntentUi() {
-        el.intentBtns.forEach((btn) => {
-          const selected = btn.dataset.intent === state.intent;
-          btn.classList.toggle('is-selected', selected);
-          btn.setAttribute('aria-pressed', String(selected));
-        });
-        updateSelectionSummary();
-      }
-
-      function clearVerifyTimers() {
-        state.verifyRun += 1;
-        state.verifyTimers.forEach((id) => clearTimeout(id));
-        state.verifyTimers = [];
-      }
-
-      function buildFeaturedHtml(pick, index) {
-        const [p1, p2] = paletteForMood();
-        const rankOne = index === 0;
-        const label = pick.creator ? `${pick.creator} · ${pick.title}` : pick.title;
-        const meta = pick.meta || INTENTS[state.intent].label;
-        const blurb = BLURBS[pick.title] || 'A real catalogue pick, verified for this evening.';
-        return `
-          <article class="featured-card">
-            <div class="featured-art" style="--p1:${p1};--p2:${p2}">
-              <span class="featured-emoji" aria-hidden="true">${pickEmoji(pick)}</span>
-              ${rankOne ? '<span class="featured-flag">Top pick</span>' : ''}
-              <span class="featured-rank">#${pick.rank || index + 1}</span>
-            </div>
-            <div class="featured-info">
-              <p class="featured-kicker">${rankOne ? 'Tonight’s pick · top of 5' : 'Your pick · one of 5'}</p>
-              <h3 class="featured-title">${escapeHtml(pick.title)}</h3>
-              <p class="featured-meta">${escapeHtml(meta)}</p>
-              <p class="featured-why">“${escapeHtml(pick.why || 'a real verified match for your mood')}”</p>
-              <p class="featured-blurb">${escapeHtml(blurb)}</p>
-            </div>
-          </article>
-        `;
-      }
-
-      function renderMatch() {
-        const picks = state.verifiedPicks.slice(0, 5);
-        if (!picks.length) {
-          el.featuredWrap.innerHTML = '';
-          el.altGrid.innerHTML = '';
-          return;
-        }
-        if (state.featured >= picks.length) state.featured = 0;
-        const featured = picks[state.featured];
-        const featuredLabel = featured.creator ? `${featured.creator} — ${featured.title}` : featured.title;
-        el.featuredWrap.innerHTML = buildFeaturedHtml(featured, state.featured);
-        const [p1, p2] = paletteForMood();
-        const others = picks
-          .map((pick, index) => ({ pick, index }))
-          .filter(({ index }) => index !== state.featured);
-        el.altGrid.innerHTML = others.map(({ pick, index }) => {
-          const isRankOne = index === 0;
-          return `
-            <button class="alt-card" type="button" data-pick-index="${index}" aria-pressed="false">
-              ${isRankOne ? '<span class="alt-top">Top pick</span>' : ''}
-              <span class="alt-art" style="--p1:${p1};--p2:${p2}" aria-hidden="true">${pickEmoji(pick)}</span>
-              <span class="alt-main">
-                <span class="alt-title">${escapeHtml(pick.title)}</span>
-                <span class="alt-meta">${escapeHtml(pick.creator ? `${pick.creator} · ${INTENTS[state.intent].label}` : (pick.meta || INTENTS[state.intent].label))}</span>
-              </span>
-            </button>
-          `;
-        }).join('');
-        el.altGrid.querySelectorAll('[data-pick-index]').forEach((button) => {
-          button.addEventListener('click', () => {
-            state.featured = Number(button.dataset.pickIndex);
-            renderMatch();
-            const pick = picks[state.featured];
-            const label = pick.creator ? `${pick.creator} — ${pick.title}` : pick.title;
-            el.matchSummary.innerHTML = `Now featuring <strong>${escapeHtml(label)}</strong>. Top pick badge stays on rank 1; no session used.`;
-          });
-        });
-        el.matchSummary.innerHTML = state.featured === 0
-          ? 'Rank 1 leads. Rotate or tap another card to feature it — free, no session used.'
-          : `Now featuring <strong>${escapeHtml(featuredLabel)}</strong>. Top pick badge stays on rank 1; no session used.`;
-        el.matchHint.textContent = 'Tap any card to feature it. The Top pick badge stays on rank 1.';
-      }
-
-      function runVerification() {
-        clearVerifyTimers();
-        const run = state.verifyRun;
-        const candidates = CANDIDATES[state.intent] || CANDIDATES.movie;
-        const moodLabel = state.mood === 'custom' ? 'your words' : MOODS[state.mood].label;
-        el.verifyTitle.textContent = `“${moodLabel} · ${INTENTS[state.intent].title}” → ${candidates.length} nominees`;
-        el.candidateList.innerHTML = '';
-        el.verifiedCount.textContent = '0';
-        el.counterFill.style.width = '0%';
-        el.verifyNote.innerHTML = 'One LLM call ranked the shortlist. Checking each nominee against its live catalogue now…';
-        el.toMatchBtn.disabled = true;
-        state.verifiedPicks = [];
-        state.featured = 0;
-
-        let verified = 0;
-        const stepDelay = 230;
-
-        candidates.forEach((candidate, index) => {
-          const row = document.createElement('div');
-          row.className = 'candidate-row';
-          row.innerHTML = `
-            <span class="candidate-rank">${candidate.rank}</span>
-            <span class="candidate-main">
-              <span class="candidate-title">${escapeHtml(candidate.title)}</span>
-              <span class="candidate-meta">${escapeHtml(candidate.meta)}${candidate.creator ? ` · ${escapeHtml(candidate.creator)}` : ''}</span>
-            </span>
-            <span class="candidate-status"><span class="status-dot" aria-hidden="true"></span><span class="status-text">Queued</span></span>
-          `;
-          const statusText = row.querySelector('.status-text');
-          const appearId = setTimeout(() => {
-            if (run !== state.verifyRun) return;
-            el.candidateList.appendChild(row);
-            requestAnimationFrame(() => row.classList.add('is-in'));
-            row.classList.add('is-checking');
-            statusText.textContent = `Checking ${candidate.source}…`;
-          }, index * stepDelay);
-          state.verifyTimers.push(appearId);
-
-          const resultId = setTimeout(() => {
-            if (run !== state.verifyRun) return;
-            row.classList.remove('is-checking');
-            if (candidate.verified) {
-              row.classList.add('is-verified');
-              statusText.textContent = `Verified on ${candidate.source}`;
-              verified += 1;
-              state.verifiedPicks.push({ ...candidate, why: candidate.why || defaultWhy(candidate, state.mood) });
-              el.verifiedCount.textContent = String(verified);
-              el.counterFill.style.width = `${Math.min(100, (verified / 5) * 100)}%`;
-              if (verified === 5) {
-                el.toMatchBtn.disabled = false;
-                el.verifyNote.innerHTML = '<strong>Five verified picks ready.</strong> The rest are discarded; verified nominees keep their rank order.';
-              }
-            } else {
-              row.classList.add('is-rejected');
-              statusText.textContent = `${candidate.reason || 'Not in catalogue'} — dropped`;
-            }
-          }, index * stepDelay + 180);
-          state.verifyTimers.push(resultId);
-        });
-
-        const doneId = setTimeout(() => {
-          if (run !== state.verifyRun) return;
-          const total = candidates.length;
-          const survival = Math.round((state.verifiedPicks.length / total) * 1000) / 10;
-          el.verifyNote.innerHTML = `<strong>${state.verifiedPicks.length} of ${total} verified</strong> (${survival}% survival). Unverified nominees were dropped before any card was shown.`;
-          el.toMatchBtn.disabled = state.verifiedPicks.length < 5;
-          if (el.toMatchBtn.disabled === false && !el.verifyNote.dataset.ready) el.verifyNote.dataset.ready = 'true';
-        }, candidates.length * stepDelay + 220);
-        state.verifyTimers.push(doneId);
-      }
-
-      function defaultWhy(candidate, mood) {
-        const map = {
-          tired: 'a low-effort comfort watch',
-          happy: 'a warm, easy lift for tonight',
-          down: 'gentle company for a quieter evening',
-          curious: 'a thoughtful left-turn for tonight',
-          energetic: 'a bright spark with real momentum',
-          romantic: 'a warm, intimate mood setter',
-          custom: 'a real match for your own words',
-        };
-        return map[mood] || 'a real match for your mood';
-      }
-
-      function goStep(step) {
-        state.step = step;
-        updateStepUi();
-        if (step === 2) {
-          el.verifyNote.dataset.ready = '';
-          runVerification();
-        }
-        if (step === 3) {
-          if (state.verifiedPicks.length < 5) {
-            // Direct jump: use the first five verified candidates from this intent.
-            state.verifiedPicks = (CANDIDATES[state.intent] || CANDIDATES.movie)
-              .filter((candidate) => candidate.verified)
-              .slice(0, 5)
-              .map((candidate) => ({ ...candidate, why: defaultWhy(candidate, state.mood) }));
-          }
-          renderMatch();
-        }
-        if (step !== 2) clearVerifyTimers();
-      }
-
-      // Step navigation
-      el.steps.forEach((btn) => {
-        btn.addEventListener('click', () => goStep(Number(btn.dataset.step)));
-        btn.addEventListener('keydown', (event) => {
-          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-          event.preventDefault();
-          const dir = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
-          const next = ((state.step - 1 + dir) % 3 + 3) % 3 + 1;
-          goStep(next);
-          el.steps[next - 1].focus();
-        });
-      });
-
-      // Step 1 controls
-      el.moodChips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-          state.mood = chip.dataset.mood;
-          updateMoodUi();
-        });
-      });
-      el.customInput.addEventListener('input', updateSelectionSummary);
-      el.intentBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.intent = btn.dataset.intent;
-          updateIntentUi();
-          state.featured = 0;
-        });
-      });
-      el.weatherToggle.addEventListener('click', () => {
-        state.weather = !state.weather;
-        el.weatherToggle.classList.toggle('is-on', state.weather);
-        el.weatherToggle.setAttribute('aria-pressed', String(state.weather));
-        el.weatherToggle.textContent = state.weather
-          ? '🌦️ Ho Chi Minh City · 24° Rainy ✓'
-          : '🌦️ Add Ho Chi Minh City · 24° Rainy';
-        updateSelectionSummary();
-      });
-      el.toVerifyBtn.addEventListener('click', () => goStep(2));
-
-      // Step 2 controls
-      el.replayVerifyBtn.addEventListener('click', () => {
-        el.verifyNote.dataset.ready = '';
-        runVerification();
-      });
-      el.toMatchBtn.addEventListener('click', () => goStep(3));
-
-      // Step 3 controls
-      el.rotateBtn.addEventListener('click', () => {
-        const picks = state.verifiedPicks.slice(0, 5);
-        if (picks.length < 2) return;
-        const others = picks.map((_, i) => i).filter((i) => i !== state.featured);
-        state.featured = others[Math.floor(Math.random() * others.length)];
-        renderMatch();
-        const pick = picks[state.featured];
-        const label = pick.creator ? `${pick.creator} — ${pick.title}` : pick.title;
-        el.matchSummary.innerHTML = `Rotated to <strong>${escapeHtml(label)}</strong> · no session used. Top pick badge stays on rank 1.`;
-      });
-      el.restartBtn.addEventListener('click', () => {
-        state.mood = 'happy';
-        state.intent = 'movie';
-        state.weather = false;
-        state.featured = 0;
-        state.verifiedPicks = [];
-        el.customInput.value = 'something gentle for a rainy night';
-        el.weatherToggle.classList.remove('is-on');
-        el.weatherToggle.setAttribute('aria-pressed', 'false');
-        el.weatherToggle.textContent = '🌦️ Add Ho Chi Minh City · 24° Rainy';
-        updateMoodUi();
-        updateIntentUi();
-        goStep(1);
-      });
-
-      updateMoodUi();
-      updateIntentUi();
-      updateStepUi();
+      targets.forEach((el) => observer.observe(el));
     })();
   </script>
 </body>
