@@ -1,0 +1,1497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibePick — How it works · Visual scroll story</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500;1,9..144,600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09080d;
+      --bg-soft: #0d0b13;
+      --panel: rgba(255, 255, 255, 0.042);
+      --panel-strong: rgba(255, 255, 255, 0.07);
+      --line: rgba(255, 255, 255, 0.1);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --ink: #f8f3eb;
+      --muted: #aaa3b6;
+      --faint: #857e91;
+      --amber: #ffb45e;
+      --peach: #ff8f70;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --mint: #7ce0b8;
+      --sky: #7dd3fc;
+      --font-body: 'Space Grotesk', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 18px 0 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--font-body);
+      background:
+        radial-gradient(760px 560px at 8% -8%, rgba(255, 180, 94, 0.14), transparent 62%),
+        radial-gradient(820px 620px at 94% 2%, rgba(167, 139, 250, 0.14), transparent 62%),
+        radial-gradient(900px 700px at 50% 112%, rgba(124, 224, 184, 0.065), transparent 62%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    h2, h3, h4, p { margin-top: 0; }
+    :focus { outline: none; }
+
+    .icon {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: middle;
+    }
+
+    .mockup-shell {
+      width: min(1180px, 100%);
+      margin: 6px auto 0;
+      padding: 0 clamp(16px, 4vw, 44px) 96px;
+    }
+
+    .mockup-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      border: 1px dashed rgba(255, 180, 94, 0.32);
+      border-radius: 14px;
+      background: rgba(255, 180, 94, 0.04);
+      color: var(--muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.02em;
+    }
+    .mockup-bar strong {
+      color: var(--amber);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 0.66rem;
+    }
+
+    .how-mock {
+      padding-top: clamp(22px, 4vw, 40px);
+      border-top: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      color: var(--amber);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .how-head {
+      max-width: 780px;
+      margin-bottom: clamp(28px, 5vw, 48px);
+    }
+    .how-head h2 {
+      margin: 12px 0 16px;
+      font-family: var(--font-display);
+      font-size: clamp(2.35rem, 5vw, 4.15rem);
+      font-weight: 600;
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+    }
+    .how-head h2 em {
+      color: var(--amber);
+      font-style: italic;
+      font-weight: 500;
+    }
+    .how-head p {
+      max-width: 60ch;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(0.92rem, 1.2vw, 1rem);
+      line-height: 1.65;
+    }
+
+    /* ------------------------------------------------------------- scroll reveal engine */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px) scale(0.975);
+      transition:
+        opacity 0.7s ease,
+        transform 0.86s cubic-bezier(0.16, 1, 0.3, 1);
+      transition-delay: var(--delay, 0ms);
+      will-change: opacity, transform;
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* ------------------------------------------------------------- scene layout */
+    .scenes {
+      display: grid;
+      gap: clamp(40px, 6vw, 68px);
+    }
+
+    .scene-row {
+      display: grid;
+      grid-template-columns: minmax(0, 0.78fr) minmax(430px, 1.22fr);
+      align-items: center;
+      gap: clamp(24px, 4vw, 50px);
+      padding-top: clamp(32px, 5vw, 48px);
+      border-top: 1px solid var(--line);
+    }
+    .scene-row.reverse {
+      grid-template-columns: minmax(430px, 1.22fr) minmax(0, 0.78fr);
+    }
+    .scene-row.reverse .scene-card { order: 1; }
+    .scene-row.reverse .scene-copy { order: 2; }
+
+    .scene-copy { min-width: 0; }
+    .scene-copy .step-num {
+      display: block;
+      margin-bottom: 12px;
+      color: var(--amber);
+      font-family: var(--font-display);
+      font-size: 1.75rem;
+      font-weight: 500;
+      line-height: 1;
+    }
+    .step-kicker {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--faint);
+      font-size: 0.63rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .scene-copy h3 {
+      margin: 0 0 12px;
+      font-family: var(--font-display);
+      font-size: clamp(1.65rem, 2.7vw, 2.35rem);
+      font-weight: 600;
+      line-height: 1.07;
+      letter-spacing: -0.025em;
+    }
+    .scene-copy p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.68;
+    }
+    .copy-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 18px;
+    }
+    .copy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.028);
+      color: var(--faint);
+      font-size: 0.65rem;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .copy-pill .icon {
+      color: var(--amber);
+      font-size: 0.78rem;
+    }
+
+    /* ------------------------------------------------------------- scene card */
+    .scene-card {
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+      padding: clamp(13px, 2vw, 20px);
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background:
+        radial-gradient(420px 240px at 96% -8%, rgba(255, 180, 94, 0.1), transparent 68%),
+        radial-gradient(360px 240px at 0% 112%, rgba(167, 139, 250, 0.09), transparent 68%),
+        linear-gradient(168deg, rgba(255, 255, 255, 0.052), rgba(255, 255, 255, 0.018));
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+    }
+    .scene-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(255, 180, 94, 0.16) 1px, transparent 1.4px);
+      background-size: 16px 16px;
+      opacity: 0.14;
+      mask-image: linear-gradient(150deg, rgba(0, 0, 0, 0.8), transparent 56%);
+      -webkit-mask-image: linear-gradient(150deg, rgba(0, 0, 0, 0.8), transparent 56%);
+    }
+
+    .scene-top {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-bottom: clamp(4px, 1vw, 10px);
+    }
+    .scene-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      font-size: 0.73rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .scene-title::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      flex: none;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 3px rgba(124, 224, 184, 0.13), 0 0 12px rgba(124, 224, 184, 0.55);
+    }
+    .scene-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      background: rgba(9, 8, 13, 0.32);
+      color: var(--faint);
+      font-size: 0.61rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .scene-pill--amber {
+      border-color: rgba(255, 180, 94, 0.28);
+      background: rgba(255, 180, 94, 0.07);
+      color: #ffd8a4;
+    }
+    .scene-pill--mint {
+      border-color: rgba(124, 224, 184, 0.26);
+      background: rgba(124, 224, 184, 0.065);
+      color: #cdf5e5;
+    }
+
+    /* ------------------------------------------------------------- shared stage bits */
+    .scene-stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      container-type: inline-size;
+    }
+    .stage-orbit {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+    }
+    .stage-orbit ellipse {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.13);
+      stroke-width: 1px;
+      stroke-dasharray: 4 7;
+      vector-effect: non-scaling-stroke;
+    }
+    .stage-orbit .ring-b {
+      stroke: rgba(255, 255, 255, 0.07);
+      stroke-dasharray: 2 6;
+    }
+
+    /* ------------------------------------------------------------- keyframes */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -22; }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.84); }
+      60% { opacity: 1; transform: translateY(-2px) scale(1.045); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes orbPop {
+      0% { opacity: 0; transform: scale(0.55) rotate(-8deg); }
+      56% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes sealPop {
+      0% { opacity: 0; transform: scale(0.6) rotate(-6deg); }
+      58% { opacity: 1; transform: scale(1.05) rotate(1.5deg); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes fanPop {
+      0% { opacity: 0; transform: translateY(20px) scale(0.72) rotate(-4deg); }
+      62% { opacity: 1; transform: translateY(-3px) scale(1.045) rotate(1deg); }
+      100% { opacity: 1; transform: none; }
+    }
+    @keyframes dropIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.84); }
+      42% { opacity: 1; transform: translateY(0) scale(1.03); }
+      100% { opacity: 0.5; transform: translateY(4px) scale(0.95); }
+    }
+    @keyframes badgePop {
+      0% { opacity: 0; transform: scale(0.5); }
+      65% { opacity: 1; transform: scale(1.12); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes badgeGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 180, 94, 0.26); }
+      55% { box-shadow: 0 0 0 6px rgba(255, 180, 94, 0); }
+    }
+    @keyframes spinOnce {
+      0% { transform: rotate(0); }
+      65% { transform: rotate(-220deg); }
+      100% { transform: rotate(-360deg); }
+    }
+    @keyframes checkDraw {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* ------------------------------------------------------------- scene 01 · vibe */
+    .vibe-stage {
+      aspect-ratio: 1.34;
+    }
+    .vibe-stage::before {
+      content: '';
+      position: absolute;
+      inset: 8%;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 180, 94, 0.14), rgba(251, 113, 133, 0.06) 38%, transparent 68%);
+    }
+    .vibe-visual.is-visible .stage-orbit { animation: fadeIn 0.9s ease both; }
+    .vibe-visual.is-visible .stage-orbit ellipse { animation: dashFlow 13s linear infinite; }
+
+    .orb-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 31%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+    }
+    .orb {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5cqw;
+      padding: 2cqw;
+      border-radius: 50%;
+      text-align: center;
+      color: #2b160c;
+      background:
+        radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.52), transparent 42%),
+        linear-gradient(150deg, #ffd18f, #ff9d7a 46%, #bb8cf5);
+      box-shadow:
+        0 3cqw 7cqw rgba(251, 113, 133, 0.24),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+      opacity: 0;
+    }
+    .vibe-visual.is-visible .orb {
+      animation: orbPop 0.85s cubic-bezier(0.16, 1.14, 0.3, 1) both;
+      animation-delay: 100ms;
+    }
+    .orb-face {
+      width: clamp(26px, 9.4cqw, 46px);
+      height: auto;
+      opacity: 0.82;
+    }
+    .orb-kicker {
+      font-size: clamp(0.44rem, 1.2cqw, 0.55rem);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      line-height: 1;
+      opacity: 0.66;
+    }
+    .orb-label {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(0.84rem, 2.8cqw, 1.12rem);
+      font-weight: 600;
+      line-height: 1.02;
+      letter-spacing: -0.015em;
+    }
+
+    .vibe-tile-wrap {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+    .vibe-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1cqw;
+      width: 15.5cqw;
+      padding: 1.4cqw 1cqw 1.2cqw;
+      border: 1px solid var(--line);
+      border-radius: 2.6cqw;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028));
+      box-shadow: 0 2cqw 4cqw rgba(0, 0, 0, 0.26);
+      opacity: 0;
+    }
+    .vibe-visual.is-visible .vibe-tile {
+      animation: popIn 0.56s cubic-bezier(0.16, 1.18, 0.3, 1) both;
+      animation-delay: var(--d, 0ms);
+    }
+    .tile-ico {
+      display: grid;
+      place-items: center;
+      width: 7.6cqw;
+      aspect-ratio: 1;
+      border-radius: 2.2cqw;
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--ink);
+      font-size: clamp(15px, 3.4cqw, 22px);
+    }
+    .tile-label {
+      color: var(--muted);
+      font-size: clamp(.56rem, 1.65cqw, .7rem);
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .vibe-tile.is-picked {
+      border-color: rgba(255, 180, 94, 0.62);
+      background: linear-gradient(165deg, rgba(255, 180, 94, 0.17), rgba(255, 180, 94, 0.06));
+      box-shadow:
+        0 0 0 2px rgba(255, 180, 94, 0.08),
+        0 2cqw 5cqw rgba(0, 0, 0, 0.3),
+        0 0 4cqw rgba(255, 180, 94, 0.14);
+    }
+    .vibe-tile.is-picked .tile-ico {
+      background: rgba(255, 180, 94, 0.18);
+      color: #ffd9a8;
+    }
+    .vibe-tile.is-picked .tile-label {
+      color: #ffd9a8;
+      font-weight: 600;
+    }
+
+    .weather-wrap {
+      position: absolute;
+      left: 50%;
+      top: 86%;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+    }
+    .weather-chip {
+      display: flex;
+      align-items: center;
+      gap: 1.2cqw;
+      padding: 1.1cqw 1.6cqw;
+      border: 1px dashed rgba(124, 224, 184, 0.28);
+      border-radius: 2.4cqw;
+      background: rgba(9, 8, 13, 0.68);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2cqw 4cqw rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      opacity: 0;
+    }
+    .vibe-visual.is-visible .weather-chip {
+      animation: popIn 0.55s cubic-bezier(0.16, 1.12, 0.3, 1) both;
+      animation-delay: var(--d, 840ms);
+    }
+    .weather-ico {
+      display: grid;
+      place-items: center;
+      width: 4.4cqw;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: rgba(124, 224, 184, 0.1);
+      color: var(--mint);
+      font-size: clamp(12px, 2.4cqw, 16px);
+    }
+    .weather-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      text-align: left;
+    }
+    .weather-copy strong {
+      color: #cdf5e5;
+      font-size: clamp(.56rem, 1.55cqw, .72rem);
+      font-weight: 600;
+      line-height: 1.1;
+    }
+    .weather-copy small {
+      color: var(--faint);
+      font-size: clamp(.48rem, 1.25cqw, .56rem);
+      line-height: 1.1;
+    }
+
+    /* ------------------------------------------------------------- scene 02 · verification */
+    .orbit-stage {
+      aspect-ratio: 1.28;
+    }
+    .orbit-stage::before {
+      content: '';
+      position: absolute;
+      inset: 6%;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, rgba(124, 224, 184, 0.13), transparent 60%);
+    }
+    .orbit-stage .stage-orbit ellipse {
+      stroke: rgba(124, 224, 184, 0.17);
+    }
+    .orbit-stage .stage-orbit .ring-b {
+      stroke: rgba(255, 255, 255, 0.07);
+    }
+    .verify-visual.is-visible .stage-orbit { animation: fadeIn 0.8s ease both; }
+    .verify-visual.is-visible .stage-orbit ellipse { animation: dashFlow 16s linear infinite; }
+
+    .seal-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 28%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+    .seal {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.7cqw;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.14), transparent 48%),
+        rgba(13, 11, 19, 0.92);
+      border: 1px solid rgba(124, 224, 184, 0.34);
+      box-shadow:
+        0 0 0 0.4cqw rgba(124, 224, 184, 0.05),
+        0 0 8cqw rgba(124, 224, 184, 0.16),
+        inset 0 0 5cqw rgba(124, 224, 184, 0.08);
+      opacity: 0;
+    }
+    .verify-visual.is-visible .seal {
+      animation: sealPop 0.9s cubic-bezier(0.16, 1.12, 0.3, 1) both;
+      animation-delay: 80ms;
+    }
+    .seal::before {
+      content: '';
+      position: absolute;
+      inset: -11%;
+      border-radius: 50%;
+      border: 1px dashed rgba(124, 224, 184, 0.24);
+    }
+    .seal-svg {
+      width: clamp(24px, 7.2cqw, 42px);
+      height: auto;
+      color: var(--mint);
+      filter: drop-shadow(0 0 10px rgba(124, 224, 184, 0.35));
+    }
+    .seal-check {
+      stroke-dasharray: 26;
+      stroke-dashoffset: 26;
+    }
+    .verify-visual.is-visible .seal-check {
+      animation: checkDraw 0.5s ease both;
+      animation-delay: 560ms;
+    }
+    .seal-kicker {
+      color: var(--faint);
+      font-size: clamp(.38rem, 1.1cqw, .49rem);
+      font-weight: 600;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .seal strong {
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: clamp(.78rem, 2.65cqw, 1.06rem);
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .orbit-item {
+      position: absolute;
+      width: 13.8%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+    }
+    .orbit-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 2cqw;
+      opacity: 0;
+    }
+    .orbit-art {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background:
+        radial-gradient(120% 85% at 28% 16%, rgba(255, 255, 255, 0.32), transparent 55%),
+        linear-gradient(155deg, var(--p1), var(--p2));
+      box-shadow: 0 2cqw 4cqw rgba(0, 0, 0, 0.36);
+      font-size: clamp(15px, 4.6cqw, 28px);
+      color: rgba(255, 255, 255, 0.92);
+    }
+    .orbit-art .icon {
+      filter: drop-shadow(0 1cqw 1.4cqw rgba(0, 0, 0, 0.35));
+    }
+    .orbit-card.is-kept .orbit-art {
+      border-color: rgba(124, 224, 184, 0.48);
+      box-shadow:
+        0 0 0 1px rgba(124, 224, 184, 0.1),
+        0 2cqw 4cqw rgba(0, 0, 0, 0.34),
+        0 0 4cqw rgba(124, 224, 184, 0.12);
+    }
+    .orbit-card.is-dropped .orbit-art {
+      border: 1px dashed rgba(251, 113, 133, 0.38);
+      filter: saturate(0.35) brightness(0.78);
+    }
+    .verify-visual.is-visible .orbit-card.is-kept {
+      animation: popIn 0.56s cubic-bezier(0.16, 1.2, 0.3, 1) both;
+      animation-delay: calc(var(--i) * 85ms + 160ms);
+    }
+    .verify-visual.is-visible .orbit-card.is-dropped {
+      animation: dropIn 0.6s ease both;
+      animation-delay: calc(var(--i) * 85ms + 160ms);
+    }
+    .orbit-mark {
+      position: absolute;
+      right: -1.3cqw;
+      bottom: -1.3cqw;
+      display: grid;
+      place-items: center;
+      width: clamp(13px, 3.7cqw, 22px);
+      aspect-ratio: 1;
+      border: 1.5px solid #0d0b13;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.42);
+      font-size: clamp(7px, 2.05cqw, 12px);
+      opacity: 0;
+    }
+    .orbit-card.is-kept .orbit-mark {
+      background: var(--mint);
+      color: #0c2019;
+    }
+    .orbit-card.is-dropped .orbit-mark {
+      background: var(--rose);
+      color: #2a0910;
+    }
+    .verify-visual.is-visible .orbit-mark {
+      animation: badgePop 0.38s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+      animation-delay: calc(var(--i) * 85ms + 480ms);
+    }
+
+    .cat-bar {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(9, 8, 13, 0.34);
+      opacity: 0;
+    }
+    .verify-visual.is-visible .cat-bar {
+      animation: popIn 0.55s cubic-bezier(0.16, 1.12, 0.3, 1) both;
+      animation-delay: 860ms;
+    }
+    .cat-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-size: 0.6rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .cat-ico {
+      display: inline-grid;
+      place-items: center;
+      font-size: 0.78rem;
+    }
+    .cat-badge:nth-child(1) .cat-ico { color: var(--amber); }
+    .cat-badge:nth-child(2) .cat-ico { color: var(--sky); }
+    .cat-badge:nth-child(3) .cat-ico { color: var(--rose); }
+    .verify-legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.61rem;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .legend .icon {
+      font-size: 0.72rem;
+      stroke-width: 2.2;
+    }
+    .legend-kept { color: var(--mint); }
+    .legend-dropped { color: #ff9daf; }
+
+    /* ------------------------------------------------------------- scene 03 · picks fan */
+    .fan-stage {
+      aspect-ratio: 1.28;
+    }
+    .fan-glow {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 72%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background: radial-gradient(circle, rgba(255, 180, 94, 0.2), transparent 66%);
+      filter: blur(6px);
+    }
+    .fan-halo {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 68%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      border: 1px dashed rgba(255, 180, 94, 0.17);
+      border-radius: 50%;
+    }
+    .fan-card-wrap {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 23%;
+      z-index: var(--z, 1);
+      transform:
+        translate(-50%, -50%)
+        translate(var(--tx, 0%), var(--ty, 0%))
+        rotate(var(--r, 0deg));
+    }
+    .fan-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 2.4cqw;
+      background: #14111c;
+      box-shadow: 0 3cqw 6cqw rgba(0, 0, 0, 0.5);
+      opacity: 0;
+    }
+    .match-visual.is-visible .fan-card {
+      animation: fanPop 0.68s cubic-bezier(0.16, 1.2, 0.3, 1) both;
+      animation-delay: calc(var(--i) * 95ms + 140ms);
+    }
+    .fan-card.is-top {
+      border-color: rgba(255, 180, 94, 0.62);
+      box-shadow:
+        0 0 0 1px rgba(255, 180, 94, 0.18),
+        0 4cqw 8cqw rgba(0, 0, 0, 0.55),
+        0 0 9cqw rgba(255, 180, 94, 0.18);
+    }
+    .fan-art {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(125% 85% at 30% 16%, rgba(255, 255, 255, 0.28), transparent 56%),
+        linear-gradient(155deg, var(--p1), var(--p2));
+      color: rgba(255, 255, 255, 0.92);
+      font-size: clamp(28px, 7.4cqw, 46px);
+    }
+    .fan-art::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1.2px);
+      background-size: 9px 9px;
+      opacity: 0.18;
+      -webkit-mask-image: linear-gradient(140deg, #000, transparent 55%);
+      mask-image: linear-gradient(140deg, #000, transparent 55%);
+    }
+    .fan-art .icon {
+      position: relative;
+      z-index: 1;
+      filter: drop-shadow(0 1cqw 2cqw rgba(0, 0, 0, 0.38));
+    }
+    .fan-title {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2;
+      padding: 13% 9% 8%;
+      background: linear-gradient(to top, rgba(8, 7, 12, 0.88), rgba(8, 7, 12, 0.36) 62%, transparent);
+      color: var(--ink);
+      font-family: var(--font-display);
+      font-size: clamp(.5rem, 1.8cqw, .68rem);
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.01em;
+      text-align: left;
+    }
+    .fan-card.is-top .fan-title {
+      padding-top: 16%;
+      font-size: clamp(.56rem, 2.1cqw, .76rem);
+    }
+    .fan-sub {
+      display: block;
+      margin-top: 2px;
+      color: rgba(255, 216, 164, 0.84);
+      font-family: var(--font-body);
+      font-size: clamp(.42rem, 1.32cqw, .54rem);
+      font-weight: 500;
+      letter-spacing: 0.01em;
+    }
+    .fan-badge {
+      position: absolute;
+      top: 6%;
+      left: 7%;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      background: rgba(9, 8, 13, 0.62);
+      color: var(--ink);
+      font-size: clamp(.44rem, 1.22cqw, .5rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+    }
+    .fan-card-wrap.is-right .fan-badge {
+      left: auto;
+      right: 7%;
+    }
+    .fan-card-wrap.is-right .fan-title {
+      padding-left: 30%;
+      text-align: right;
+    }
+    .fan-badge--top {
+      border-color: transparent;
+      background: var(--amber);
+      color: #1a1008;
+    }
+    .fan-badge--top .icon {
+      font-size: 0.8em;
+      fill: currentColor;
+      stroke-width: 1.4;
+    }
+    .match-visual.is-visible .fan-badge--top {
+      animation:
+        badgePop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both,
+        badgeGlow 2.8s ease-in-out 1.8s infinite;
+      animation-delay: 920ms, 1700ms;
+    }
+
+    .fan-rotate-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 2.5%;
+      transform: translateX(-50%);
+      z-index: 6;
+    }
+    .fan-rotate {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5em;
+      padding: clamp(5px, 1.25cqw, 8px) clamp(9px, 2.2cqw, 14px);
+      border: 1px solid rgba(124, 224, 184, 0.24);
+      border-radius: 999px;
+      background: rgba(9, 8, 13, 0.74);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+      color: #cdf5e5;
+      font-size: clamp(.56rem, 1.45cqw, .7rem);
+      font-weight: 600;
+      white-space: nowrap;
+      opacity: 0;
+    }
+    .match-visual.is-visible .fan-rotate {
+      animation: popIn 0.55s cubic-bezier(0.16, 1.15, 0.3, 1) both;
+      animation-delay: 860ms;
+    }
+    .rotate-ico {
+      color: var(--mint);
+      font-size: 1.1em;
+      transform-origin: center;
+    }
+    .match-visual.is-visible .rotate-ico {
+      animation: spinOnce 0.8s ease-out both;
+      animation-delay: 1040ms;
+    }
+
+    /* ------------------------------------------------------------- end note */
+    .how-end {
+      display: grid;
+      grid-template-columns: minmax(0, 7.2fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 24px;
+      margin-top: clamp(42px, 6vw, 72px);
+      padding: clamp(20px, 3vw, 28px);
+      border: 1px solid rgba(255, 180, 94, 0.2);
+      border-radius: 24px;
+      background:
+        radial-gradient(520px 180px at 88% 0%, rgba(255, 180, 94, 0.14), transparent 64%),
+        rgba(255, 255, 255, 0.027);
+    }
+    .how-end h3 {
+      margin: 0 0 7px;
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.3vw, 1.85rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .how-end p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+    .how-end .orb {
+      justify-self: end;
+      display: grid;
+      place-items: center;
+      width: 62px;
+      height: 62px;
+      border: 1px solid rgba(255, 180, 94, 0.35);
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.22), transparent 45%), rgba(255, 180, 94, 0.09);
+      color: var(--amber);
+      box-shadow: 0 0 0 8px rgba(255, 180, 94, 0.035);
+    }
+    .how-end .orb-glyph {
+      display: grid;
+      place-items: center;
+      font-size: 1.55rem;
+    }
+    .how-end.is-visible .orb {
+      animation: orbPop 0.62s cubic-bezier(0.16, 1.2, 0.3, 1) 260ms both;
+    }
+    .how-end.is-visible .orb-glyph {
+      animation: spinOnce 1s cubic-bezier(0.4, 0.8, 0.3, 0.4) 420ms both;
+    }
+
+    /* ------------------------------------------------------------- responsive */
+    @media (max-width: 920px) {
+      .scene-row,
+      .scene-row.reverse {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+      }
+      .scene-row.reverse .scene-card,
+      .scene-row.reverse .scene-copy { order: initial; }
+      .scene-copy { max-width: 620px; }
+    }
+
+    @media (max-width: 620px) {
+      .mockup-shell { padding-bottom: 64px; }
+      .how-head h2 { font-size: clamp(2rem, 10vw, 2.8rem); }
+      .scene-row { padding-top: 28px; }
+      .scenes { gap: 34px; }
+      .scene-card { border-radius: 20px; }
+      .scene-copy h3 { font-size: clamp(1.6rem, 7.4vw, 2.1rem); }
+      .how-end { grid-template-columns: minmax(0, 1fr); }
+      .how-end .orb { justify-self: start; order: -1; width: 50px; height: 50px; }
+    }
+
+    @media (max-width: 460px) {
+      .mockup-bar { align-items: flex-start; flex-direction: column; }
+      .scene-card { padding: 12px; }
+      .scene-title { font-size: 0.68rem; }
+      .scene-pill { font-size: 0.57rem; padding: 4px 8px; }
+      .cat-bar { padding: 7px 8px; }
+      .cat-badge { font-size: 0.55rem; padding: 4px 7px; }
+      .legend { font-size: 0.56rem; }
+      .verify-legend { gap: 7px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+      .stage-orbit,
+      .orb,
+      .vibe-tile,
+      .weather-chip,
+      .seal,
+      .orbit-card,
+      .orbit-mark,
+      .cat-bar,
+      .fan-card,
+      .fan-rotate,
+      .how-end .orb {
+        opacity: 1 !important;
+        animation: none !important;
+        transform: none !important;
+      }
+      .orbit-card.is-dropped { opacity: 0.55 !important; }
+      .stage-orbit ellipse,
+      .seal-check,
+      .fan-badge--top,
+      .rotate-ico,
+      .how-end .orb-glyph {
+        animation: none !important;
+      }
+      .seal-check { stroke-dashoffset: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- icon sprite -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-film" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="M7 3v18M17 3v18M3 9h4M3 15h4M17 9h4M17 15h4" />
+      </symbol>
+      <symbol id="i-tv" viewBox="0 0 24 24">
+        <rect x="2" y="7" width="20" height="15" rx="2" />
+        <path d="M17 2l-5 5-5-5" />
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24">
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+      </symbol>
+      <symbol id="i-music" viewBox="0 0 24 24">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+        <path d="M12 19v3" />
+      </symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+        <path d="M19 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+      </symbol>
+      <symbol id="i-cloud-rain" viewBox="0 0 24 24">
+        <path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2" />
+        <path d="M16 14v6M8 14v6M12 16v6" />
+      </symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+        <circle cx="12" cy="10" r="3" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M5 12.5l4.2 4.2L19 7" />
+      </symbol>
+      <symbol id="i-x" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M9 12l2 2 4-4" />
+      </symbol>
+      <symbol id="i-rotate" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+        <path d="M8 16H3v5" />
+      </symbol>
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.5l6-.8z" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="mockup-shell">
+    <div class="mockup-bar">
+      <strong>HTML mockup · visual scroll story</strong>
+      <span>Scroll down or back up — every scene and its orbiting cards, icons and badges pop into place as they enter view. No controls, just motion.</span>
+    </div>
+
+    <section class="how-mock" aria-labelledby="howTitle">
+      <header class="how-head reveal" data-reveal>
+        <span class="eyebrow">How it works</span>
+        <h2 id="howTitle">Three choices. Five verified picks.<br /><em>One less decision.</em></h2>
+        <p>Tell VibePick how you feel and what you're in the mood for. It reads the vibe, nominates a ranked shortlist, and lets real catalogues verify every card — so five honest picks make it to you.</p>
+      </header>
+
+      <div class="scenes">
+        <!-- Scene 01 -->
+        <article class="scene-row">
+          <div class="scene-copy reveal" data-reveal style="--delay: 60ms">
+            <span class="step-num">01</span>
+            <span class="step-kicker">Say the vibe</span>
+            <h3>Mood first.<br />Medium second.</h3>
+            <p>Tell VibePick how you feel and what you're in the mood for — a movie, show, book, album, song, podcast, or a surprise. A city is optional; weather only adds a little colour, never overrides the mood.</p>
+            <div class="copy-pills">
+              <span class="copy-pill"><svg class="icon" aria-hidden="true"><use href="#i-sparkle" /></svg>Mood + medium</span>
+              <span class="copy-pill"><svg class="icon" aria-hidden="true"><use href="#i-pin" /></svg>City optional</span>
+            </div>
+          </div>
+
+          <div class="scene-card vibe-visual reveal" data-reveal style="--delay: 140ms">
+            <div class="scene-top">
+              <span class="scene-title">Start with a feeling</span>
+              <span class="scene-pill scene-pill--amber">01 / 03</span>
+            </div>
+
+            <div class="scene-stage vibe-stage" aria-hidden="true">
+              <svg class="stage-orbit" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <ellipse class="ring-a" cx="50" cy="50" rx="44" ry="40" />
+                <ellipse class="ring-b" cx="50" cy="50" rx="32" ry="35" />
+              </svg>
+
+              <div class="orb-wrap">
+                <div class="orb">
+                  <svg class="orb-face" viewBox="0 0 64 64">
+                    <path d="M19 27c2.2 2.6 4.8 2.6 7 0M38 27c2.2 2.6 4.8 2.6 7 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                    <path d="M23 38c5.5 4.4 12.5 4.4 18 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                    <circle cx="15" cy="35" r="2" fill="currentColor" opacity="0.32" />
+                    <circle cx="49" cy="35" r="2" fill="currentColor" opacity="0.32" />
+                  </svg>
+                  <span class="orb-kicker">Tonight's vibe</span>
+                  <strong class="orb-label">A little down</strong>
+                </div>
+              </div>
+
+              <div class="vibe-tile-wrap" style="left: 18%; top: 24%; --d: 220ms">
+                <div class="vibe-tile is-picked">
+                  <span class="tile-ico"><svg class="icon"><use href="#i-film" /></svg></span>
+                  <span class="tile-label">Movie</span>
+                </div>
+              </div>
+              <div class="vibe-tile-wrap" style="left: 82%; top: 22%; --d: 300ms">
+                <div class="vibe-tile">
+                  <span class="tile-ico"><svg class="icon"><use href="#i-tv" /></svg></span>
+                  <span class="tile-label">TV show</span>
+                </div>
+              </div>
+              <div class="vibe-tile-wrap" style="left: 8.5%; top: 52%; --d: 380ms">
+                <div class="vibe-tile">
+                  <span class="tile-ico"><svg class="icon"><use href="#i-book" /></svg></span>
+                  <span class="tile-label">Book</span>
+                </div>
+              </div>
+              <div class="vibe-tile-wrap" style="left: 91.5%; top: 51%; --d: 460ms">
+                <div class="vibe-tile">
+                  <span class="tile-ico"><svg class="icon"><use href="#i-sparkle" /></svg></span>
+                  <span class="tile-label">Surprise</span>
+                </div>
+              </div>
+              <div class="vibe-tile-wrap" style="left: 18%; top: 82%; --d: 540ms">
+                <div class="vibe-tile">
+                  <span class="tile-ico"><svg class="icon"><use href="#i-music" /></svg></span>
+                  <span class="tile-label">Music</span>
+                </div>
+              </div>
+              <div class="vibe-tile-wrap" style="left: 82%; top: 82%; --d: 620ms">
+                <div class="vibe-tile">
+                  <span class="tile-ico"><svg class="icon"><use href="#i-mic" /></svg></span>
+                  <span class="tile-label">Podcast</span>
+                </div>
+              </div>
+
+              <div class="weather-wrap" style="--d: 860ms">
+                <div class="weather-chip">
+                  <span class="weather-ico"><svg class="icon"><use href="#i-cloud-rain" /></svg></span>
+                  <span class="weather-copy">
+                    <strong>24° · Light rain</strong>
+                    <small>Ho Chi Minh City · optional</small>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Scene 02 -->
+        <article class="scene-row reverse">
+          <div class="scene-copy reveal" data-reveal style="--delay: 60ms">
+            <span class="step-num">02</span>
+            <span class="step-kicker">Real catalogues check every card</span>
+            <h3>The model nominates.<br />Catalogues decide.</h3>
+            <p>One LLM call reads the vibe, ranks an oversized shortlist and sketches each card's copy. Every nominee is then checked against TMDB, Open Library or iTunes; unverified cards are dropped and the next real match moves up in rank order.</p>
+            <div class="copy-pills">
+              <span class="copy-pill"><svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg>No invented titles</span>
+              <span class="copy-pill"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Rank order kept</span>
+            </div>
+          </div>
+
+          <div class="scene-card verify-visual reveal" data-reveal style="--delay: 140ms">
+            <div class="scene-top">
+              <span class="scene-title">Every card meets the catalogues</span>
+              <span class="scene-pill">8 in · 5 out</span>
+            </div>
+
+            <div class="scene-stage orbit-stage" aria-hidden="true">
+              <svg class="stage-orbit" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <ellipse class="ring-a" cx="50" cy="50" rx="37" ry="38" />
+                <ellipse class="ring-b" cx="50" cy="50" rx="22" ry="22" />
+              </svg>
+
+              <div class="seal-wrap">
+                <div class="seal">
+                  <svg class="seal-svg" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M32 7l19 8v14c0 12-8 21-19 25-11-4-19-13-19-25V15z" />
+                    <path class="seal-check" d="M23.5 32.5l6 6 11.5-12.5" />
+                  </svg>
+                  <span class="seal-kicker">Real catalogues</span>
+                  <strong>Verify</strong>
+                </div>
+              </div>
+
+              <div class="orbit-item" style="left: 35.8%; top: 14.9%">
+                <div class="orbit-card is-kept" style="--i: 0; --p1: #d99a55; --p2: #4a2a12">
+                  <span class="orbit-art"><svg class="icon"><use href="#i-film" /></svg></span>
+                  <span class="orbit-mark"><svg class="icon"><use href="#i-check" /></svg></span>
+                </div>
+              </div>
+              <div class="orbit-item" style="left: 64.2%; top: 14.9%">
+                <div class="orbit-card is-dropped" style="--i: 1; --p1: #6b6478; --p2: #272331">
+                  <span class="orbit-art"><svg class="icon"><use href="#i-book" /></svg></span>
+                  <span class="orbit-mark"><svg class="icon"><use href="#i-x" /></svg></span>
+                </div>
+              </div>
+              <div class="orbit-item" style="left: 84.2%; top: 35.5%">
+                <div class="orbit-card is-kept" style="--i: 2; --p1: #3f9aa8; --p2: #0f2e35">
+                  <span class="orbit-art"><svg class="icon"><use href="#i-music" /></svg></span>
+                  <span class="orbit-mark"><svg class="icon"><use href="#i-check" /></svg></span>
+                </div>
+              </div>
+              <div class="orbit-item" style="left: 84.2%; top: 64.5%">
+                <div class="orbit-card is-kept" style="--i: 3; --p1: #c56a84; --p2: #351524">
+                  <span class="orbit-art"><svg class="icon"><use href="#i-mic" /></svg></span>
+                  <span class="orbit-mark"><svg class="icon"><use href="#i-check" /></svg></span>
+                </div>
+              </div>
+              <div class="orbit-item" style="left: 64.2%; top: 85.1%">
+                <div class="orbit-card is-dropped" style="--i: 4; --p1: #676178; --p2: #262230">
+                  <span class="orbit-art"><svg class="icon"><use href="#i-film" /></svg></span>
+                  <span class="orbit-mark"><svg class="icon"><use href="#i-x" /></svg></span>
+                </div>
+              </div>
+              <div class="orbit-item" style="left: 35.8%; top: 85.1%">
+                <div class="orbit-card is-kept" style="--i: 5; --p1: #7c6be0; --p2: #211447">
+                  <span class="orbit-art"><svg class="icon"><use href="#i-book" /></svg></span>
+                  <span class="orbit-mark"><svg class="icon"><use href="#i-check" /></svg></span>
+                </div>
+              </div>
+              <div class="orbit-item" style="left: 15.8%; top: 64.5%">
+                <div class="orbit-card is-dropped" style="--i: 6; --p1: #676178; --p2: #262230">
+                  <span class="orbit-art"><svg class="icon"><use href="#i-music" /></svg></span>
+                  <span class="orbit-mark"><svg class="icon"><use href="#i-x" /></svg></span>
+                </div>
+              </div>
+              <div class="orbit-item" style="left: 15.8%; top: 35.5%">
+                <div class="orbit-card is-kept" style="--i: 7; --p1: #4f8fc4; --p2: #122842">
+                  <span class="orbit-art"><svg class="icon"><use href="#i-tv" /></svg></span>
+                  <span class="orbit-mark"><svg class="icon"><use href="#i-check" /></svg></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="cat-bar" aria-hidden="true">
+              <div class="cat-badges">
+                <span class="cat-badge"><span class="cat-ico"><svg class="icon"><use href="#i-film" /></svg></span>TMDB</span>
+                <span class="cat-badge"><span class="cat-ico"><svg class="icon"><use href="#i-book" /></svg></span>Open Library</span>
+                <span class="cat-badge"><span class="cat-ico"><svg class="icon"><use href="#i-music" /></svg></span>iTunes</span>
+              </div>
+              <div class="verify-legend">
+                <span class="legend legend-kept"><svg class="icon"><use href="#i-check" /></svg>5 kept</span>
+                <span class="legend legend-dropped"><svg class="icon"><use href="#i-x" /></svg>3 dropped</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Scene 03 -->
+        <article class="scene-row">
+          <div class="scene-copy reveal" data-reveal style="--delay: 60ms">
+            <span class="step-num">03</span>
+            <span class="step-kicker">Meet your best match</span>
+            <h3>Five verified picks.<br />Your best match leads.</h3>
+            <p>The first verified nominee takes the top spot, with four alternatives beside it. Rotate or tap another pick to feature it — always free, never a new session. Drawing again costs one of your five daily discoveries.</p>
+            <div class="copy-pills">
+              <span class="copy-pill"><svg class="icon" aria-hidden="true"><use href="#i-star" /></svg>Top pick = rank 1</span>
+              <span class="copy-pill"><svg class="icon" aria-hidden="true"><use href="#i-rotate" /></svg>Rotate is free</span>
+            </div>
+          </div>
+
+          <div class="scene-card match-visual reveal" data-reveal style="--delay: 140ms">
+            <div class="scene-top">
+              <span class="scene-title">Five verified picks, ranked by fit</span>
+              <span class="scene-pill scene-pill--mint">03 / 03</span>
+            </div>
+
+            <div class="scene-stage fan-stage" aria-hidden="true">
+              <div class="fan-glow"></div>
+              <div class="fan-halo"></div>
+
+              <div class="fan-card-wrap" style="--tx: -136%; --ty: 28%; --r: -18deg; --z: 1; --i: 0">
+                <div class="fan-card">
+                  <div class="fan-art" style="--p1: #8f7cf0; --p2: #241447">
+                    <svg class="icon"><use href="#i-music" /></svg>
+                  </div>
+                  <span class="fan-badge">#3</span>
+                  <span class="fan-title">Diamond Life</span>
+                </div>
+              </div>
+
+              <div class="fan-card-wrap" style="--tx: -76%; --ty: 10%; --r: -9deg; --z: 3; --i: 1">
+                <div class="fan-card">
+                  <div class="fan-art" style="--p1: #c48a56; --p2: #3b2513">
+                    <svg class="icon"><use href="#i-film" /></svg>
+                  </div>
+                  <span class="fan-badge">#2</span>
+                  <span class="fan-title">Dune: Part Two</span>
+                </div>
+              </div>
+
+              <div class="fan-card-wrap" style="--tx: 0%; --ty: 0%; --r: 0deg; --z: 5; --i: 4">
+                <div class="fan-card is-top">
+                  <div class="fan-art" style="--p1: #e3a55a; --p2: #5a3416">
+                    <svg class="icon"><use href="#i-film" /></svg>
+                  </div>
+                  <span class="fan-badge fan-badge--top"><svg class="icon"><use href="#i-star" /></svg>Top pick</span>
+                  <span class="fan-title">Paddington 2<small class="fan-sub">Movie · 2017 · verified</small></span>
+                </div>
+              </div>
+
+              <div class="fan-card-wrap is-right" style="--tx: 136%; --ty: 28%; --r: 18deg; --z: 1; --i: 2">
+                <div class="fan-card">
+                  <div class="fan-art" style="--p1: #c56a84; --p2: #301520">
+                    <svg class="icon"><use href="#i-mic" /></svg>
+                  </div>
+                  <span class="fan-badge">#5</span>
+                  <span class="fan-title">The Daily</span>
+                </div>
+              </div>
+
+              <div class="fan-card-wrap is-right" style="--tx: 76%; --ty: 10%; --r: 9deg; --z: 3; --i: 3">
+                <div class="fan-card">
+                  <div class="fan-art" style="--p1: #4f9aaa; --p2: #0f2830">
+                    <svg class="icon"><use href="#i-book" /></svg>
+                  </div>
+                  <span class="fan-badge">#4</span>
+                  <span class="fan-title">The Midnight Library</span>
+                </div>
+              </div>
+
+              <div class="fan-rotate-wrap">
+                <div class="fan-rotate">
+                  <svg class="icon rotate-ico"><use href="#i-rotate" /></svg>
+                  <span>Rotate free · no session</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="how-end reveal" data-reveal style="--delay: 80ms">
+        <div>
+          <h3>Five sessions a day, one per new shortlist.</h3>
+          <p>Failed draws cost none. When today's sessions are gone, History stays open to revisit, rotate and favourite your picks until midnight.</p>
+        </div>
+        <span class="orb" aria-hidden="true">
+          <span class="orb-glyph"><svg class="icon"><use href="#i-sparkle" /></svg></span>
+        </span>
+      </div>
+    </section>
+  </div>
+
+  <noscript>
+    <style>
+      .reveal, .orb, .vibe-tile, .weather-chip, .seal, .orbit-card, .orbit-mark, .cat-bar, .fan-card, .fan-rotate { opacity: 1 !important; transform: none !important; }
+      .fan-card-wrap { transform: translate(-50%, -50%) translate(var(--tx, 0%), var(--ty, 0%)) rotate(var(--r, 0deg)) !important; }
+    </style>
+  </noscript>
+
+  <script>
+    (() => {
+      const targets = [...document.querySelectorAll('[data-reveal]')];
+      if (!('IntersectionObserver' in window)) {
+        targets.forEach((el) => el.classList.add('is-visible'));
+        return;
+      }
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) entry.target.classList.add('is-visible');
+          else entry.target.classList.remove('is-visible');
+        });
+      }, { threshold: 0.22, rootMargin: '0px 0px -6% 0px' });
+
+      targets.forEach((el) => observer.observe(el));
+    })();
+  </script>
+</body>
+</html>
