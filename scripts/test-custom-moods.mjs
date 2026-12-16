@@ -343,7 +343,9 @@ let priorRows = []
 if (RESUME) {
   try {
     const previous = JSON.parse(await readFile(OUT, 'utf8'))
-    priorRows = (previous.rows || []).filter((row) => row.status === 'PASS')
+    // Keep completed cases (PASS and genuine FAIL); only re-run cases that
+    // were blocked by a quota/outage so an hourly batch never repeats work.
+    priorRows = (previous.rows || []).filter((row) => row.status === 'PASS' || row.status === 'FAIL')
   } catch { priorRows = [] }
 }
 const priorIds = new Set(priorRows.map((row) => row.id))

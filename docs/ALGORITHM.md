@@ -371,10 +371,22 @@ The runner checks API shape (source, exactly five valid unique cards with
 artwork/copy), interpretation fields, and constraint outcomes reflected in the
 picks. It records per-case verification `nominated`, `verified`, `rounds`,
 `llmCalls` and `survivalRate`, and can resume from a previous report with
-`--resume` (skipping already-passed cases). If the free-tier quota is exhausted
-the runner marks cases `BLOCKED` and pauses instead of recording false failures;
-re-run the same command with `--resume` after the quota resets. Reports are
-written to `scripts/reports/` (gitignored).
+`--resume` (skipping already-completed PASS/FAIL cases and retrying only
+quota-blocked cases). If the free-tier quota is exhausted the runner marks
+cases `BLOCKED` and pauses instead of recording false failures.
+
+For unattended progression within free-tier limits, `scripts/run-mood-batch.mjs`
+runs one batch of up to `--limit` remaining cases, starts a local backend if
+needed, and appends progress to `scripts/reports/automation.log`. An hourly
+automation runs:
+
+```powershell
+node "D:\Web Projects\vibepick\scripts\run-mood-batch.mjs" --limit 10 --delay 18000 --retries 0
+```
+
+It exits quietly once all 100 cases are completed; change `--limit 5` or
+`--limit 10` to adjust the hourly pace. Reports are written to
+`scripts/reports/` (gitignored).
 
 ## Known limitations
 
