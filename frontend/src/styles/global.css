@@ -428,7 +428,17 @@
 
     /* ---------------------------------------------------------------- layout */
 
+    #root {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
     .shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
       width: 100%;
       max-width: 1268px;
       margin: 0 auto;
@@ -2001,6 +2011,12 @@
 
     .results-screen { padding-top: clamp(16px, 3vh, 26px); }
 
+    .results-screen.is-loading {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
     .results-top {
       display: flex;
       flex-wrap: wrap;
@@ -2801,9 +2817,10 @@
     /* loading */
 
     .results-loading {
+      flex: 1;
       display: grid;
       place-items: center;
-      padding: clamp(50px, 11vh, 110px) 20px;
+      padding: clamp(28px, 5vh, 56px) 20px;
     }
 
     .loading-card { max-width: 460px; text-align: center; }
@@ -3626,6 +3643,8 @@
     .toast-action:hover { color: var(--peach); }
 
     .site-footer {
+      flex: none;
+      width: 100%;
       max-width: 1268px;
       margin: clamp(30px, 5vh, 54px) auto 0;
       padding: 18px clamp(18px, 4vw, 44px) calc(32px + env(safe-area-inset-bottom));

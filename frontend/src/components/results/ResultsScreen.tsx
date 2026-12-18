@@ -51,7 +51,7 @@ export default function ResultsScreen({
   const resetIn = formatResetShort(msUntilReset())
 
   return (
-    <section className="screen results-screen" aria-label="Your picks">
+    <section className={cn('screen results-screen', finding && 'is-loading')} aria-label="Your picks">
       <div className="results-top">
         <ContextChips answers={answers} picks={picks} />
       </div>
