@@ -1,6 +1,6 @@
 # VibePick — Product and Technical Specification
 
-**Status:** Live MVP, as built · **Version:** 2.9 · **Date:** 16 December 2026
+**Status:** Live MVP, as built · **Version:** 3.0 · **Date:** 18 December 2026
 
 **This is the single authoritative VibePick specification.** `README.md` contains
 the concise as-built overview and local runbook; it is not a competing
@@ -108,13 +108,65 @@ retries only quota-blocked cases) and `scripts/run-mood-batch.mjs` runs paced
 hourly batches locally (default 10 cases/hour, 18s delay, 0 retries) with logs
 in gitignored `scripts/reports/`.
 
-**As built (13 December 2026):** The live MVP at
+**Revision 3.0 (as built, 18 December 2026):** Minimal-interface pass, visual
+storytelling and API copy cleanup.
+
+- **Minimal labels:** redundant eyebrows, subtitles, helper notes, pills,
+  duplicated badges and explanatory paragraphs were removed across landing,
+  quiz, results, history, favorites, limit and footer. Controls use short
+  labels (**Find my pick**, **Continue**, **Back**, **Save**/**Saved**/**Remove**,
+  **Rotate**, **Draw again**, **Adjust the vibe**, **View the other four**,
+  **Confirm clear**, **History**/**Home**/**My picks**). The top bar is
+  icon-first (logo, session pill, autoplay switch, History count, Favorites
+  count) with full accessible names/tooltips; the dev-only **Reset** popover is
+  labelled **Dev → Reset sessions** and stripped from production builds.
+- **Landing:** the lede breaks explicitly after “Tell VibePick how you feel and
+  what you're in the mood for.” so “Get five recommendations worth exploring.”
+  sits on its own line. *How it works* is live as a three-scene, scroll-triggered
+  visual story (mood/medium selection, verify orbit with 5 kept/3 dropped, and
+  the five-card fan: **Diamond Life**, **Dune: Part Two**, **Paddington 2**
+  (centre, Top pick), **The Daily**, **The Midnight Library**) with no
+  interactive mock controls.
+- **Centered context rows:** results context chips (city, mood, intent) are
+  centered on desktop and mobile; the history/favorite-detail meta row
+  (mood · intent · city) is centered at all viewport widths, including when
+  opened from Favorites with **Back to Favorites**.
+- **JSON/tagline rename:** the pick field `why` was renamed to `tagline`
+  throughout the backend, frontend, mock catalog/prototype and docs.
+  `/api/discover` emits only `tagline`; old `localStorage` history/favorites
+  with `why` migrate on load, and LLM/parser fallbacks still accept legacy
+  `why` defensively. No second call or extra cost was introduced.
+- **Card-copy quality:** shared editorial rules in `backend/copy.js` now drive
+  both the nomination prompt and the fallback copy generator (`why.js`,
+  filename retained): write like a sharp human critic, not ad copy; tagline
+  lowercase, max 8 words, one concrete image or honest feeling (no vague
+  alliteration like “luxury, love, and lavish laughs”); blurb one crisp
+  12–16-word sentence grounded in the overview (no “sparks a … vibe” filler,
+  no invented facts, vary sentence openings). Same single calls and token
+  budgets; fallback temperature 0.7.
+
+**As built (updated 18 December 2026):** The live MVP at
 <https://vibepick-ivory.vercel.app> implements the product rules in this document
 with a React + TypeScript frontend, a single Node.js service, and
 TMDB / Open Library / iTunes plus a Groq-hosted model. Sections 8–12 record the
 longer-term approved architecture (FastAPI, DeepSeek, Neon); they are not a
 description of the deployed implementation. See `README.md` and
 `docs/ALGORITHM.md` for as-built details.
+
+### As-built implementation snapshot
+
+| Aspect | Deployed behaviour (18 December 2026) |
+| --- | --- |
+| Frontend | React 19 + TypeScript + Vite static build on Vercel; single-page state machine in `App.tsx` (no router); responsive desktop/mobile CSS |
+| Backend | Node.js ESM service (`backend/server.js`) deployed as a Vercel service behind `/api/*`; plain Node server for local/traditional hosts |
+| Discovery call | `GET /api/discover?intent=…&mood=…&custom=…&format=…&weather=…&exclude=…`; one nomination call + one optional verification round; no curated fallback |
+| Pick shape | `{ id, title, medium, year, meta, rating, tagline, blurb, image, vibes, emoji, p1, p2 }` — no `why` field |
+| Success envelope | `{ source: "engine", picks: [5], interpretation, verification }` |
+| Error envelope | `{ source: "error", error: { code, message }, verification? }` with codes `invalid_request`, `llm_unavailable`, `llm_rate_limit`, `llm_auth`, `llm_timeout`, `llm_invalid_response`, `catalog_unavailable`, `insufficient_verified`, `server_error` |
+| Quota | Browser `localStorage`, 5 successful discoveries per local day; failed/errored requests consume none |
+| Persistence | `localStorage` only (sessions, history, favorites, autoplay); legacy `why` picks migrate to `tagline` on read |
+| UI shell | Minimal labels; icon-first top bar; centered results context chips and centered history/favorite meta rows; scroll-triggered visual *How it works*; landing lede on two lines |
+| Card copy | `tagline` (max 8 words) + `blurb` (one 12–16-word sentence), shared rules in `backend/copy.js`; fallback generator `backend/why.js` uses templates without an extra LLM call on the normal path |
 
 This document is the product and production-engineering source of truth for
 VibePick. It does two jobs:
@@ -287,15 +339,19 @@ See **P-10** for the original text-only proposal this supersedes.
 
 ### 4.5 Receive five recommendations
 
-The backend returns exactly five recommendations. The client shows:
+The backend returns exactly five recommendations. The results screen shows
+centered context chips (city, mood, intent) above the card and then:
 
-- One **top pick** card: title, media type, year, rating when available, a short
-  reason, and a short description.
-- Four **alternative** cards with the same core information.
+- One **featured** card: title, media type, year/rating/meta when available,
+  poster, a quoted `tagline`, a one-sentence `blurb`, **Save**/**Remove**,
+  **Rotate**, and the verified-source line.
+- Four **alternative** cards with the same core information and compact
+  listen/save controls under **Also in your shortlist**.
 
 All five are part of the discovery. The featured card is simply the one
 currently in the main card, not a separate result and not a different kind of
 item. Rank 1 keeps the **Top pick** badge whichever card is featured.
+Card copy is carried in the pick's `tagline` and `blurb` fields.
 
 ### 4.6 Daily discovery quota
 
@@ -314,15 +370,19 @@ Free actions that do **not** use quota:
 - Browsing History.
 - Replaying a past discovery.
 - Deleting a history record.
+- Clearing History or Favorites.
 
 When the quota is exhausted:
 
 - No new mood/activity questions are shown.
-- The user is taken to a clear "You've explored enough for today" state.
-- History remains available, with a live countdown to the next local day.
-- Rotating and replaying existing discoveries still work.
+- The user sees **That’s five for today.** with “Sessions reset at midnight.
+  Your History stays open.”, a live reset countdown, and **History** / **Home**
+  / **My picks** actions.
+- History and Favorites remain available, and rotating/replaying existing
+  discoveries still work.
 
-The counter resets automatically when the local date changes.
+After local midnight the screen flips to **Five fresh picks are ready.** The
+counter resets automatically when the local date changes.
 
 ---
 
@@ -398,12 +458,13 @@ Three different things are easy to confuse:
 | Music → Albums | Five albums |
 | Music → Individual songs | Five individual songs |
 | Music → Surprise Me | Five albums **or** five songs |
-| Podcast | Five podcast episodes (proposed; **P-09**) |
+| Podcast | Five podcast shows (as built; **P-09** episode proposal not adopted) |
 | Surprise Me | Five recommendations from a flexible combination of two to five supported media types |
 
-The podcast row reflects **P-09**. If that proposal is rejected, it becomes five
-podcast shows rather than five episodes. For **Music → Surprise Me**, the format
-is resolved to album or song uniformly at random before retrieval.
+The podcast row reflects the as-built behavior: podcast picks are shows rather
+than episodes. If **P-09** is later approved it would change to five episodes.
+For **Music → Surprise Me**, the format is resolved to album or song uniformly
+at random before retrieval.
 
 Rules for **Surprise Me**:
 
@@ -594,10 +655,14 @@ stored initial top pick. Opening the discovery normally restores the stored
 initial top pick.
 
 The history detail screen mirrors the results layout — one featured card, four
-alternatives, badges bound to rank 1 — with **Back to History** above it.
+alternatives, badges bound to rank 1 — with **Back to History** above it (or
+**Back to Favorites** when opened from a favorite). The meta row (mood · intent
+· city) is centered on desktop and mobile, matching the centered results
+context chips. History minis show poster + title only; the footer action reads
+**Open**.
 
 Deleting a record uses an Undo toast. **Clear all** keeps its in-button
-confirmation.
+confirmation (**Confirm clear**).
 
 ### 7.7 Favorites
 
@@ -618,6 +683,9 @@ Favorites are independent of History:
 - Each favorite stores `savedAt`, an optional `topPick` flag, and an optional
   `historyId`. Older favorites without those fields still load, with no badge
   and no history link.
+- Favorites saved before the `why` → `tagline` rename are migrated on load so
+  the card copy still renders. Favorites pages show short labels and no saved
+  counts per group; clearing uses **Clear all** → **Confirm clear**.
 
 ### 7.8 Prototype-only testing control
 
@@ -633,18 +701,21 @@ ship.
 | Key | Holds |
 | --- | --- |
 | `vibepick-proto-sessions-v1` | Local day and discoveries used (maximum five) |
-| `vibepick-proto-history-v1` | Discovery records, newest first, including `topId` |
-| `vibepick-proto-favorites-v2` | Saved items across all six media types |
+| `vibepick-proto-history-v1` | Discovery records, newest first, including `topId` and `tagline` |
+| `vibepick-proto-favorites-v2` | Saved items across all six media types, with `savedAt`/`topPick`/`historyId` |
+| `vibepick-proto-autoplay-v1` | Music preview autoplay preference (`1` when on) |
 
 Older saved records and favorites still load when fields such as music format,
-media subtype, or `topId` are absent. A missing `topId` falls back to the first
-stored recommendation.
+media subtype, `tagline`, or `topId` are absent; legacy `why` card-copy fields
+migrate to `tagline` on read. A missing `topId` falls back to the first stored
+recommendation.
 
 ### 7.10 Prototype limitations
 
 - All data and "verification" source labels are mocked.
 - Artwork is gradient/emoji placeholder styling.
-- Ratings and "why this pick" lines are curated samples, not live data.
+- Ratings and the short card taglines/blurbs are curated or generated samples,
+  not live rating data.
 - The catalogue is small and curated; repeated generations can eventually reuse
   titles.
 - State is browser-local only; favorites, history, and quota do not sync across
@@ -924,6 +995,37 @@ Preserve the prototype's baseline:
 - Show a clear loading state during cold starts and long generations.
 - Vercel Hobby is non-commercial; see section 8.7 before any commercial launch.
 
+### 9.6 As-built frontend notes (18 December 2026)
+
+The deployed SPA does not use URL routes; `App.tsx` switches between `landing`,
+`form`, `results`, `favorites`, `favoriteDetail`, `history`, `historyDetail`
+and `limit` screens in client state.
+
+- **Landing:** hero poster rotation (8 AM local, seeded per category), explicit
+  two-line lede, **Find my pick** / **How it works**, and the three-scene
+  scroll-triggered *How it works* story with IntersectionObserver reveals
+  (reduced-motion aware). No interactive controls inside the story scenes.
+- **Quiz/form:** location (optional search with quick city chips), preset/custom
+  mood, activity, music format when relevant, and review. Fresh runs
+  auto-advance preset mood/format/activity; editing waits for **Continue**.
+  Error/hint text only renders when needed.
+- **Results:** centered `.context-chips` row (city, mood, intent) on desktop and
+  mobile; featured card with `tagline` + `blurb`; four alternative cards;
+  listen controls with short labels (**Play preview**, **Apple Music** /
+  **Apple Podcasts**, **Spotify**); **Keep exploring** actions (**Draw again**,
+  **Adjust the vibe**). Failures show mapped copy with **Try again** /
+  **Adjust the vibe** and never animate/consume a session.
+- **History/favorites:** minimal labels, **Clear all** → **Confirm clear**,
+  delete with **Undo**, centered `.history-detail-meta` row at all breakpoints,
+  **Back to History** / **Back to Favorites**, and **View the other four** on a
+  favorite detail when its source discovery exists.
+- **Top bar/footer:** icon-first top bar with accessible names/tooltips;
+  dev-only **Reset** → **Dev → Reset sessions** stripped from production; footer
+  reads `Every pick verified on TMDB, Open Library or iTunes.`
+- **Persistence:** browser `localStorage` only. Keys and legacy migration are
+  listed in section 7.9 and the README. Legacy `why` card-copy fields are read
+  as `tagline`; persisted data uses `tagline`.
+
 ---
 
 ## 10. Backend API
@@ -1100,6 +1202,86 @@ React shows rank 1 as the initial top pick and the rest as alternatives.
   same-origin rewrite or custom domain.
 - Turn cold starts into a visible loading state, not a silent failure.
 - Run migrations from CI or a deploy step, never from a request handler.
+
+### 10.8 As-built API surface (deployed 18 December 2026)
+
+The live Node service (`backend/server.js`) implements `GET` endpoints behind
+`/api/*` in one Vercel project; the `/api/v1` FastAPI contract in 10.1–10.7 is
+the longer-term production design, not the deployed MVP.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/discover` | Five verified picks. Query params: `intent` (`movie`, `tv`, `book`, `music`, `podcast`, `surprise`), `mood`, `custom`, `format` (`album`/`song` for music), `weather`, `exclude` (comma-separated ids) |
+| `GET /api/health` | `{ ok, tmdb, llm, llmModel }` |
+| `GET /api/cities?q=…` | Open-Meteo city search with bundled fallback |
+| `GET /api/weather?lat=…&lon=…` | Current conditions for a city |
+| `GET /api/interpret?custom=…` | Compatibility interpretation preview (`{ ok, mood }`) |
+| `GET /api/tmdb/search?type=movie\|tv&title=…` | Runtime TMDB helper |
+| `GET /api/music/search?type=song\|album&title=…&artist=…` | Runtime iTunes music helper |
+| `GET /api/podcast/search?show=…` | Runtime iTunes podcast helper |
+| `GET /api/listen?medium=song\|album\|podcast&title=…&artist=…` | `{ previewUrl, spotifyUrl, exact, appleUrl }` |
+
+Discovery success (HTTP 200):
+
+```json
+{
+  "source": "engine",
+  "picks": [
+    {
+      "id": "tmdb-movie-155",
+      "title": "The Dark Knight",
+      "medium": "movie",
+      "year": 2008,
+      "meta": "2h 32m",
+      "rating": 8.5,
+      "tagline": "a rain-slicked city pushed to its edge",
+      "blurb": "A masked vigilante faces a chaos-loving criminal who wants to prove anyone can break.",
+      "image": "https://image.tmdb.org/t/p/w500/...",
+      "vibes": ["energetic", "curious"],
+      "emoji": "🎬",
+      "p1": "#1f2937",
+      "p2": "#0b1020"
+    }
+  ],
+  "interpretation": null,
+  "verification": {
+    "llmCalls": 1,
+    "rounds": 1,
+    "nominated": 8,
+    "verified": 8,
+    "rejected": 0,
+    "survivalRate": 100
+  }
+}
+```
+
+The response always contains exactly five picks or an explicit error. Pick
+fields are `id, title, medium, year, meta, rating, tagline, blurb, image,
+vibes, emoji, p1, p2` — there is no `why` field. Card copy is generated by the
+shared `backend/copy.js` rules inside the nomination call; `backend/why.js`
+fills any missing tagline/blurb from cache or templates without an extra call
+on the normal path.
+
+Explicit failure (HTTP 200 with `source: "error"`):
+
+```json
+{
+  "source": "error",
+  "error": {
+    "code": "llm_rate_limit",
+    "message": "We've reached our recommendation limit. Please try again later."
+  },
+  "verification": { "llmCalls": 1, "rounds": 0 }
+}
+```
+
+As-built codes: `invalid_request`, `llm_unavailable`, `llm_rate_limit`,
+`llm_auth`, `llm_timeout`, `llm_invalid_response`, `catalog_unavailable`,
+`insufficient_verified`, `server_error`. Retry policy: at most one transport/5xx
+retry, one 429 retry only when `Retry-After` ≤ 8s, no retry for 401/403;
+parsing failures get one corrective recovery retry. The client maps codes to
+fixed copy and spends a daily session only on a five-pick `source: "engine"`
+response.
 
 ---
 
@@ -2636,21 +2818,23 @@ also requires the production requirements in section 8.7.
 
 ### 22.8 Development progress
 
-**Current status:** Specification update only. No implementation phase has
-started. Phase 1 is the only authorized next phase, pending approval of this
-specification.
+**Current status (18 December 2026):** Live MVP deployed and verified on Vercel;
+the sections 22.2–22.6 phase plan is retained as the original delivery
+roadmap, while the deployed implementation uses a React/Vite + Node service
+with Groq and localStorage (see the as-built snapshot at the top and section
+10.8) rather than the planned FastAPI/Neon stack.
 
-| Phase | Status | Deliverable | Gate / notes |
+| Phase | Status | Deliverable | Notes |
 | --- | --- | --- | --- |
-| Phase 1 — Frontend prototype | Not started (next) | React + TypeScript prototype with mock data and local storage | Requires specification approval; must be tested and accepted before Phase 2 |
-| Phase 2 — Catalogue API integration | Pending | FastAPI backend with TMDB first, then TV, books, music, and podcasts | Blocked until Phase 1 is accepted |
-| Phase 3 — LLM integration | Pending | DeepSeek ranking with validation and evaluation | Blocked until Phase 2 is accepted |
-| Phase 4 — Persistence and user features | Pending | Neon persistence, History, Favorites, quota, anonymous identity | Blocked until Phase 3 is accepted |
-| Phase 5 — Deployment | Pending | Vercel + Neon + DeepSeek deployment, secrets, smoke tests | Blocked until Phase 4 is accepted |
+| Phase 1 — Frontend prototype | Complete | React + TypeScript app with local storage | Evolved into the live minimalist interface; static prototype remains in `docs/prototype/` |
+| Phase 2 — Catalogue API integration | Complete (as built) | Live TMDB / Open Library / iTunes verification | Implemented in the Node backend rather than FastAPI |
+| Phase 3 — LLM integration | Complete (as built) | Ranked nomination-first discovery + card copy | Groq `openai/gpt-oss-120b`, shared editorial rules in `backend/copy.js` |
+| Phase 4 — Persistence and user features | Partially complete | History, favorites, quota, autoplay | Browser `localStorage` only; accounts/Neon/identity not started |
+| Phase 5 — Deployment | Complete | Live on Vercel with two services | Production verified; docs-only pushes skipped by build rule |
 
-Update this table at the end of each phase. A phase is **Complete** only when its
-acceptance criteria are met, tests pass, the phase is reviewed, and the product
-owner accepts it. Record any approved overlap or waiver in the notes column.
+Update this table when a phase or scope changes. Remaining work is tracked as
+post-MVP: accounts/sync, shareable links, server persistence and any formal
+accessibility audit.
 
 ### 22.9 Relationship to the detailed engineering backlog
 
@@ -2663,16 +2847,21 @@ evaluation, and hardening — but it must not pull future-phase scope forward.
 
 ## 23. Summary
 
-**Answer your mood → choose an activity → retrieve real candidate content → let
-the LLM rank the five best matches → validate and save the discovery → explore
-the top pick, rotate freely, and revisit all five in History.**
+**As-built flow (18 December 2026):** answer your mood (optionally city/weather)
+→ choose an activity (and music format) → the LLM returns validated
+interpretation, a ranked oversized shortlist and compact `tagline`/`blurb` copy
+→ real catalogues (TMDB / Open Library / iTunes) verify every nominee and the
+first five verified picks keep rank order → the client shows a centered context
+chips row, one featured card and four alternatives → explore/rotate/promote
+freely, save favorites, and replay all five in History. Any failure returns an
+explicit mapped error and spends no daily session; there is no silent curated
+fallback. Quota, History, Favorites and autoplay preference live in browser
+`localStorage`, with legacy `why` copy migrated to `tagline`.
 
-The MVP is a modular monolith with a narrow, honest core loop. It does not need
-Kafka, Kubernetes, microservices, or a separate ranking service. The initial
-deployment is Vercel Hobby for the frontend, Vercel Functions for FastAPI, Neon
-PostgreSQL Free, GitHub Free, and the DeepSeek API, subject to the free-tier and
-provider terms being verified. Development proceeds in five accepted phases,
-starting with the frontend prototype.
+The product rules remain those in section 2. Sections 8–22 record the
+longer-term production architecture and original phase plan (FastAPI, DeepSeek,
+Neon); they are not a description of the deployed MVP, which is summarized in
+the as-built snapshot at the top, section 9.6, section 10.8 and `README.md`.
 
 The first release succeeds if it can reliably return five real recommendations,
 enforce the five-per-day limit, preserve History and Favorites, and fail
