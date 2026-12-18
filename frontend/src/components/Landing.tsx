@@ -151,8 +151,9 @@ export default function Landing({ onStart }: LandingProps) {
             <span className="grad">Start discovering more.</span>
           </h1>
           <p className="lede">
-            Tell VibePick how you feel and what you're in the mood for. Get five recommendations worth
-            exploring.
+            Tell VibePick how you feel and what you're in the mood for.
+            <br />
+            Get five recommendations worth exploring.
           </p>
           <div className="hero-actions">
             <button type="button" className="btn primary lg" onClick={onStart}>
