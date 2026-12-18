@@ -89,22 +89,14 @@ export function ListenBar({ item, autoplay = false }: { item: CatalogItem; autop
   const percent = showPlay && total > 0 ? Math.min(100, (progress / total) * 100) : 0
 
   const label = checking
-    ? 'Checking preview…'
+    ? 'Checking…'
     : status === 'playing'
-      ? 'Playing preview from Apple Music'
+      ? 'Playing preview'
       : status === 'paused'
-        ? 'Preview paused'
+        ? 'Paused'
         : status === 'error'
-          ? 'Preview unavailable'
-          : 'Play preview from Apple Music'
-
-  const note = item.medium === 'podcast'
-    ? 'Full episodes on Spotify or Apple Podcasts'
-    : item.medium === 'album'
-      ? 'Full album on Spotify or Apple Music'
-      : status === 'error'
-        ? 'Preview unavailable — full track on Spotify or Apple Music'
-        : 'Full track on Spotify or Apple Music'
+          ? 'Unavailable'
+          : 'Play preview'
 
   const appleName = item.medium === 'podcast' ? 'Apple Podcasts' : 'Apple Music'
 
@@ -128,7 +120,7 @@ export function ListenBar({ item, autoplay = false }: { item: CatalogItem; autop
         </button>
       )}
 
-      {showPlay ? (
+      {showPlay && (
         <div className="listen-meter">
           <div className="listen-line">
             <span className="listen-label">{label}</span>
@@ -147,10 +139,6 @@ export function ListenBar({ item, autoplay = false }: { item: CatalogItem; autop
             <span style={{ width: `${percent}%` }} />
           </div>
         </div>
-      ) : (
-        <span className="listen-note" role={status === 'error' ? 'status' : undefined}>
-          {note}
-        </span>
       )}
 
       <div className="listen-links">
@@ -163,7 +151,7 @@ export function ListenBar({ item, autoplay = false }: { item: CatalogItem; autop
           onClick={stopPreview}
         >
           {item.medium === 'podcast' ? <ApplePodcastsIcon /> : <AppleMusicIcon />}
-          <span>Open in {appleName}</span>
+          <span>{appleName}</span>
         </a>
         <a
           className="spotify-link"
@@ -177,7 +165,7 @@ export function ListenBar({ item, autoplay = false }: { item: CatalogItem; autop
           }}
         >
           <SpotifyIcon />
-          <span>Open in Spotify</span>
+          <span>Spotify</span>
         </a>
       </div>
     </div>

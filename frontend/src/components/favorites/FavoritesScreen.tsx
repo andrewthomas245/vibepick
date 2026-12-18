@@ -79,9 +79,7 @@ export default function FavoritesScreen({
         <button type="button" className="btn ghost sm back-link" onClick={onBack}>
           <span aria-hidden="true">←</span> Back
         </button>
-        <span className="eyebrow">Saved for later</span>
         <h1 data-screen-title tabIndex={-1}>Your favorites</h1>
-        <p>Everything you've saved, grouped by what it is.</p>
       </div>
 
       <div className="fav-toolbar">
@@ -104,7 +102,7 @@ export default function FavoritesScreen({
             className={cn('btn', 'ghost', 'sm', confirmClear && 'is-danger')}
             onClick={handleClear}
           >
-            {confirmClear ? 'Click again to clear' : 'Clear all'}
+            {confirmClear ? 'Confirm clear' : 'Clear all'}
           </button>
         )}
       </div>
@@ -112,11 +110,10 @@ export default function FavoritesScreen({
       <div className="fav-body">
         {saved.length === 0 ? (
           <div className="empty-state">
-            <span className="empty-icon" aria-hidden="true">♡</span>
             <h2>Nothing saved yet.</h2>
-            <p>Tap the heart on any pick and it will show up here, sorted by category.</p>
+            <p>Tap the heart on any pick.</p>
             <button type="button" className="btn primary" onClick={onStart}>
-              Find your first pick <span className="arrow" aria-hidden="true">→</span>
+              Find five picks <span className="arrow" aria-hidden="true">→</span>
             </button>
           </div>
         ) : groups.length > 0 ? (
@@ -124,7 +121,6 @@ export default function FavoritesScreen({
             <section className="fav-group" aria-labelledby={`favGroup-${medium}`} key={medium}>
               <div className="fav-group-head">
                 <h2 id={`favGroup-${medium}`}>{MEDIA[medium].plural}</h2>
-                <span>{items.length} saved</span>
               </div>
               <div className="fav-grid">
                 {items.map((item) => (
@@ -168,11 +164,9 @@ export default function FavoritesScreen({
           ))
         ) : (
           <div className="empty-state compact">
-            <span className="empty-icon" aria-hidden="true">♡</span>
-            <h2>No {(filter === 'all' ? MEDIA.movie : MEDIA[filter]).plural.toLowerCase()} saved yet.</h2>
-            <p>Save something from your shortlist and it lands here.</p>
+            <h2>No {(filter === 'all' ? MEDIA.movie : MEDIA[filter]).plural.toLowerCase()} saved.</h2>
             <button type="button" className="btn ghost" onClick={() => onFilter('all')}>
-              Show all favorites
+              Show all
             </button>
           </div>
         )}

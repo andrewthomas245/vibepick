@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { HistoryRecord } from '../../history'
 import { historyCityLabel, historyDateParts, historyDayKey, historyIntentMeta, historyMoodMeta } from '../../history'
-import { isSquareArtwork, mediaFor } from '../../data/catalog'
+import { isSquareArtwork } from '../../data/catalog'
 import CoverArt from '../CoverArt'
 import { cn } from '../../utils'
 
@@ -58,9 +58,7 @@ export default function HistoryScreen({ history, onBack, onOpen, onDelete, onCle
         <button type="button" className="btn ghost sm back-link" onClick={onBack}>
           <span aria-hidden="true">←</span> Back
         </button>
-        <span className="eyebrow">Your discovery trail</span>
         <h1 data-screen-title tabIndex={-1}>History</h1>
-        <p>Every shortlist you've discovered, with the vibe that led to it.</p>
       </div>
 
       <div className="fav-toolbar history-toolbar">
@@ -73,7 +71,7 @@ export default function HistoryScreen({ history, onBack, onOpen, onDelete, onCle
             className={cn('btn', 'ghost', 'sm', confirmClear && 'is-danger')}
             onClick={handleClear}
           >
-            {confirmClear ? 'Click again to clear' : 'Clear all'}
+            {confirmClear ? 'Confirm clear' : 'Clear all'}
           </button>
         )}
       </div>
@@ -81,11 +79,10 @@ export default function HistoryScreen({ history, onBack, onOpen, onDelete, onCle
       <div className="history-body">
         {history.length === 0 ? (
           <div className="empty-state">
-            <span className="empty-icon" aria-hidden="true">🕘</span>
-            <h2>Your story starts here.</h2>
-            <p>Every discovery you make will appear here. Come back whenever you want to revisit your recommendations.</p>
+            <h2>No discoveries yet.</h2>
+            <p>Your shortlists will appear here.</p>
             <button type="button" className="btn primary" onClick={onStart}>
-              Find your first picks <span className="arrow" aria-hidden="true">→</span>
+              Find five picks <span className="arrow" aria-hidden="true">→</span>
             </button>
           </div>
         ) : (
@@ -117,7 +114,6 @@ export default function HistoryScreen({ history, onBack, onOpen, onDelete, onCle
                         <div className="history-picks" role="group" aria-label="Recommendations from this discovery">
                           {record.picks.map((pick) => {
                             const isTop = pick.id === topId
-                            const media = mediaFor(pick.medium)
                             return (
                               <button
                                 type="button"
@@ -139,7 +135,6 @@ export default function HistoryScreen({ history, onBack, onOpen, onDelete, onCle
                                   <CoverArt item={pick} />
                                 </span>
                                 <span className="history-mini-title">{pick.title}</span>
-                                <span className="history-mini-meta">{media.label} · {pick.year}</span>
                               </button>
                             )
                           })}
@@ -154,7 +149,7 @@ export default function HistoryScreen({ history, onBack, onOpen, onDelete, onCle
                               onOpen(record.id)
                             }}
                           >
-                            Open discovery <span className="arrow" aria-hidden="true">→</span>
+                            Open <span className="arrow" aria-hidden="true">→</span>
                           </button>
                         </div>
                         <button

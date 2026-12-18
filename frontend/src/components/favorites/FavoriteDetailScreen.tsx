@@ -47,7 +47,6 @@ export default function FavoriteDetailScreen({
         item={item}
         saved
         animate={false}
-        count={1}
         favorite
         rankOne={!!item.topPick}
         autoplay={autoplay}
@@ -61,16 +60,11 @@ export default function FavoriteDetailScreen({
             className="btn ghost"
             onClick={() => onOpenSource(sourceRecordId)}
           >
-            View the other four from this discovery
+            View the other four
             <span className="arrow" aria-hidden="true">→</span>
           </button>
-          <p>Opens the original five picks in History, with this one featured.</p>
         </div>
       )}
-
-      <p className="fair-note results-fair-note">
-        Favorites are independent of History — removing this never touches your discoveries.
-      </p>
     </section>
   )
 }

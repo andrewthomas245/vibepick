@@ -115,21 +115,15 @@ export default function FormScreen({
     scheduleAdvance(3)
   }
 
-  const backLabel = step === 0 ? 'Back to the start' : 'Rewind to the previous question'
+  const backLabel = step === 0 ? 'Back to start' : 'Back to previous step'
 
   return (
     <section className="screen form-screen" aria-label="Tell VibePick your vibe">
       <div className="quiz-wrap">
         <div className="quiz-top">
-          <button
-            type="button"
-            className="quiz-back"
-            aria-label={backLabel}
-            title={backLabel}
-            onClick={handleBack}
-          >
+          <button type="button" className="quiz-back" aria-label={backLabel} onClick={handleBack}>
             <span className="quiz-back-icon" aria-hidden="true">←</span>
-            <span>{step === 0 ? 'Back' : 'Rewind'}</span>
+            <span>Back</span>
           </button>
           <div className="quiz-progress-wrap">
             <div
@@ -148,7 +142,6 @@ export default function FormScreen({
                 />
               ))}
             </div>
-            <span className="quiz-count">{isReady ? 'Done' : `${step + 1} of 3`}</span>
           </div>
           <button type="button" className="quiz-exit" aria-label="Exit vibe setup" title="Exit setup" onClick={onExit}>
             <span aria-hidden="true">✕</span>

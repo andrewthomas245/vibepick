@@ -27,7 +27,6 @@ export default function AlsoCard({ item, saved, isTopPick, onMakeTop, onToggleFa
         type="button"
         className="also-open"
         aria-label={`Make ${item.title} the top pick`}
-        title="Make this the top pick"
         onClick={() => onMakeTop(item.id)}
       />
       <div
@@ -48,7 +47,6 @@ export default function AlsoCard({ item, saved, isTopPick, onMakeTop, onToggleFa
               {item.rating > 0 ? ` · ★ ${ratingText(item)}` : ''}
             </p>
           </div>
-          <span className="also-badge" title={media.label}>{media.icon}</span>
         </div>
         <p className="also-why">{item.why}</p>
         <div className="also-actions">

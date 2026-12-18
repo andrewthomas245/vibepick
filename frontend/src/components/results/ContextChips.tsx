@@ -6,11 +6,9 @@ import { musicMediumFromPicks } from '../../shortlist'
 interface ContextChipsProps {
   answers: QuizAnswers
   picks: CatalogItem[]
-  /** Hide the verified chip while there are no picks (loading/error). */
-  showVerified?: boolean
 }
 
-export default function ContextChips({ answers, picks, showVerified = true }: ContextChipsProps) {
+export default function ContextChips({ answers, picks }: ContextChipsProps) {
   const intent = intentObject(answers.intent)
 
   let intentLabel = intent?.short ?? ''
@@ -22,8 +20,6 @@ export default function ContextChips({ answers, picks, showVerified = true }: Co
     else if (format === 'song') intentLabel = 'Music · Songs'
     else intentLabel = 'Music'
   }
-
-  const count = picks.length || 5
 
   return (
     <div className="context-chips">
@@ -43,7 +39,6 @@ export default function ContextChips({ answers, picks, showVerified = true }: Co
           {intent.icon} {intentLabel}
         </span>
       )}
-      {showVerified && <span className="chip chip-verified">✓ {count} verified</span>}
     </div>
   )
 }

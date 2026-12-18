@@ -11,12 +11,12 @@ interface ReviewStepProps {
 }
 
 function reviewHint(answers: QuizAnswers, sessionsOut: boolean): string {
-  if (sessionsOut) return `You’ve used all 5 sessions today — resets in ${formatResetShort(msUntilReset())}.`
+  if (sessionsOut) return `Sessions reset in ${formatResetShort(msUntilReset())}.`
   if (!answers.mood) return 'Pick a mood to continue.'
   if (answers.mood === 'custom' && !moodIsValid(answers)) return 'Type your mood to continue.'
-  if (!answers.intent) return "Now choose what you're picking."
-  if (answers.intent === 'music' && !answers.musicFormat) return 'Now choose a music format.'
-  return '🔒 Ready — five verified picks, ranked for your mood.'
+  if (!answers.intent) return 'Pick what you want.'
+  if (answers.intent === 'music' && !answers.musicFormat) return 'Pick a music format.'
+  return ''
 }
 
 const EDIT_ICON = (
@@ -33,15 +33,13 @@ export default function ReviewStep({ answers, onEditStep, onFind }: ReviewStepPr
   const intentText = intentSummary(answers)
   const ready = canFind(answers)
   const sessionsOut = sessionsRemaining() === 0
+  const hint = reviewHint(answers, sessionsOut)
 
   return (
     <section className="quiz-step quiz-ready" aria-labelledby="readyTitle">
-      <div className="ready-mark" aria-hidden="true">✦</div>
-      <span className="eyebrow">All set</span>
       <h1 className="quiz-title" id="readyTitle" data-screen-title tabIndex={-1}>
         Your vibe is locked in.
       </h1>
-      <p className="quiz-sub">Check it once, then we'll find five verified picks and rank them for you.</p>
 
       <ul className="ready-list">
         <li>
@@ -49,7 +47,7 @@ export default function ReviewStep({ answers, onEditStep, onFind }: ReviewStepPr
           <strong className={answers.city ? undefined : 'is-empty'}>
             {answers.city ? citySummary(answers) : 'Anywhere'}
           </strong>
-          <button type="button" className="ready-edit" aria-label="Edit where" title="Edit where" onClick={() => onEditStep(0)}>
+          <button type="button" className="ready-edit" aria-label="Edit where" onClick={() => onEditStep(0)}>
             {EDIT_ICON}
           </button>
         </li>
@@ -58,7 +56,7 @@ export default function ReviewStep({ answers, onEditStep, onFind }: ReviewStepPr
           <strong className={moodIsValid(answers) ? undefined : 'is-empty'}>
             {moodText || 'Not set'}
           </strong>
-          <button type="button" className="ready-edit" aria-label="Edit mood" title="Edit mood" onClick={() => onEditStep(1)}>
+          <button type="button" className="ready-edit" aria-label="Edit mood" onClick={() => onEditStep(1)}>
             {EDIT_ICON}
           </button>
         </li>
@@ -67,7 +65,7 @@ export default function ReviewStep({ answers, onEditStep, onFind }: ReviewStepPr
           <strong className={answers.intent && !(answers.intent === 'music' && !answers.musicFormat) ? undefined : 'is-empty'}>
             {intentText || 'Not set'}
           </strong>
-          <button type="button" className="ready-edit" aria-label="Edit what you're picking" title="Edit what you're picking" onClick={() => onEditStep(2)}>
+          <button type="button" className="ready-edit" aria-label="Edit what you're picking" onClick={() => onEditStep(2)}>
             {EDIT_ICON}
           </button>
         </li>
@@ -89,7 +87,7 @@ export default function ReviewStep({ answers, onEditStep, onFind }: ReviewStepPr
           </>
         )}
       </button>
-      <p className="hint" role="status">{reviewHint(answers, sessionsOut)}</p>
+      {hint && <p className="hint" role="status">{hint}</p>}
     </section>
   )
 }

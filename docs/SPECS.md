@@ -535,15 +535,13 @@ The results screen separates the set into:
 - Four **alternative** cards. Tapping anywhere on a card features it; **Save**
   stays a separate control.
 
-Rotate picks a random alternative, animates the new card into place, and shows a
-"no session used" confirmation. Tapping an alternative features it directly.
-Both are instantaneous and local.
+Rotate picks a random alternative and animates the new card into place. Tapping
+an alternative features it directly. Both are instantaneous and local.
 
 The **Top pick** badge marks rank 1 only. While rank 1 is featured, the card
-carries the badge, the "Tonight's pick · top of 5" kicker, and the top-ranked
-trust row. Once another pick is promoted, the featured card reads "Your pick ·
-one of 5" with no badge or rank chip, and rank 1 returns to the shortlist with
-its own **Top pick** badge.
+carries the badge in the poster corner. Once another pick is promoted, the
+featured card has no badge, and rank 1 returns to the shortlist with its own
+**Top pick** badge.
 
 **Draw Again** re-runs the whole find animation, builds a fresh five, and
 consumes one session.
@@ -614,18 +612,18 @@ Favorites are independent of History:
 - A favorite that was rank 1 of its discovery keeps the **Top pick** badge in
   the list and the detail view. Rank-1 status is captured when the favorite is
   saved, so promoting a different card later does not add the badge.
-- The detail view links to the discovery it came from — "View the other four
-  from this discovery" — which opens the History record with that pick featured.
-  The link is hidden if that record was deleted; the favorite itself remains.
+- The detail view links to the discovery it came from — "View the other four" —
+  which opens the History record with that pick featured. The link is hidden if
+  that record was deleted; the favorite itself remains.
 - Each favorite stores `savedAt`, an optional `topPick` flag, and an optional
   `historyId`. Older favorites without those fields still load, with no badge
   and no history link.
 
 ### 7.8 Prototype-only testing control
 
-A dashed **Reset limit** button in the header opens **Prototype tools**. Its
-**Reset daily sessions** action restores the full daily allowance, refreshes the
-current screen, and leaves History and Favorites untouched.
+A dashed **Reset** button in the header opens **Dev**. Its **Reset sessions**
+action restores the full daily allowance, refreshes the current screen, and
+leaves History and Favorites untouched.
 
 It exists only for testing. It is not part of the product flow and would not
 ship.

@@ -145,7 +145,6 @@ export default function Landing({ onStart }: LandingProps) {
     <section className="screen landing-screen" aria-label="Welcome to VibePick">
       <div className="hero">
         <div className="hero-copy">
-          <span className="eyebrow">Mood-first picks · verified titles</span>
           <h1 className="hero-title" data-screen-title tabIndex={-1}>
             Stop scrolling.
             <br />
@@ -161,7 +160,7 @@ export default function Landing({ onStart }: LandingProps) {
             </button>
             <a className="btn ghost lg" href="#how">How it works</a>
           </div>
-          <p className="hero-note">No sign-up · 5 sessions a day · Ranked top pick</p>
+          <p className="hero-note">No sign-up · 5 sessions a day</p>
           <IosInstallHint />
         </div>
 
@@ -171,9 +170,6 @@ export default function Landing({ onStart }: LandingProps) {
           <FloatCard card={cards[2]} slot={3} />
           <FloatCard card={cards[3]} slot={4} />
           <FloatCard card={cards[4]} slot={5} />
-          <div className="fair-stamp">
-            Top Matches<strong>Selected</strong>
-          </div>
         </div>
       </div>
 

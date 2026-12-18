@@ -183,17 +183,12 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
   useEffect(() => () => weatherAbortRef.current?.abort(), [])
 
   const showEmpty = open && query.trim().length > 0 && matches.length === 0 && !searching
-  const showHint = open && query.trim().length === 0
 
   return (
     <section className="quiz-step" aria-labelledby="locationTitle">
-      <span className="eyebrow">First, the setting</span>
       <h1 className="quiz-title" id="locationTitle" data-screen-title tabIndex={-1}>
         Where are you tonight?
       </h1>
-      <p className="quiz-sub">
-        Optional. Add a city for weather-aware picks, or keep it neutral — the mood matters more.
-      </p>
 
       <div className="search-wrap" ref={wrapRef}>
         <div className="search-field">
@@ -206,7 +201,7 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
             id="cityInput"
             type="text"
             autoComplete="off"
-            placeholder="Search any city (optional)…"
+            placeholder="Search a city (optional)…"
             aria-label="Search for your city"
             role="combobox"
             aria-autocomplete="list"
@@ -222,13 +217,17 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
             onKeyDown={handleKeyDown}
           />
         </div>
-        <div className="suggestions" id="suggestions" role="listbox" aria-label="City suggestions" hidden={!open}>
-          {showHint ? (
-            <div className="suggestion-empty">Start typing a city — or try one below.</div>
-          ) : showEmpty ? (
-            <div className="suggestion-empty">No match. Location is optional — you can skip it.</div>
+        <div
+          className="suggestions"
+          id="suggestions"
+          role="listbox"
+          aria-label="City suggestions"
+          hidden={!open || !query.trim()}
+        >
+          {showEmpty ? (
+            <div className="suggestion-empty">No matches.</div>
           ) : matches.length === 0 && searching ? (
-            <div className="suggestion-empty">Searching cities…</div>
+            <div className="suggestion-empty">Searching…</div>
           ) : (
             matches.map((candidate, index) => (
               <button
@@ -253,16 +252,11 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
       </div>
 
       <div className="quick-row">
-        <span className="quick-label">Try</span>
         {QUICK_CITY_IDS.map((id) => (
           <button key={id} type="button" className="mini-chip" onClick={() => pick(findCity(id))}>
             {findCity(id)!.city}
           </button>
         ))}
-      </div>
-
-      <div className="location-actions">
-        <span className="optional-note">No precise location needed.</span>
       </div>
 
       <div className="weather-slot" aria-live="polite">
@@ -302,7 +296,6 @@ export default function CityStep({ city, onPickCity, onClearCity, onNext }: City
         <button type="button" className="btn primary" onClick={onNext}>
           Continue <span className="arrow" aria-hidden="true">→</span>
         </button>
-        <span className="quiz-fineprint">Skip it if you'd rather stay anywhere.</span>
       </div>
     </section>
   )

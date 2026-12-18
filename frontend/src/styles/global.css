@@ -1526,7 +1526,7 @@
     }
 
     .quiz-title {
-      margin: 12px 0 10px;
+      margin: 0 0 clamp(18px, 2.5vw, 24px);
       font-family: var(--font-display);
       font-size: clamp(2rem, 4.4vw, 2.9rem);
       font-weight: 600;
@@ -1555,7 +1555,7 @@
     .quiz-step .mood-grid { gap: 10px; }
     .quiz-step .intent-grid { gap: 10px; }
 
-    .quiz-ready .quiz-title { margin-top: 14px; }
+    .quiz-ready .quiz-title { margin-top: 0; }
 
     .ready-mark {
       display: grid;
@@ -1796,9 +1796,10 @@
 
     .mood-card {
       display: flex;
-      flex-direction: column;
-      gap: 3px;
-      padding: 13px 13px 12px;
+      flex-direction: row;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 13px;
       border: 1px solid var(--line);
       border-radius: 16px;
       background: rgba(255, 255, 255, 0.025);
@@ -1826,10 +1827,7 @@
 
     .mood-card.custom {
       grid-column: 1 / -1;
-      flex-direction: row;
-      align-items: center;
-      gap: 11px;
-      padding: 11px 13px;
+      gap: 9px;
     }
 
     .mood-card.custom .mood-sub { margin-left: auto; text-align: right; }
@@ -2160,7 +2158,7 @@
     }
 
     .pick-title {
-      margin: 10px 0 8px;
+      margin: 0 0 8px;
       font-family: var(--font-display);
       font-size: clamp(2rem, 4.2vw, 3.6rem);
       font-weight: 600;
@@ -3122,6 +3120,8 @@
       font-weight: 600;
     }
 
+    .empty-state.compact h2 { margin-bottom: 14px; }
+
     .empty-state p {
       max-width: 42ch;
       margin: 0 auto 18px;
@@ -3482,7 +3482,7 @@
       display: inline-flex;
       align-items: center;
       gap: 16px;
-      margin: clamp(24px, 4vh, 32px) auto;
+      margin: clamp(24px, 4vh, 32px) auto 0;
       padding: 15px 22px 15px 16px;
       border: 1px solid rgba(255, 180, 94, 0.28);
       border-radius: 20px;
@@ -3541,6 +3541,7 @@
       align-items: center;
       justify-content: center;
       gap: 12px;
+      margin-top: 24px;
     }
 
     .limit-history-note {

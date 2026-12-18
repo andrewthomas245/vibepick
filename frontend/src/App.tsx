@@ -275,7 +275,7 @@ export default function App() {
 
   const clearHistory = () => {
     setHistory([])
-    toast('Discovery history cleared')
+    toast('History cleared')
     announce('Discovery history cleared. Favorites are unchanged.')
   }
 
@@ -292,7 +292,6 @@ export default function App() {
     const next = others[randomInt(others.length)]
     stopPreviewUnless(next.id)
     setHistoryTopId(next.id)
-    toast('Rotated · no session used')
     announce(`Rotated. Now showing ${next.title}. No session used.`)
   }
 
@@ -406,7 +405,6 @@ export default function App() {
     stopPreviewUnless(next.id)
     setTopId(next.id)
     setResultsAnimate(true)
-    toast('Rotated · no session used')
     announce(`Rotated. Now showing ${next.title}. No session used.`)
   }
 
@@ -456,14 +454,14 @@ export default function App() {
   const resetSessions = () => {
     resetSessionsForTesting()
     setSessionTick((tick) => tick + 1)
-    toast('Dev only · daily sessions reset to 5 of 5')
+    toast('Sessions reset')
     announce('Sessions reset for development. Five of five sessions are available.')
   }
 
   const toggleAutoplay = () => {
     const next = !autoplay
     setAutoplayEnabled(next)
-    toast(next ? 'Autoplay on · music previews play themselves' : 'Autoplay off')
+    toast(next ? 'Autoplay on' : 'Autoplay off')
     announce(next ? 'Autoplay on. Music previews will play automatically.' : 'Autoplay off.')
   }
 

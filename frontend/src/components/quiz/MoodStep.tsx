@@ -51,11 +51,9 @@ export default function MoodStep({ answers, editing, onSelectMood, onCustomMoodC
 
   return (
     <section className="quiz-step" aria-labelledby="moodTitle">
-      <span className="eyebrow">The mood</span>
       <h1 className="quiz-title" id="moodTitle" data-screen-title tabIndex={-1}>
         How's your head?
       </h1>
-      <p className="quiz-sub">Pick whatever is closest. This shapes all five recommendations.</p>
 
       <div className="mood-grid" role="group" aria-label="Choose your mood">
         {MOODS.map((mood) => (
@@ -68,7 +66,6 @@ export default function MoodStep({ answers, editing, onSelectMood, onCustomMoodC
           >
             <span className="mood-icon" aria-hidden="true">{mood.icon}</span>
             <span className="mood-label">{mood.label}</span>
-            <span className="mood-sub">{mood.sub}</span>
           </button>
         ))}
         <button
@@ -79,7 +76,6 @@ export default function MoodStep({ answers, editing, onSelectMood, onCustomMoodC
         >
           <span className="mood-icon" aria-hidden="true">✨</span>
           <span className="mood-label">Something else</span>
-          <span className="mood-sub">Tell us in your own words</span>
         </button>
       </div>
 
@@ -106,17 +102,15 @@ export default function MoodStep({ answers, editing, onSelectMood, onCustomMoodC
             onChange={(event) => onCustomMoodChange(event.target.value.slice(0, CUSTOM_MOOD_MAX))}
             onKeyDown={handleCustomKeyDown}
           />
-          <div
-            className={`char-count${CUSTOM_MOOD_MAX - answers.customMood.length <= 12 ? ' near' : ''}`}
-            aria-hidden="true"
-          >
-            {answers.customMood.length} / {CUSTOM_MOOD_MAX}
-          </div>
+          {CUSTOM_MOOD_MAX - answers.customMood.length <= 12 && (
+            <div className="char-count near" aria-hidden="true">
+              {answers.customMood.length} / {CUSTOM_MOOD_MAX}
+            </div>
+          )}
           <div className="quiz-actions">
             <button type="button" className="btn primary" disabled={!moodIsValid(answers)} onClick={onNext}>
               Continue <span className="arrow" aria-hidden="true">→</span>
             </button>
-            <span className="quiz-fineprint">At least a couple of words.</span>
           </div>
         </div>
       )}

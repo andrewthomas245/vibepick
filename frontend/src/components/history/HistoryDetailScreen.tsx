@@ -87,8 +87,6 @@ export default function HistoryDetailScreen({
           item={top}
           saved={isSaved(top.id)}
           animate={animate}
-          count={record.picks.length}
-          history
           rankOne={top.id === rankOneId}
           autoplay={autoplay}
           onToggleFav={onToggleFav}
@@ -98,7 +96,6 @@ export default function HistoryDetailScreen({
 
       <div className="also-head">
         <h2>Also in your shortlist</h2>
-        <span>{others.length} more verified</span>
       </div>
       <div className="also-grid">
         {others.map((item) => (
@@ -112,10 +109,6 @@ export default function HistoryDetailScreen({
           />
         ))}
       </div>
-
-      <p className="fair-note results-fair-note">
-        A saved discovery — rotating and reordering are free and never use a session.
-      </p>
     </section>
   )
 }

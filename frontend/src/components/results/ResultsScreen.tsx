@@ -53,7 +53,7 @@ export default function ResultsScreen({
   return (
     <section className="screen results-screen" aria-label="Your picks">
       <div className="results-top">
-        <ContextChips answers={answers} picks={picks} showVerified={picks.length > 0} />
+        <ContextChips answers={answers} picks={picks} />
       </div>
 
       {finding ? (
@@ -99,7 +99,6 @@ export default function ResultsScreen({
                     item={top}
                     saved={isSaved(top.id)}
                     animate={animate}
-                    count={picks.length || 5}
                     rankOne={top.id === rankOneId}
                     autoplay={autoplay}
                     onToggleFav={onToggleFav}
@@ -110,7 +109,6 @@ export default function ResultsScreen({
 
               <div className="also-head">
                 <h2>Also in your shortlist</h2>
-                <span>{others.length} more verified</span>
               </div>
               <div className="also-grid">
                 {others.map((item) => (
@@ -129,10 +127,7 @@ export default function ResultsScreen({
                 <div className="results-actions-copy">
                   <h2 id="resultsActionsTitle">Keep exploring</h2>
                   <p id="resultsSessionNote">
-                    {out
-                      ? `You’ve used all 5 sessions today. Rotate is still free — sessions reset in ${resetIn}.`
-                      : 'Draw a fresh five (1 session) or fine-tune the vibe. Rotate is free. ' +
-                        `${sessionsRemaining()} of 5 sessions left today.`}
+                    {out ? `Sessions reset in ${resetIn}.` : 'Draw again uses one session.'}
                   </p>
                 </div>
                 <div className="results-actions-buttons">
@@ -165,11 +160,6 @@ export default function ResultsScreen({
                   </button>
                 </div>
               </section>
-              <p className="fair-note results-fair-note">
-                {top && top.id !== rankOneId
-                  ? 'The model ranks all five. The Top pick badge marks rank 1.'
-                  : 'The model ranks all five. Your best match leads.'}
-              </p>
             </>
           )}
         </div>
