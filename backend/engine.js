@@ -277,7 +277,7 @@ export async function verifyMoviesTv(nomination, ctx) {
     year,
     meta: genreLabel || (type === 'tv' ? 'TV show' : 'Movie'),
     rating: Number.isFinite(doc.vote_average) ? Math.round(doc.vote_average * 10) / 10 : 0,
-    why: nomination.why || '',
+    tagline: nomination.tagline || nomination.why || '',
     blurb: nomination.blurb || String(doc.overview || ''),
     image: TMDB_IMAGE_BASE + (doc.poster_path || doc.backdrop_path),
   }

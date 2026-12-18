@@ -48,7 +48,7 @@ export default function AlsoCard({ item, saved, isTopPick, onMakeTop, onToggleFa
             </p>
           </div>
         </div>
-        <p className="also-why">{item.why}</p>
+        <p className="also-why">{item.tagline}</p>
         <div className="also-actions">
           <button
             type="button"

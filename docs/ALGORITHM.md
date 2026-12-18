@@ -18,7 +18,7 @@ sanitize custom text
    ▼
 ONE LLM nomination call  ──► structured interpretation (custom requests)
    │                          + ranked shortlist (rank 1 = top pick)
-   │                          + why-line / blurb card copy
+   │                          + tagline / blurb card copy
    │                          (8 candidates single-medium, 10 surprise)
    ▼
 per-medium catalogue verification (TMDB / Open Library / iTunes)
@@ -90,7 +90,7 @@ Free text is untrusted input and treated as data end to end:
          "title": "Inception",
          "creator": "Christopher Nolan",
          "year": 2010,
-         "why": "a mind-bending dream heist",
+         "tagline": "a mind-bending dream heist",
          "blurb": "A layered thriller that folds reality into dreams."
        }
      ]
@@ -146,7 +146,7 @@ One call asks the model for a ranked shortlist:
   shortlist resilient to unverifiable or excluded nominees. A second round
   requests only what is still needed (6–8, minimum 6), never the full buffer.
 - **Card copy is drafted here**: each nomination includes a short lowercase
-  `why` line (max 8 words) and a one-sentence `blurb` (~12 words), with an
+  `tagline` (max 8 words) and a one-sentence `blurb` (~12 words), with an
   instruction never to invent plot points, awards or chart facts. Keeping copy
   compact holds a full nomination call near ~1.8–2.2K tokens.
 - **Constraints are restated explicitly** from the interpretation: calm-only
@@ -276,7 +276,7 @@ spends a daily discovery on the client.
 
 ## Stage 6 — Card copy
 
-Nominations arrive with `why` and `blurb` already written, so a normal find is
+Nominations arrive with `tagline` and `blurb` already written, so a normal find is
 **one LLM round-trip** (interpretation + ranking + copy together). If any
 surviving pick is missing copy, `server.js` calls the existing `generateCardCopy`
 (`why.js`) as a safety net; if that optional call fails it falls back to

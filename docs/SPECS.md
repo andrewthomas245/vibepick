@@ -607,7 +607,7 @@ Favorites are independent of History:
 - Saving and removing favorites never uses quota.
 - Deleting a discovery does not delete its saved favorites.
 - Older saved data remains readable when fields are missing.
-- Clicking a favorite opens a detail view with its artwork, why/blurb, saved
+- Clicking a favorite opens a detail view with its artwork, tagline/blurb, saved
   date, **Back**, and **Remove**. It shows no Rotate action.
 - A favorite that was rank 1 of its discovery keeps the **Top pick** badge in
   the list and the detail view. Rank-1 status is captured when the favorite is

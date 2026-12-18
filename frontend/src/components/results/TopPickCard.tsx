@@ -50,7 +50,7 @@ export default function TopPickCard({
           {media.label} <span className="dot">·</span> {item.meta}
           {item.rating > 0 && <> <span className="dot">·</span> ★ {ratingText(item)}</>}
         </p>
-        <p className="pick-why">“{item.why}”</p>
+        <p className="pick-why">“{item.tagline}”</p>
         <p className="pick-blurb">{item.blurb}</p>
         <ListenBar item={item} autoplay={autoplay} />
         <div className="pick-actions">

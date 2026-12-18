@@ -82,7 +82,9 @@ function sanitizePick(pick: unknown): CatalogItem | null {
     p1: safeColor(source.p1, '#3a3550'),
     p2: safeColor(source.p2, '#12101a'),
     vibes: Array.isArray(source.vibes) ? source.vibes.filter((vibe) => typeof vibe === 'string') : [],
-    why: typeof source.why === 'string' ? source.why : '',
+    tagline: typeof source.tagline === 'string'
+      ? source.tagline
+      : typeof source.why === 'string' ? source.why : '',
     blurb: typeof source.blurb === 'string' ? source.blurb : '',
     image: typeof source.image === 'string' ? source.image : undefined,
     artist: typeof source.artist === 'string' ? source.artist : '',

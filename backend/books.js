@@ -202,7 +202,7 @@ export async function verifyBook(nomination, ctx) {
     rating: doc.ratings_count >= 3 && Number.isFinite(doc.ratings_average)
       ? Math.round(doc.ratings_average * 10) / 10
       : 0,
-    why: nomination.why || '',
+    tagline: nomination.tagline || nomination.why || '',
     blurb: blurb || `From Open Library's${subjects[0] ? ` ${subjects[0]}` : ' book'} shelves.`,
     image: `${OL_COVER_BASE}/${doc.cover_i}-L.jpg`,
   }

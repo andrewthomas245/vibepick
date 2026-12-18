@@ -124,7 +124,7 @@ export async function verifyPodcast(nomination, ctx) {
     year,
     meta: `${Number(doc.trackCount) || 0} episodes`,
     rating: 0,
-    why: nomination.why || '',
+    tagline: nomination.tagline || nomination.why || '',
     blurb: nomination.blurb || `${doc.artistName}${docGenres(doc) ? ` · ${docGenres(doc)}` : ''}`,
     image: artwork,
   }

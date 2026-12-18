@@ -45,7 +45,7 @@ function regexTest(pattern, value) {
 }
 
 function pickText(pick) {
-  return [pick.title, pick.meta, pick.artist, pick.why, pick.blurb].filter(Boolean).join(' | ')
+  return [pick.title, pick.meta, pick.artist, pick.tagline, pick.blurb].filter(Boolean).join(' | ')
 }
 
 function checkInterp(interp, expected, failures) {
@@ -121,7 +121,7 @@ function checkPickCard(pick, index, failures) {
   if (!pick.medium) failures.push(`${label} missing medium`)
   if (!Number.isFinite(Number(pick.year)) || Number(pick.year) <= 0) failures.push(`${label} invalid year ${pick.year}`)
   if (!pick.meta) failures.push(`${label} missing meta`)
-  if (!pick.why) failures.push(`${label} missing why`)
+  if (!pick.tagline) failures.push(`${label} missing tagline`)
   if (!pick.blurb) failures.push(`${label} missing blurb`)
   if (!pick.image || !/^https?:\/\//.test(String(pick.image))) failures.push(`${label} missing image`)
   const leaks = Object.keys(pick).filter((key) => key.startsWith('_'))
@@ -285,7 +285,7 @@ async function runCase(testCase) {
       year: pick.year,
       meta: pick.meta,
       artist: pick.artist || undefined,
-      why: pick.why,
+      tagline: pick.tagline,
     })),
     failures,
   }

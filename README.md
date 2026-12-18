@@ -31,7 +31,7 @@ real catalogues verify, verified picks move up.
    same first LLM call as the nominations.
 2. **LLM nomination.** One call returns a ranked JSON shortlist — rank 1 is
    the top pick — with more candidates than we need (8 single-medium, 10 for
-   Surprise Me) plus each card's why-line and blurb. Constraints are restated
+   Surprise Me) plus each card's tagline and blurb. Constraints are restated
    explicitly in the prompt.
 3. **Catalogue verification.** Every nominee is checked against its real
    catalogue — TMDB for movies/TV, Open Library for books, iTunes for podcasts
@@ -267,7 +267,7 @@ path: [`docs/DEPLOY.md`](docs/DEPLOY.md).
   view; tapping one of its cards features that pick, and the badge still tracks
   rank 1.
 - **Favorites open on click.** A saved item expands into a detail view with its
-  artwork, why/blurb, saved date, Back, and Remove. A favorite that was rank 1
+  artwork, tagline/blurb, saved date, Back, and Remove. A favorite that was rank 1
   keeps its **Top pick** badge, and the detail view links to the discovery it
   came from so you can see the other four picks from that draw.
 - **City is optional.** Search any city; when one is picked, live weather nudges

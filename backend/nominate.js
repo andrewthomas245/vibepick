@@ -223,7 +223,7 @@ function parseNominationJson(raw) {
 
 /**
  * Asks the LLM for a ranked shortlist. Returns
- * { baseMood: string|null, nominations: [{rank, medium, title, creator, year, why, blurb}] }
+ * { baseMood: string|null, nominations: [{rank, medium, title, creator, year, tagline, blurb}] }
  * or null on any failure.
  */
 export async function nominate({
@@ -269,15 +269,15 @@ export async function nominate({
     `- Every nominee is verified against a real catalogue; unverified ones are discarded and the next verified nominee moves up. Use exact official titles and exact credited ${guide.creatorField}; never invent works or credits; no duplicates.\n` +
     mediumFieldLine +
     `- For EACH nomination write card copy in VibePick's voice:\n` +
-    `  • "why": lowercase warm specific line, max 8 words, no quotes or emoji.\n` +
+    `  • "tagline": lowercase warm specific line, max 8 words, no quotes or emoji.\n` +
     `  • "blurb": one short sentence (~12 words) making them want it; never invent plot points, awards, chart facts or anything you are unsure of — describe the feeling instead.\n` +
     avoidLine + '\n\n' +
     `Return ONLY a JSON object, no extra text, shaped like:\n` +
     (inlineIntent
       ? `{"base_mood":"curious","calm":false,"primary_genre":"Science Fiction","genres":["Adventure"],"avoid":[],"keywords":["space"],"tone":["adventurous"],"artist":"","person":"","person_role":"","title":"","similar_to":"","exclude_titles":[],"decade":null,"language":"","country":"","nominations":[`
       : `{"base_mood":"tired","nominations":[`) +
-    `{"rank":1,"medium":"${guide.mediumValue}","title":"${guide.exampleTitle}","creator":"${guide.exampleCreator}","year":2010,"why":"...","blurb":"..."},` +
-    `{"rank":2,"medium":"${guide.mediumValue}","title":"...","creator":"...","year":2005,"why":"...","blurb":"..."}` +
+    `{"rank":1,"medium":"${guide.mediumValue}","title":"${guide.exampleTitle}","creator":"${guide.exampleCreator}","year":2010,"tagline":"...","blurb":"..."},` +
+    `{"rank":2,"medium":"${guide.mediumValue}","title":"...","creator":"...","year":2005,"tagline":"...","blurb":"..."}` +
     `]}\n` +
     `Music "creator" = artist; books = author; movies/TV = director/creator.`
 
@@ -329,7 +329,7 @@ export async function nominate({
             title,
             creator,
             year,
-            why: cleanText(entry.why, 80),
+            tagline: cleanText(entry.tagline ?? entry.why, 80),
             blurb: cleanText(entry.blurb, 200),
             _index: index,
           }

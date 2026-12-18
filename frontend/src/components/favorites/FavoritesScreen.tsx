@@ -146,7 +146,7 @@ export default function FavoritesScreen({
                       <p className="fav-meta">
                         {item.year} · {MEDIA[medium].label} · {item.meta}
                       </p>
-                      <p className="fav-why">{item.why}</p>
+                      <p className="fav-why">{item.tagline}</p>
                     </div>
                     <button
                       type="button"

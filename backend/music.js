@@ -144,7 +144,7 @@ const HARSH_MUSIC_GENRES = [
   'dance', 'techno', 'house', 'dubstep', 'trance', 'industrial', 'screamo',
 ]
 
-function makeMusicPick(format, doc, nomination, why = '', blurb = '') {
+function makeMusicPick(format, doc, nomination, tagline = '', blurb = '') {
   const artist = String(doc.artistName || '')
   const title = format === 'album' ? String(doc.collectionName || '') : String(doc.trackName || '')
   const year = Number(String(doc.releaseDate || '').slice(0, 4)) || null
@@ -158,7 +158,7 @@ function makeMusicPick(format, doc, nomination, why = '', blurb = '') {
     year,
     meta: albumTitle ? `${artist} · ${albumTitle}` : (genreLabel ? `${artist} · ${genreLabel}` : artist),
     rating: 0,
-    why: nomination?.why || why || '',
+    tagline: nomination?.tagline || nomination?.why || tagline || '',
     blurb: nomination?.blurb || blurb || '',
     image: String(doc.artworkUrl100).replace(/\/\d+x\d+bb/, '/600x600bb'),
   }

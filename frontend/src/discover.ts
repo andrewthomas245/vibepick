@@ -19,7 +19,7 @@ interface EnginePickResponse {
   year: number | null
   meta: string
   rating: number
-  why: string
+  tagline: string
   blurb: string
   image: string | null
   vibes: string[]
@@ -114,7 +114,7 @@ export async function discoverFromEngine(
         year: pick.year ?? 0,
         meta: pick.meta,
         rating: pick.rating,
-        why: pick.why,
+        tagline: pick.tagline,
         blurb: pick.blurb,
         image: pick.image ?? undefined,
         vibes: pick.vibes,

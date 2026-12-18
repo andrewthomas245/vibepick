@@ -19,7 +19,19 @@ export function loadSaved(): SavedItem[] {
     const raw = localStorage.getItem(FAV_KEY)
     const parsed = raw ? JSON.parse(raw) : null
     if (!Array.isArray(parsed)) return []
-    return parsed.filter((item) => item && typeof item === 'object' && typeof item.id === 'string')
+    return parsed
+      .filter((item) => item && typeof item === 'object' && typeof item.id === 'string')
+      .map((item) => {
+        // Migrate favorites saved before the "why" field was renamed.
+        if (typeof item.tagline === 'string' && !('why' in item)) return item
+        const { why: legacy, ...rest } = item
+        return {
+          ...rest,
+          tagline: typeof item.tagline === 'string'
+            ? item.tagline
+            : typeof legacy === 'string' ? legacy : '',
+        }
+      })
   } catch {
     return []
   }
