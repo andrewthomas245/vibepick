@@ -146,9 +146,12 @@ One call asks the model for a ranked shortlist:
   shortlist resilient to unverifiable or excluded nominees. A second round
   requests only what is still needed (6–8, minimum 6), never the full buffer.
 - **Card copy is drafted here**: each nomination includes a short lowercase
-  `tagline` (max 8 words) and a one-sentence `blurb` (~12 words), with an
-  instruction never to invent plot points, awards or chart facts. Keeping copy
-  compact holds a full nomination call near ~1.8–2.2K tokens.
+  `tagline` (max 8 words) and a one-sentence `blurb` (12–16 words), with an
+  instruction never to invent plot points, awards or chart facts. Shared
+  editorial rules (`copy.js`) push for a concrete image or honest feeling,
+  plain specific English, no vague alliteration or ad-copy filler, and varied
+  sentence openings — all inside the same nomination call and token budget.
+  Keeping copy compact holds a full nomination call near ~1.8–2.2K tokens.
 - **Constraints are restated explicitly** from the interpretation: calm-only
   titles; every nomination by the named artist; every work involving the named
   person in the right role; every nomination in the named franchise/series/

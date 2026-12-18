@@ -17,6 +17,7 @@ import { llmChat } from './llm.js'
 import { VibePickError } from './errors.js'
 import { sanitizeCustomMood } from './sanitize.js'
 import { validateIntent } from './interpret.js'
+import { COPY_VOICE_RULES } from './copy.js'
 
 const BASE_MOODS = new Set(['tired', 'happy', 'down', 'curious', 'energetic', 'romantic'])
 
@@ -268,9 +269,7 @@ export async function nominate({
     `\nNominate up to ${count} different ${guide.ask}, ranked best to worst (rank 1 = TOP PICK; return ${count} if that many exist, otherwise every real match you can — never pad with wrong or made-up titles).\n` +
     `- Every nominee is verified against a real catalogue; unverified ones are discarded and the next verified nominee moves up. Use exact official titles and exact credited ${guide.creatorField}; never invent works or credits; no duplicates.\n` +
     mediumFieldLine +
-    `- For EACH nomination write card copy in VibePick's voice:\n` +
-    `  • "tagline": lowercase warm specific line, max 8 words, no quotes or emoji.\n` +
-    `  • "blurb": one short sentence (~12 words) making them want it; never invent plot points, awards, chart facts or anything you are unsure of — describe the feeling instead.\n` +
+    `- For EACH nomination write card copy in VibePick's voice. ${COPY_VOICE_RULES}\n` +
     avoidLine + '\n\n' +
     `Return ONLY a JSON object, no extra text, shaped like:\n` +
     (inlineIntent
