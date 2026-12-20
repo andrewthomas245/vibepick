@@ -109,7 +109,7 @@ const HOW_PICKS: {
 }[] = [
   { title: 'Diamond Life', icon: 'music', tx: '-136%', ty: '28%', rotate: '-18deg', z: 1, delayIndex: 0, p1: '#8f7cf0', p2: '#241447' },
   { title: 'Dune: Part Two', icon: 'film', tx: '-76%', ty: '10%', rotate: '-9deg', z: 3, delayIndex: 1, p1: '#c48a56', p2: '#3b2513' },
-  { title: 'Paddington 2', icon: 'film', tx: '0%', ty: '0%', rotate: '0deg', z: 5, delayIndex: 4, p1: '#e3a55a', p2: '#5a3416', top: true },
+  { title: 'Paddington 2', icon: 'film', tx: '0%', ty: '0%', rotate: '0deg', z: 5, delayIndex: 4, p1: '#4a7bd8', p2: '#132044', top: true },
   { title: 'The Daily', icon: 'mic', tx: '136%', ty: '28%', rotate: '18deg', z: 1, delayIndex: 2, p1: '#c56a84', p2: '#301520', right: true },
   { title: 'The Midnight Library', icon: 'book', tx: '76%', ty: '10%', rotate: '9deg', z: 3, delayIndex: 3, p1: '#4f9aaa', p2: '#0f2830', right: true },
 ]
