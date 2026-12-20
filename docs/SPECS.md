@@ -1,6 +1,6 @@
 # VibePick — Product and Technical Specification
 
-**Status:** Live MVP, as built · **Version:** 3.1 · **Date:** 20 December 2026
+**Status:** Live MVP, as built · **Version:** 3.2 · **Date:** 20 December 2026
 
 **This is the single authoritative VibePick specification.** `README.md` contains
 the concise as-built overview and local runbook; it is not a competing
@@ -226,6 +226,22 @@ Surprise Me mixing, podcast shows), and made it explicit that target
 architecture must not be implemented as though it were live. Also records the
 20 December UI layout fixes (sticky bottom footer, centered loading card).
 
+**Revision 3.2 (as built, 20 December 2026):** Optional default diversity
+guardrails across all categories. The nomination prompt asks for variety in
+franchise/series, creator, release period, genre and mainstream vs lesser-known
+mix. After verification, `backend/diversity.js` deterministically keeps the
+verified pool varied — creator ≤ 2, franchise ≤ 2, release year ≤ 2, decade
+≤ 3, genre ≤ 3 — and relaxes in rank order when fewer than five fit so a
+discovery is never failed for diversity. Explicitly narrowed requests waive
+only the dimension they name (named artist/director/author → creator; named
+title/franchise/studio → franchise; decade; named genres), and actor requests
+still diversify directors and eras. Popularity balancing remains prompt-only.
+No extra LLM call, no change to quota semantics, and internal diversity
+metadata (`_genres`, `_franchise`, `_creator`, `_diversity`) is stripped from
+API responses. Verifiers now attach internal creator/genre/franchise metadata
+(TMDB credits + collection, Open Library author, iTunes artist/host + genre).
+See **R-25**, section 6.3, **E-09**, `docs/ALGORITHM.md` and README.
+
 ## AS-BUILT implementation snapshot
 
 **Category: AS-BUILT (verified 20 December 2026).** The live MVP at
@@ -247,6 +263,7 @@ are **not** part of this deployment.
 | Persistence | `localStorage` only (sessions, history, favorites, autoplay); legacy `why` picks migrate to `tagline` on read |
 | UI shell | Minimal labels; icon-first top bar; centered results context chips and centered history/favorite meta rows; scroll-triggered visual *How it works*; landing lede on two lines; restored loading supporting copy and three-step list |
 | Card copy | `tagline` (max 8 words) + `blurb` (one 12–16-word sentence), shared rules in `backend/copy.js`; fallback generator `backend/why.js` uses templates without an extra LLM call on the normal path |
+| Diversity | Default prompt guidance plus deterministic guardrails in `backend/diversity.js` over the verified pool: creator ≤ 2, franchise ≤ 2, release year ≤ 2, decade ≤ 3, genre ≤ 3; explicitly narrowed dimensions are waived; relaxation fills to five in rank order (section 6.3). Popularity mix is prompt-only |
 
 **Category boundary rule:** a section or subsection labelled AS-BUILT describes
 the live product and must not be rewritten to match the target stack. A section
@@ -268,9 +285,9 @@ The live architectural rule is:
 > **LLM nomination → real-catalogue verification → backend validation.**
 
 The LLM proposes a ranked shortlist and card copy; TMDB / Open Library / iTunes
-verify every nominee; the Node.js backend enforces the product rules and returns
-the first five verified picks in their original rank order. Unverified nominees
-are dropped and there is no curated fallback.
+verify every nominee; the Node.js backend enforces the product rules and returns five verified picks
+chosen by the default diversity guardrails, in their original rank order
+(section 6.3). Unverified nominees are dropped and there is no curated fallback.
 
 There is no roulette or wheel mechanic. The initial top pick is the model's
 highest-ranked verified match, not a random spin.
@@ -324,11 +341,13 @@ above.
 | **R-22** | For **Listen to music**, the user must choose **Albums**, **Individual songs**, or **Surprise Me** before continuing. |
 | **R-23** | The product supports all six activities: movie, TV show, book, music, podcast, and Surprise Me. |
 | **R-24** | **TARGET ARCHITECTURE (original production direction):** React + TypeScript, **FastAPI + Python**, **Pydantic**, and **PostgreSQL**, with a single modular FastAPI backend application; initial MVP deployment **Vercel Hobby + Vercel Functions + Neon PostgreSQL Free + GitHub Free + DeepSeek API** (section 8.5). **Not deployed.** The live MVP uses React + TypeScript + Vite, a single Node.js ESM service, Groq, TMDB / Open Library / iTunes and browser `localStorage` (snapshot above; section 10.8). Specific libraries and future production topology remain open to approval. |
+| **R-25** | **Default diversity guardrails (as built):** across one discovery, avoid excessive repetition of franchise/series, creator, release period (year/decade) and genre, and mix mainstream with lesser-known picks. A named artist, director/creator/author, title/franchise/studio or decade waives only the dimension it names. Diversity never dilutes mood fit or explicit constraints, never fails a discovery that has five verified picks, and never adds an LLM call (section 6.3, **E-09**). |
 
 **As-built note for R-03:** the live flow is LLM-nomination-first — the LLM
 returns a ranked oversized shortlist, real catalogues verify each nominee, and
-the first five verified picks keep their original rank order (rank 1 is the
-initial top pick). See Revision 2.7 and `docs/ALGORITHM.md`.
+the five verified picks chosen by the default diversity guardrails keep their
+original rank order (rank 1 is the initial top pick; section 6.3, R-25). See
+Revision 2.7 and `docs/ALGORITHM.md`.
 
 ---
 
@@ -614,7 +633,7 @@ stack where it differs.
 | Surprise Me media combination | LLM nominates a mix of 2–5 media types; verification caps 3 per medium | Backend chooses a media plan randomly by rule (**P-06**) | Equal representation is not required |
 | Music → Surprise Me format | Resolved to albums or songs (LLM nominates one format; verification enforces) | Resolved before retrieval | Albums and songs are never mixed |
 | Candidate order in the pool | N/A — nomination-first: LLM returns ranked nominees | No random ordering; the LLM ranks supplied candidates | Order is not the ranking |
-| Which five are returned | First five verified nominees in original rank order, up to two nomination rounds | LLM ranking plus Python validation | Only real catalogue items |
+| Which five are returned | Five verified nominees kept by default diversity guardrails and returned in original rank order (relaxing to the first five in rank order if needed; section 6.3), up to two nomination rounds | LLM ranking plus Python validation | Only real catalogue items |
 | Initial top pick | Rank 1 of the verified five | Rank 1 from the LLM | Not a random draw |
 | Rotate | Random alternative among the other four | Random alternative | Free, local, no LLM call |
 
@@ -623,6 +642,68 @@ Rules:
 - Randomness never decides recommendation quality. The LLM's ranking does.
 - Rotate is a presentation shuffle within an already-ranked set.
 - A varied discovery is not a lower-quality discovery.
+
+### 6.3 Diversity guardrails (AS-BUILT)
+
+**Category: AS-BUILT.** Default diversity is applied in two layers without an
+extra LLM call, so `verification.llmCalls` and quota behaviour are unchanged.
+
+**Layer 1 — prompt guidance.** The nomination prompt (`backend/nominate.js`,
+`DIVERSITY_RULES`) asks the model not to let one franchise/series, creator,
+genre or release period dominate, aiming for at most two picks per franchise
+or creator, spread releases across years/decades, vary genres where the mood
+allows, and blend widely loved staples with lesser-known or cult picks.
+**Popularity diversity is prompt-only**: the live catalogues do not expose a
+uniform popularity signal across movies, TV, books, music and podcasts, so
+there is no hard mainstream/lesser-known ratio.
+
+**Layer 2 — deterministic backend guardrails.** `selectDiverse()`
+(`backend/diversity.js`) runs on the verified eligible pool — after catalogue
+verification, duplicate/exclusion filtering, explicit-title preference and
+Surprise Me's three-per-medium cap — before the final five are returned. It
+walks the pool in original rank order and keeps a pick only while these caps
+hold (when the metadata exists):
+
+| Dimension | Cap in five | Metadata source (internal fields, stripped before responding) |
+| --- | ---: | --- |
+| Creator | ≤ 2 | Verified creator metadata when the verifier has it — TMDB director/series creator when details are fetched, Open Library primary author, iTunes artist (music) or host/network (podcasts) — otherwise the nomination's `creator` field |
+| Franchise / series | ≤ 2 | TMDB `belongs_to_collection` when details are fetched; soft title-stem fallback for sequels/subtitles across media |
+| Release year | ≤ 2 | Verified release/first-publish/release-date year |
+| Decade | ≤ 3 | Year bucket (e.g. 1990–1999) |
+| Genre | ≤ 3 | TMDB genre names; iTunes primary genre for music; iTunes genres for podcasts. Books have no uniform genre field, so book genre variety relies on the prompt |
+
+Missing metadata never blocks a pick; the cap simply does not apply for that
+dimension. Unknown or unparsable franchise stems fall back to no cap.
+
+**Explicit narrowing waives only what was named.** `diversityWaivers()`:
+
+- named `artist`, or a named `person` whose role is not `actor`
+  (director/creator/author) → creator cap waived (e.g. five Christopher Nolan
+  films, five Taylor Swift songs, five books by one author);
+- named `title`/franchise/studio → franchise cap waived (e.g. five Star Wars
+  films);
+- explicit `decade` → decade cap waived;
+- interpreted `genres` → those named genres are exempt from the genre cap;
+- an actor request (e.g. Tom Hanks films) does **not** waive creator
+  diversity: the cast is narrowed, but directors, eras and genres can still
+  vary;
+- `similarTo` is not a narrowing: "something like Star Wars" still wants
+  variety rather than the Star Wars franchise.
+
+Other dimensions keep applying inside the narrowed request, so a Nolan or
+Taylor Swift set still spreads across release periods and genres where
+alternatives exist.
+
+**Relaxation and rank order.** If strict caps leave fewer than five picks,
+the remaining slots are filled from skipped verified picks in their original
+rank order (and if fewer than five picks were verified in total, the normal
+second-round/insufficient-verified flow applies). The five returned are sorted
+back into their original verified rank order, so rank 1 remains the strongest
+match and diversity never causes a failure when five verified picks exist.
+Verified items move up in rank order; this is a guardrail inside the
+nomination-first pipeline, not a separate scoring engine. Internal fields
+(`_titleMatch`, `_genres`, `_franchise`, `_creator`, `_diversity`) are never
+returned in the API response.
 
 ---
 
@@ -2389,7 +2470,7 @@ approval.
 | **E-06** | How is ranking quality evaluated? | Without an evaluation set, prompt or model changes are guesswork. | 50-case golden set; human relevance ratings 1–5; 80% top-pick fit target; 100% invariant pass; re-run on changes. | **PROPOSED** | Manual effort and subjective ratings. A small set can overfit. |
 | **E-07** | What are the retry limits and fallback behaviour? | External services fail. The product must fail honestly without wasting quota or inventing content. | One LLM repair retry; one provider retry on timeout/5xx; deterministic fallback if needed; `503` if five cannot be assembled; failed attempts consume no quota. | **PROPOSED** | More retries improve success but increase cost and latency. |
 | **E-08** | Should a deterministic fallback ranking exist? | A fallback keeps the product available when the LLM is down, but it is not the agreed LLM ranking path. | **Target PROPOSED:** yes, for availability: rank by mood-hint matches, provider rating/popularity, recency, and stable tie-break; templated reasons; mark `ranking_mode=fallback`. **As-built:** no deterministic fallback — explicit error instead. | **TARGET PROPOSED; rejected for live MVP** | Lower quality and a product-semantics change. If rejected, return an error instead. |
-| **E-09** | Should a discovery limit items per franchise, artist, or author? | A set of five sequels or five songs by one artist is technically valid but feels low-quality. | No hard diversity rule in the MVP; evaluate after the golden set. | **FUTURE** | Adds metadata dependency and validation complexity. Some media lack reliable franchise data. |
+| **E-09** | Should a discovery limit items per franchise, artist, or author? | A set of five sequels or five songs by one artist is technically valid but feels low-quality. | **As-built (20 Dec 2026):** default prompt guidance plus deterministic guardrails in `backend/diversity.js` — creator ≤ 2, franchise ≤ 2, release year ≤ 2, decade ≤ 3, genre ≤ 3 — relaxing in rank order when fewer than five fit; explicitly narrowed requests waive only the named dimension. Popularity mix (mainstream + lesser-known) is prompt-only. **FUTURE:** tune caps against the golden set (**E-06**) and add hard popularity balancing once a uniform cross-provider signal exists. | **AS-BUILT (default guardrails) / FUTURE (evaluation and popularity balancing)** | Some media lack reliable franchise/genre metadata, so those caps fall back to prompt guidance. Copied-with-variation sequels are handled by the title-stem heuristic only when TMDB has no collection. |
 | **E-10** | How is custom-mood prompt injection handled? | User text reaches the ranking prompt and could try to alter instructions or output. | Delimit user text, cap length, instruct the model to treat it as data, constrain output to candidate IDs, and validate reasons. | **PROPOSED** | No system is fully immune; output validation is the main defence. |
 | **E-11** | What LLM cost and latency ceilings apply? | Unbounded prompts or retries can make a free product unviable. | Prompt cap around 8k input tokens, output cap around 1.2k, one normal LLM call, two calls maximum, 20 s timeout, daily spend alert. | **PROPOSED** | Hard caps can cause failures during traffic spikes; alert first, then enforce a circuit breaker. |
 
@@ -2587,7 +2668,7 @@ The planned MVP must deliver the complete core loop with real data and honest fa
 - Artwork proxy and optimisation.
 - Admin/ops dashboard for provider health and cost.
 - Account data export.
-- Better diversity constraints (franchise, artist, author).
+- Golden-set tuning of the diversity caps (**E-09**) and hard popularity balancing once a uniform cross-provider signal exists.
 
 ### 18.3 Future enhancements — avoid implementing prematurely (FUTURE)
 
@@ -3157,8 +3238,8 @@ not pull future-phase scope forward. For the live MVP, `README.md` and
 Answer your mood (optionally city/weather) → choose an activity (and music
 format) → the Groq-hosted LLM returns validated interpretation, a ranked
 oversized shortlist and compact `tagline`/`blurb` copy → real catalogues (TMDB /
-Open Library / iTunes) verify every nominee and the first five verified picks
-keep rank order → the client shows centered context chips, one featured card
+Open Library / iTunes) verify every nominee, default diversity guardrails choose
+five, and the picks keep rank order → the client shows centered context chips, one featured card
 and four alternatives → explore/rotate/promote freely, save favorites, and
 replay all five in History. Any failure returns an explicit mapped error and
 spends no daily session; there is no silent curated fallback. Quota, History,

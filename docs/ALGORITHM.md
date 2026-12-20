@@ -29,7 +29,7 @@ per-medium catalogue verification (TMDB / Open Library / iTunes)
 fewer than 5 verified? ──► one more nomination round, avoiding everything
    │                       already attempted/showed
    ▼
-first five verified picks ──► palette / emoji decoration ──► response
+five verified picks selected by default diversity guardrails ──► palette / emoji decoration ──► response
    (any LLM failure, catalogue outage, or fewer than five verified → explicit
     error response; no session is consumed)
 ```
@@ -142,7 +142,8 @@ One call asks the model for a ranked shortlist:
 - **Rank order is meaningful**: rank 1 is the single strongest match and
   becomes the top pick; rank 2 follows, and so on.
 - **Buffer for verification**: 8 candidates per single-medium request, 10 for
-  surprise. The five shown are the first five that verify; spares make the
+  surprise. The five shown are chosen from the verified pool by default
+  diversity guardrails (relaxing in rank order if needed); spares make the
   shortlist resilient to unverifiable or excluded nominees. A second round
   requests only what is still needed (6–8, minimum 6), never the full buffer.
 - **Card copy is drafted here**: each nomination includes a short lowercase
@@ -158,6 +159,12 @@ One call asks the model for a ranked shortlist:
   studio (or the single work at rank 1 + close similar works); similar-to
   works excluding the seed's own franchise; excluded titles/franchises; avoid
   genres; decade; language; country; tone.
+- **Default diversity guidance**: the prompt asks for variety unless the
+  request explicitly narrows one dimension — aim for at most two picks from the
+  same franchise or creator, spread releases across years/decades, vary genres
+  where the mood allows, and blend widely loved staples with lesser-known/cult
+  picks. Explicit narrowed requests (e.g. Nolan films, Star Wars, Taylor Swift)
+  are never diluted, and mood fit always wins over variety.
 - **Weather is a phrase**: live conditions are passed as colour for the
   prompt without overriding the mood or explicit request.
 - **Surprise** is a single mixed-medium prompt spanning movie, TV, book,
@@ -168,7 +175,11 @@ One call asks the model for a ranked shortlist:
 
 The shared pipeline verifies every fresh nomination in parallel (bounded
 concurrency, one verifier per medium). A verifier returns a card or `null`;
-`null` means discarded and the next verified rank moves up.
+`null` means discarded and the next verified rank moves up. Verifiers also
+attach internal selection metadata — `_creator` (director/series creator,
+author, artist or podcast host/network), `_genres` where the catalogue supplies
+reliable genres, and `_franchise` from TMDB collections — which is stripped
+before the API response.
 
 ### Movies and TV (`engine.js`, TMDB)
 
@@ -241,15 +252,19 @@ concurrency, one verifier per medium). A verifier returns a card or `null`;
 2. Verify every fresh nomination (parallel workers, max 5 at once).
 3. Keep verified picks in **original rank order**, discarding duplicate IDs
    and any ID in the client's `exclude` list (draw-again).
-4. If fewer than five picks are selectable, run up to **one second nomination
-   round**. That call receives the original user request, the original
-   interpreted mood + all its constraints, and the explicit list of previously
+4. Build the eligible pool in original rank order: apply explicit title
+   preference and Surprise Me's three-per-medium cap. If fewer than five picks
+   are eligible, run up to **one second nomination round**. That call receives
+   the original user request, the original interpreted mood + all its
+   constraints, and the explicit list of previously
    attempted/rejected titles, with an instruction to generate fresh
    alternatives (never repeat or lightly vary them). Verified picks from the
    second round append after verified picks from the first, so original rank
    order is preserved. The server keeps an `idMemo` from pick IDs to
    "title — creator" names.
-5. Return the first five; decorate each with the mood palette and emoji.
+5. Select five with `selectDiverse(eligible, interpretation)`
+   (`backend/diversity.js`) and return them in their original rank order,
+   decorated with the mood palette and emoji.
 6. Return lightweight verification metrics alongside the picks:
    `verification: { llmCalls, rounds, nominated, verified, rejected, survivalRate }`.
    `survivalRate = verified ÷ nominated × 100` shows how often LLM nominees
@@ -276,6 +291,36 @@ out of the verifier as `catalog_unavailable`; it is never counted as an
 ordinary unverified nominee. A successful response is the only path that
 returns `source: "engine"` with five verified picks, and the only path that
 spends a daily discovery on the client.
+
+### Diversity selection (default guardrails)
+
+`selectDiverse()` in `backend/diversity.js` runs after verification and before
+the response, on the eligible pool in original rank order. It never calls the
+LLM and never fails a discovery that has five verified picks.
+
+| Dimension | Cap in five | Source |
+| --- | ---: | --- |
+| Creator | 2 | `_creator` (TMDB director/series creator when details are fetched, Open Library primary author, iTunes artist or podcast host/network), falling back to the nomination's `creator` field |
+| Franchise / series | 2 | TMDB `belongs_to_collection` when details are fetched; title-stem fallback for sequels/subtitles |
+| Release year | 2 | verified pick year |
+| Decade | 3 | decade of the verified pick year |
+| Genre | 3 | TMDB genres; iTunes primary genre (music) or genres (podcasts); books have no `_genres` so rely on the prompt |
+
+- **Explicit narrowing waives only the named dimension**: `artist` or a
+  non-actor `person` (director/creator/author) waives creator diversity;
+  `title` (franchise/studio) waives franchise diversity; `decade` waives the
+  decade cap; interpreted `genres` are exempt from the genre cap. An actor
+  request still varies directors and eras. `similarTo` is not a waiver.
+- **Popularity diversity is prompt-only**: the prompt asks for a mix of widely
+  loved staples and lesser-known/cult picks, but there is no hard popularity
+  cap because no uniform cross-provider popularity signal exists.
+- **Relaxation**: if fewer than five picks satisfy the caps, the remaining
+  slots are filled from skipped verified picks in original rank order; the
+  final five are then sorted back into original verified rank order. Rank 1
+  stays the top pick. Internal `_titleMatch`, `_creator`, `_genres`,
+  `_franchise` and `_diversity` fields are stripped from the response.
+- **What the prompt still controls**: genre variety for books, popularity
+  balance, and nuance the metadata cannot see (mood fit, tone, freshness).
 
 ## Stage 6 — Card copy
 
@@ -402,5 +447,10 @@ It exits quietly once all 100 cases are completed; change `--limit 5` or
   slow; the test runner paces requests and supports `--resume`. 100 custom
   messages typically need more than one day's quota if other calls are made
   the same day.
+- Diversity caps rely on best-effort metadata: franchise grouping uses title
+  stems when TMDB has no collection, genre caps skip books, and popularity
+  balance is prompt-only; the caps are deliberately soft (they relax rather
+  than fail).
 - No live-LLM test runs in CI; verification logic is pure enough to test
-  directly, while the 100-case suite is a manual/paced integration check.
+  directly (`node --test backend/diversity.test.js` covers the diversity
+  guardrails), while the 100-case suite is a manual/paced integration check.

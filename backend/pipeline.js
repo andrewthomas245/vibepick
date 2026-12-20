@@ -17,6 +17,7 @@ import { sanitizeCustomMood } from './sanitize.js'
 import { weatherProfile } from './weather.js'
 import { nameKey } from './text.js'
 import { errorInfo, normalizeError } from './errors.js'
+import { diversityMeta, selectDiverse } from './diversity.js'
 
 const PRESET_MOODS = new Set(['tired', 'happy', 'down', 'curious', 'energetic', 'romantic'])
 const LLM_OUTAGE_CODES = new Set(['llm_unavailable', 'llm_rate_limit', 'llm_timeout', 'llm_auth'])
@@ -118,31 +119,32 @@ export async function runDiscovery({
   const weatherInfo = weatherProfile(weather)
   const weatherPhrase = weatherInfo.phrase || ''
 
-  const selectable = () => {
+  // Verified pool in original rank order, with explicit title preference and
+  // Surprise Me's per-medium cap applied. Diversity selection runs on this
+  // pool after verification; it never triggers an extra LLM call or fails a
+  // discovery (strict guardrails relax in rank order when the pool is small).
+  const eligiblePool = () => {
     let pool = verified
     if (!presetMoodKey && interpretation?.title) {
       const matches = verified.filter((pick) => pick._titleMatch)
       if (matches.length >= 5) pool = matches
     }
-    const picks = []
+    if (!maxPerMedium) return pool
     const perMedium = new Map()
-    for (const pick of pool) {
-      if (picks.length >= 5) break
-      if (maxPerMedium && pick.medium) {
-        const countFor = perMedium.get(pick.medium) || 0
-        if (countFor >= maxPerMedium) continue
-        perMedium.set(pick.medium, countFor + 1)
-      }
-      picks.push(pick)
-    }
-    return picks
+    return pool.filter((pick) => {
+      if (!pick.medium) return true
+      const countFor = perMedium.get(pick.medium) || 0
+      if (countFor >= maxPerMedium) return false
+      perMedium.set(pick.medium, countFor + 1)
+      return true
+    })
   }
 
   let rounds = 0
   let failure = null
-  while (selectable().length < 5 && rounds < 2) {
+  while (eligiblePool().length < 5 && rounds < 2) {
     rounds += 1
-    const needed = 5 - selectable().length
+    const needed = 5 - eligiblePool().length
     // The first call asks for the full buffer; a second call only needs
     // enough fresh spares to cover what is still missing.
     const roundCount = rounds === 1 ? count : Math.max(6, Math.min(count, needed + 3))
@@ -229,6 +231,7 @@ export async function runDiscovery({
       const pick = result.pick
       if (excluded.has(pick.id) || seenIds.has(pick.id)) continue
       seenIds.add(pick.id)
+      pick._diversity = diversityMeta(entry, pick)
       verified.push(pick)
       idMemo.set(pick.id, pick.artist ? `${pick.title} -- ${pick.artist}` : label)
     }
@@ -238,15 +241,16 @@ export async function runDiscovery({
     : 0
 
   if (!presetMoodKey && !interpretation) interpretation = fallbackInterpretation(phrase)
-  const selected = selectable().slice(0, 5)
+  const eligible = eligiblePool()
+  const selected = selectDiverse(eligible, interpretation)
   if (selected.length < 5) {
     const error = failure || errorInfo('insufficient_verified')
     if (!failure) recordFailure(verification, error)
     return { picks: [], moodKey, interpretation, verification, error }
   }
 
-  const picks = selected.map((pick) => {
-    const { _titleMatch, ...rest } = pick
+  const picks = selected.slice(0, 5).map((pick) => {
+    const { _titleMatch, _genres, _franchise, _creator, _diversity, ...rest } = pick
     return {
       ...rest,
       vibes: [moodKey],

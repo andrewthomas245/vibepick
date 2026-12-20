@@ -207,6 +207,10 @@ export async function verifyBook(nomination, ctx) {
     image: `${OL_COVER_BASE}/${doc.cover_i}-L.jpg`,
   }
   if (interp?.title) pick._titleMatch = titleMatch
+  const primaryAuthor = Array.isArray(doc.author_name)
+    ? String(doc.author_name[0] || '').trim()
+    : ''
+  if (primaryAuthor) pick._creator = primaryAuthor
   return pick
 }
 

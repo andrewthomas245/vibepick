@@ -282,6 +282,17 @@ export async function verifyMoviesTv(nomination, ctx) {
     image: TMDB_IMAGE_BASE + (doc.poster_path || doc.backdrop_path),
   }
   if (interp?.title) pick._titleMatch = titleMatch
+  if (ids.length) pick._genres = ids.map((id) => genreNames[id]).filter(Boolean)
+  if (detail?.belongs_to_collection?.name) pick._franchise = detail.belongs_to_collection.name
+  // Primary credited creator for diversity selection: series creator for TV,
+  // director for films. Kept internal and stripped before responding.
+  const createdBy = (Array.isArray(detail?.created_by) ? detail.created_by : [])
+    .map((member) => String(member?.name || '').trim()).filter(Boolean)
+  const directors = (Array.isArray(detail?.credits?.crew) ? detail.credits.crew : [])
+    .filter((member) => member?.job === 'Director')
+    .map((member) => String(member?.name || '').trim()).filter(Boolean)
+  const primaryCreator = type === 'tv' ? (createdBy[0] || directors[0]) : (directors[0] || createdBy[0])
+  if (primaryCreator) pick._creator = primaryCreator
   return pick
 }
 

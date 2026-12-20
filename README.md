@@ -73,18 +73,35 @@ real catalogues verify, verified picks move up.
 2. **LLM nomination.** One call returns a ranked JSON shortlist — rank 1 is
    the top pick — with more candidates than we need (8 single-medium, 10 for
    Surprise Me) plus each card's `tagline` and `blurb`. Constraints are
-   restated explicitly in the prompt. Rank order is preserved end to end.
-3. **Catalogue verification.** Every nominee is checked against its real
-   catalogue — TMDB for movies/TV, Open Library for books, iTunes for podcasts
-   and music. Unverified nominees, constraint violations and excluded titles
-   are thrown out; verified ones move up keeping their original rank order.
-   If fewer than five verify, a second nomination round avoids everything
-   already attempted.
-4. **Cards.** The first five verified picks are returned with real artwork,
-   metadata and nominated copy. Any LLM failure (unavailable, rate-limited,
-   timeout, invalid response), catalogue outage, or fewer than five verified
-   picks returns an explicit error message and **never consumes a session** and
-   never silently falls back to curated picks.
+   restated explicitly in the prompt, and default diversity guidance asks for
+   variety in franchise, creator, era and genre. Rank order is preserved end to
+   end.
+3. **Catalogue verification, then diversity selection.** Every nominee is
+   checked against its real catalogue — TMDB for movies/TV, Open Library for
+   books, iTunes for podcasts and music. Unverified nominees, constraint
+   violations and excluded titles are thrown out; verified ones move up keeping
+   their original rank order. If fewer than five verified picks are eligible, a
+   second nomination round avoids everything already attempted. Diversity
+   guardrails then choose the five from the verified pool, relaxing in rank
+   order if needed (see below).
+4. **Cards.** Five verified picks are returned in their original rank order
+   with real artwork, metadata and nominated copy. Any LLM failure (unavailable,
+   rate-limited, timeout, invalid response), catalogue outage, or fewer than
+   five verified picks returns an explicit error message and **never consumes a
+   session** and never silently falls back to curated picks.
+
+**Diversity is a default, not a theme.** Unless you explicitly ask for a
+specific artist, director/creator/author, title/franchise/studio or decade, the
+shortlist aims for variety: at most two picks per creator, franchise or release
+year, at most three per decade or genre (where catalogue metadata exists), a
+mix of widely loved and lesser-known/cult picks, and a spread of eras. Naming a
+dimension waives only that dimension — five Christopher Nolan films, five Star
+Wars films or five Taylor Swift songs still come back as asked, and an actor
+request still varies directors and eras. If strict caps would cost a fifth
+verified pick, the remainder is filled in original rank order, so diversity
+never causes a failure. Guardrails add **no LLM call** and no quota cost; the
+logic lives in `backend/diversity.js` and details are in `docs/SPECS.md`
+section 6.3.
 
 **Card copy is intentionally restrained.** Each pick carries:
 
@@ -430,7 +447,7 @@ split-backend-later path: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 ## Documentation
 
 - [`docs/SPECS.md`](docs/SPECS.md) — authoritative product and technical
-  specification, version 3.1, consistently split into **AS-BUILT** (the live
+  specification, version 3.2, consistently split into **AS-BUILT** (the live
   MVP), **TARGET ARCHITECTURE** (planned FastAPI/Neon/DeepSeek stack, not
   deployed) and **FUTURE** (postponed). See the category legend and document
   map at the top.

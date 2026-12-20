@@ -109,6 +109,14 @@ const INLINE_INTERPRETATION_BLOCK =
   `if title is a franchise/series/studio all picks must belong to it (a single work goes at rank 1, then close similar works); ` +
   `if similar_to is set nominate other works like it, not that franchise; never nominate exclude_titles or avoid genres; obey decade/language/country.`
 
+const DIVERSITY_RULES =
+  'DIVERSITY (default across the shortlist unless the request explicitly names a specific artist, ' +
+  'director/creator/author, title/franchise/studio, or decade): do not let one franchise/series, creator, ' +
+  'genre or release period dominate. Aim for at most two picks from the same franchise or creator, spread ' +
+  'releases across years/decades, vary genres where the mood allows, and blend widely loved staples with ' +
+  'lesser-known or cult picks. Never dilute an explicit narrowed request, never sacrifice mood fit or ' +
+  'explicit constraints for variety, and never pad with weak or wrong titles.'
+
 function constraintLines(medium, interpretation) {
   if (!interpretation) return []
   const lines = []
@@ -269,6 +277,7 @@ export async function nominate({
     `\nNominate up to ${count} different ${guide.ask}, ranked best to worst (rank 1 = TOP PICK; return ${count} if that many exist, otherwise every real match you can — never pad with wrong or made-up titles).\n` +
     `- Every nominee is verified against a real catalogue; unverified ones are discarded and the next verified nominee moves up. Use exact official titles and exact credited ${guide.creatorField}; never invent works or credits; no duplicates.\n` +
     mediumFieldLine +
+    `- ${DIVERSITY_RULES}\n` +
     `- For EACH nomination write card copy in VibePick's voice. ${COPY_VOICE_RULES}\n` +
     avoidLine + '\n\n' +
     `Return ONLY a JSON object, no extra text, shaped like:\n` +

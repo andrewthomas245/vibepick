@@ -204,6 +204,7 @@ export async function verifyMusic(nomination, ctx) {
 
   const pick = makeMusicPick(format, doc, nomination)
   if (interp?.title) pick._titleMatch = titleMatch
+  if (doc.primaryGenreName) pick._genres = [String(doc.primaryGenreName)]
   return pick
 }
 

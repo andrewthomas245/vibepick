@@ -129,6 +129,13 @@ export async function verifyPodcast(nomination, ctx) {
     image: artwork,
   }
   if (interp?.title) pick._titleMatch = titleMatch
+  if (doc.artistName) pick._creator = String(doc.artistName)
+  const genreNames = [
+    ...(Array.isArray(doc.genres) ? doc.genres : []).map((genre) =>
+      typeof genre === 'object' ? (genre && genre.name) || '' : genre),
+    doc.primaryGenreName,
+  ].map((genre) => String(genre || '').trim()).filter(Boolean)
+  if (genreNames.length) pick._genres = [...new Set(genreNames)]
   return pick
 }
 
