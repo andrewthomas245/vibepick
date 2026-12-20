@@ -430,8 +430,10 @@ split-backend-later path: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 ## Documentation
 
 - [`docs/SPECS.md`](docs/SPECS.md) — authoritative product and technical
-  specification (product rules; see the as-built notes at the top for where the
-  deployed stack differs from the longer-term architecture sections).
+  specification, version 3.1, consistently split into **AS-BUILT** (the live
+  MVP), **TARGET ARCHITECTURE** (planned FastAPI/Neon/DeepSeek stack, not
+  deployed) and **FUTURE** (postponed). See the category legend and document
+  map at the top.
 - [`docs/ALGORITHM.md`](docs/ALGORITHM.md) — how a mood becomes five ranked
   picks, including per-source appendices and card-copy rules.
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — Vercel services setup, the docs-only build
